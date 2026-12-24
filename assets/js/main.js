@@ -895,6 +895,54 @@
     }
 
     /* ---------------------------------------------------------------
+     * Category Drawer (bottom sheet — mobile nav item 2)
+     * ------------------------------------------------------------- */
+    function initCategoryDrawer() {
+        var drawer   = document.getElementById('mn-category-drawer');
+        var trigger  = document.getElementById('mn-bnav-categories');
+        var closeBtn = document.getElementById('mn-cat-drawer-close');
+        var backdrop = document.getElementById('mn-cat-drawer-backdrop');
+        if (!drawer || !trigger) return;
+
+        var isOpen = false;
+
+        function openDrawer() {
+            isOpen = true;
+            drawer.removeAttribute('inert');
+            drawer.setAttribute('aria-hidden', 'false');
+            trigger.setAttribute('aria-expanded', 'true');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeDrawer() {
+            if (!isOpen) return;
+            isOpen = false;
+            drawer.setAttribute('aria-hidden', 'true');
+            trigger.setAttribute('aria-expanded', 'false');
+            setTimeout(function () {
+                drawer.setAttribute('inert', '');
+                document.body.classList.remove('overflow-hidden');
+            }, 300);
+        }
+
+        trigger.addEventListener('click', function () {
+            isOpen ? closeDrawer() : openDrawer();
+        });
+
+        if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+        if (backdrop) backdrop.addEventListener('click', closeDrawer);
+
+        document.addEventListener('keydown', function (e) {
+            if (isOpen && e.key === 'Escape') closeDrawer();
+        });
+
+        // Close drawer when navigating to a category
+        drawer.querySelectorAll('.mn-cat-drawer__item, .mn-cat-drawer__all').forEach(function (link) {
+            link.addEventListener('click', closeDrawer);
+        });
+    }
+
+    /* ---------------------------------------------------------------
      * Header height CSS variable — keeps sidebar sticky offset correct
      * when header height changes (sticky header shrinks, etc.)
      * ------------------------------------------------------------- */
@@ -942,5 +990,6 @@
         initHistoryBack();
         initDecorativeIcons();
         initHeaderHeightVar();
+        initCategoryDrawer();
     });
 })();

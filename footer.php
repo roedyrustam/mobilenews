@@ -252,7 +252,7 @@ if ($bottomnav_enabled):
 
         <!-- 4. Trending (configurable) -->
         <a href="<?php echo esc_url($item4_url); ?>"
-           class="flex flex-col items-center justify-end w-full h-full pb-1.5 text-gray-400 dark:text-gray-500 hover:text-primary transition-all group"
+           class="mn-bnav-item text-gray-400 dark:text-gray-500"
            aria-label="<?php echo esc_attr($item4_label); ?>">
             <span class="material-symbols-outlined text-[24px] mb-0.5 transition-transform group-active:scale-90" aria-hidden="true"><?php echo esc_html($item4_icon); ?></span>
             <span class="text-[10px] font-bold uppercase tracking-tight"><?php echo esc_html($item4_label); ?></span>
@@ -267,6 +267,61 @@ if ($bottomnav_enabled):
         </button>
     </div>
 </nav>
+
+<!-- Category Drawer (muncul dari bawah saat tombol Kategori ditekan) -->
+<?php if (empty($item2_url)):
+    $top_cats = get_categories(array(
+        'number'     => 12,
+        'orderby'    => 'count',
+        'order'      => 'DESC',
+        'hide_empty' => true,
+    ));
+    if (!empty($top_cats)):
+?>
+<div id="mn-category-drawer"
+     role="dialog"
+     aria-modal="true"
+     aria-label="<?php esc_attr_e('Pilih Kategori', 'mobilenews'); ?>"
+     aria-hidden="true"
+     inert
+     class="mn-cat-drawer xl:hidden">
+    <!-- Backdrop -->
+    <div class="mn-cat-drawer__backdrop" id="mn-cat-drawer-backdrop"></div>
+    <!-- Sheet -->
+    <div class="mn-cat-drawer__sheet">
+        <div class="mn-cat-drawer__handle" aria-hidden="true"></div>
+        <div class="mn-cat-drawer__header">
+            <h2 class="mn-cat-drawer__title">
+                <span class="material-symbols-outlined" aria-hidden="true">category</span>
+                <?php esc_html_e('Kategori Berita', 'mobilenews'); ?>
+            </h2>
+            <button type="button" id="mn-cat-drawer-close" class="mn-cat-drawer__close" aria-label="<?php esc_attr_e('Tutup', 'mobilenews'); ?>">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+        </div>
+        <div class="mn-cat-drawer__body">
+            <div class="mn-cat-drawer__grid">
+                <?php foreach ($top_cats as $top_cat): ?>
+                <a href="<?php echo esc_url(get_category_link($top_cat->term_id)); ?>"
+                   class="mn-cat-drawer__item"
+                   title="<?php echo esc_attr($top_cat->name); ?>">
+                    <span class="mn-cat-drawer__icon" aria-hidden="true">
+                        <span class="material-symbols-outlined">article</span>
+                    </span>
+                    <span class="mn-cat-drawer__name"><?php echo esc_html($top_cat->name); ?></span>
+                    <span class="mn-cat-drawer__count"><?php echo absint($top_cat->count); ?></span>
+                </a>
+                <?php endforeach; ?>
+            </div>
+            <a href="<?php echo esc_url(home_url('/')); ?>"
+               class="mn-cat-drawer__all">
+                <?php esc_html_e('Semua Berita', 'mobilenews'); ?>
+                <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
+            </a>
+        </div>
+    </div>
+</div>
+<?php endif; endif; ?>
 <?php endif; ?>
 
 <a href="#" id="scroll-to-top" aria-label="Kembali ke atas"
