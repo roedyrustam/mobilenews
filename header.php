@@ -167,14 +167,14 @@ body_class($body_classes); ?>>
         </div>
 
         <!-- BOTTOM ROW: Navigation (Desktop only) -->
-        <div class="hidden xl:flex items-center justify-center gap-8 px-10 h-11 max-w-[1440px] mx-auto w-full">
-            <nav aria-label="Navigasi utama" class="main-navigation flex items-center gap-6 h-full">
+        <div id="site-nav-row" class="hidden xl:flex items-center justify-center gap-8 px-10 h-11 max-w-[1440px] mx-auto w-full relative">
+            <nav aria-label="Navigasi utama" class="main-navigation flex items-center h-full w-full">
                 <?php
                 if (has_nav_menu('primary')) {
                     wp_nav_menu(array(
                         'theme_location' => 'primary',
                         'container'      => false,
-                        'items_wrap'     => '<ul class="flex gap-6 h-full">%3$s</ul>',
+                        'items_wrap'     => '<ul class="flex h-full">%3$s</ul>',
                         'walker'         => new MobileNews_Mega_Menu_Walker(),
                         'fallback_cb'    => false
                     ));

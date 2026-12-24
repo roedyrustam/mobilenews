@@ -8,6 +8,23 @@ if (!defined('ABSPATH')) {
 }
 
 /**
+ * Font families that have a local woff2 file in /assets/fonts/google/.
+ * Any font outside this list silently falls back to the default.
+ */
+function mobilenews_get_local_fonts()
+{
+    return array(
+        'Epilogue'    => 'epilogue',
+        'Inter'       => 'inter',
+        'Lora'        => 'lora',
+        'Merriweather'=> 'merriweather',
+        'Noto Sans'   => 'noto-sans',
+        'Open Sans'   => 'open-sans',
+        'Roboto'      => 'roboto',
+    );
+}
+
+/**
  * Convert a font family name into its file slug (e.g. "Noto Sans" -> "noto-sans").
  */
 function mobilenews_get_font_slug($font_name)
@@ -17,11 +34,19 @@ function mobilenews_get_font_slug($font_name)
 
 /**
  * Preload the latin subset of the configured heading font (LCP text).
+ * Falls back gracefully when the local file is missing.
  */
 function mobilenews_preload_primary_font()
 {
     $heading_font = function_exists('mobilenews_get_option') ? mobilenews_get_option('heading_font', 'Epilogue') : 'Epilogue';
-    $slug = mobilenews_get_font_slug($heading_font);
+    $local_fonts  = mobilenews_get_local_fonts();
+
+    // Only preload fonts that have a matching local file.
+    if (!isset($local_fonts[$heading_font])) {
+        return;
+    }
+
+    $slug     = $local_fonts[$heading_font];
     $relative = '/assets/fonts/google/' . $slug . '-latin.woff2';
     if (!file_exists(get_theme_file_path($relative))) {
         return;
@@ -79,11 +104,13 @@ function mobilenews_scripts()
         wp_enqueue_script('comment-reply');
     }
 
-    // Pass AJAX URL and Settings to script
+    // Pass AJAX URL and Settings to script.
+    // NOTE: weather_api_key is intentionally NOT passed here — requests are
+    // proxied through mobilenews_weather_proxy (admin-ajax.php) so the key
+    // never appears in page source or DevTools.
     wp_localize_script('mobilenews-main-js', 'mobilenews_ajax', array(
         'ajax_url' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('mobilenews_nonce'),
-        'weather_api_key' => mobilenews_get_option('weather_api_key'),
         'bottom_nav_autohide' => (bool) mobilenews_get_option('bottom_nav_autohide', true),
         'dark_mode_default' => in_array(mobilenews_get_option('dark_mode_default', 'auto'), array('auto', 'light', 'dark'), true) ? mobilenews_get_option('dark_mode_default', 'auto') : 'auto',
         'sw_url' => mobilenews_get_option('enable_pwa', true) ? home_url('/mobilenews-sw.js') : '',
@@ -102,14 +129,29 @@ function mobilenews_scripts()
     $border_radius = function_exists('mobilenews_get_option') ? mobilenews_get_option('border_radius', '0.4') : get_theme_mod('mobilenews_border_radius', '0.4');
     $site_width = function_exists('mobilenews_get_option') ? mobilenews_get_option('site_width', '1280') : get_theme_mod('mobilenews_site_width', '1280');
 
-    // Convert hex to rgb for effects
-    $primary_rgb = '22, 128, 152'; // fallback
-    if (preg_match('/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/', $primary_color_fetch, $hex_match)) {
-        $hex = str_replace('#', '', $hex_match[1]);
-        if (strlen($hex) == 3) {
-            $r = hexdec(substr($hex, 0, 1) . substr($hex, 0, 1));
-            $g = hexdec(substr($hex, 1, 1) . substr($hex, 1, 1));
-            $b = hexdec(substr($hex, 2, 1) . substr($hex, 2, 1));
+    // Allowed font families that have a matching self-hosted woff2 file.
+    // This whitelist prevents CSS injection via the heading/body font option.
+    $allowed_fonts = array_keys(mobilenews_get_local_fonts());
+    $heading_font_safe = in_array($heading_font, $allowed_fonts, true) ? $heading_font : 'Epilogue';
+    $body_font_safe    = in_array($body_font, $allowed_fonts, true)    ? $body_font    : 'Noto Sans';
+
+    // Sanitize colors — sanitize_hex_color() returns '' for invalid values.
+    $primary_color_safe  = sanitize_hex_color($primary_color_fetch)  ?: '#168098';
+    $secondary_color_safe = sanitize_hex_color($secondary_color)     ?: '#1e293b';
+    $header_bg_safe      = sanitize_hex_color($header_bg)            ?: '#ffffff';
+    $body_bg_safe        = sanitize_hex_color($body_bg)              ?: '#f3f4f6';
+
+    // border_radius: allow 0–2 with up to 2 decimal places.
+    $border_radius_safe = preg_match('/^\d+(\.\d{1,2})?$/', (string) $border_radius) ? $border_radius : '0.4';
+
+    // Recompute primary_rgb from the validated color.
+    $primary_rgb = '22, 128, 152';
+    if (preg_match('/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/', $primary_color_safe, $hex_match)) {
+        $hex = $hex_match[1];
+        if (strlen($hex) === 3) {
+            $r = hexdec($hex[0] . $hex[0]);
+            $g = hexdec($hex[1] . $hex[1]);
+            $b = hexdec($hex[2] . $hex[2]);
         } else {
             $r = hexdec(substr($hex, 0, 2));
             $g = hexdec(substr($hex, 2, 2));
@@ -120,16 +162,16 @@ function mobilenews_scripts()
 
     $custom_css = "
         :root {
-            --color-primary: " . esc_attr($primary_color_fetch) . ";
+            --color-primary: {$primary_color_safe};
             --color-primary-rgb: {$primary_rgb};
-            --color-secondary: " . esc_attr($secondary_color) . ";
-            --primary-color: " . esc_attr($primary_color_fetch) . ";
+            --color-secondary: {$secondary_color_safe};
+            --primary-color: {$primary_color_safe};
 
-            --bg-header: " . esc_attr($header_bg) . ";
-            --bg-light: " . esc_attr($body_bg) . ";
-            --font-heading: '" . esc_attr($heading_font) . "', sans-serif;
-            --font-body: '" . esc_attr($body_font) . "', sans-serif;
-            --radius-md: " . esc_attr($border_radius) . "rem;
+            --bg-header: {$header_bg_safe};
+            --bg-light: {$body_bg_safe};
+            --font-heading: '{$heading_font_safe}', sans-serif;
+            --font-body: '{$body_font_safe}', sans-serif;
+            --radius-md: {$border_radius_safe}rem;
             --site-max-width: " . absint($site_width) . "px;
         }
         @layer base {

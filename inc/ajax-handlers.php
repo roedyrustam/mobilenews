@@ -8,27 +8,150 @@ if (!defined('ABSPATH')) {
 }
 
 /**
+ * Proxy weather data server-side so the API key is never exposed to the browser.
+ *
+ * JS calls: wp.ajax({ action: 'mobilenews_weather', data: { lat, lon, nonce } })
+ * Returns JSON: { temp, feels_like, description, icon, city }
+ */
+function mobilenews_ajax_weather_proxy()
+{
+    check_ajax_referer('mobilenews_nonce', 'nonce');
+
+    $api_key = function_exists('mobilenews_get_option') ? trim((string) mobilenews_get_option('weather_api_key')) : '';
+    if ('' === $api_key) {
+        wp_send_json_error(array('message' => 'Weather API not configured.'), 503);
+    }
+
+    $lat = isset($_POST['lat']) ? (float) $_POST['lat'] : 0.0;
+    $lon = isset($_POST['lon']) ? (float) $_POST['lon'] : 0.0;
+
+    if ($lat < -90 || $lat > 90 || $lon < -180 || $lon > 180) {
+        wp_send_json_error(array('message' => 'Invalid coordinates.'), 400);
+    }
+
+    // Cache per rounded coordinate (0.1° grid ≈ 11 km).
+    $cache_key = 'mobilenews_wx_' . md5(round($lat, 1) . ',' . round($lon, 1));
+    $cached    = get_transient($cache_key);
+    if (false !== $cached) {
+        wp_send_json_success($cached);
+    }
+
+    $url = add_query_arg(array(
+        'lat'   => $lat,
+        'lon'   => $lon,
+        'appid' => $api_key,
+        'units' => 'metric',
+        'lang'  => 'id',
+    ), 'https://api.openweathermap.org/data/2.5/weather');
+
+    $response = wp_remote_get($url, array('timeout' => 5));
+    if (is_wp_error($response)) {
+        wp_send_json_error(array('message' => 'Weather request failed.'), 502);
+    }
+
+    $body = json_decode(wp_remote_retrieve_body($response), true);
+    if (empty($body['main'])) {
+        wp_send_json_error(array('message' => 'Invalid weather response.'), 502);
+    }
+
+    $data = array(
+        'temp'        => round((float) $body['main']['temp']),
+        'feels_like'  => round((float) $body['main']['feels_like']),
+        'description' => isset($body['weather'][0]['description']) ? ucfirst((string) $body['weather'][0]['description']) : '',
+        'icon'        => isset($body['weather'][0]['icon']) ? esc_url('https://openweathermap.org/img/wn/' . $body['weather'][0]['icon'] . '@2x.png') : '',
+        'city'        => isset($body['name']) ? (string) $body['name'] : '',
+    );
+
+    // Cache for 20 minutes.
+    set_transient($cache_key, $data, 20 * MINUTE_IN_SECONDS);
+
+    wp_send_json_success($data);
+}
+add_action('wp_ajax_mobilenews_weather', 'mobilenews_ajax_weather_proxy');
+add_action('wp_ajax_nopriv_mobilenews_weather', 'mobilenews_ajax_weather_proxy');
+
+/**
+ * Validate that a request IP comes from a known Cloudflare range before
+ * trusting the CF-Connecting-IP header.
+ *
+ * The range list is cached for 24 hours from api.cloudflare.com/client/v4/ips.
+ * Falls back to the hardcoded published list when the API is unreachable.
+ *
+ * @param string $ip IP address to test.
+ * @return bool
+ */
+function mobilenews_ip_is_cloudflare($ip)
+{
+    // Cloudflare published IPv4 ranges (as of 2025-07, refreshed via API below).
+    static $cf_ranges_fallback = array(
+        '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22',
+        '103.31.4.0/22',   '141.101.64.0/18', '108.162.192.0/18',
+        '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22',
+        '198.41.128.0/17', '162.158.0.0/15',  '104.16.0.0/13',
+        '104.24.0.0/14',   '172.64.0.0/13',   '131.0.72.0/22',
+    );
+
+    $ranges = get_transient('mobilenews_cf_ip_ranges');
+    if (false === $ranges) {
+        $response = wp_remote_get('https://api.cloudflare.com/client/v4/ips', array('timeout' => 3));
+        if (!is_wp_error($response)) {
+            $data = json_decode(wp_remote_retrieve_body($response), true);
+            if (!empty($data['result']['ipv4_cidrs']) && is_array($data['result']['ipv4_cidrs'])) {
+                $ranges = $data['result']['ipv4_cidrs'];
+                set_transient('mobilenews_cf_ip_ranges', $ranges, DAY_IN_SECONDS);
+            }
+        }
+        if (false === $ranges || empty($ranges)) {
+            $ranges = $cf_ranges_fallback;
+        }
+    }
+
+    // Check whether $ip falls inside any CIDR in the list.
+    $ip_long = ip2long($ip);
+    if (false === $ip_long) {
+        return false; // IPv6 or invalid — not a Cloudflare IPv4 range.
+    }
+    foreach ($ranges as $cidr) {
+        list($subnet, $bits) = explode('/', $cidr);
+        $mask       = -1 << (32 - (int) $bits);
+        $subnet_int = ip2long($subnet);
+        if (false !== $subnet_int && ($ip_long & $mask) === ($subnet_int & $mask)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
  * Resolve the visitor IP in a proxy-aware, validated way.
+ *
+ * CF-Connecting-IP is only trusted when REMOTE_ADDR belongs to a known
+ * Cloudflare range, preventing IP spoofing on non-Cloudflare setups.
  */
 function mobilenews_get_client_ip()
 {
-    $candidates = array();
+    $remote_addr = !empty($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
 
-    if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
-        $candidates[] = $_SERVER['HTTP_CF_CONNECTING_IP'];
-    }
-    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-        $forwarded = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
-        $candidates[] = trim($forwarded[0]);
-    }
-    if (!empty($_SERVER['REMOTE_ADDR'])) {
-        $candidates[] = $_SERVER['REMOTE_ADDR'];
-    }
-
-    foreach ($candidates as $ip) {
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-            return $ip;
+    // Trust CF-Connecting-IP only when the direct connection comes from Cloudflare.
+    if (!empty($_SERVER['HTTP_CF_CONNECTING_IP']) && mobilenews_ip_is_cloudflare($remote_addr)) {
+        $cf_ip = (string) $_SERVER['HTTP_CF_CONNECTING_IP'];
+        if (filter_var($cf_ip, FILTER_VALIDATE_IP)) {
+            return $cf_ip;
         }
+    }
+
+    // X-Forwarded-For: use the leftmost IP (closest to origin).
+    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $forwarded = explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR']);
+        $xfp = trim($forwarded[0]);
+        if (filter_var($xfp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return $xfp;
+        }
+    }
+
+    // Fallback to direct connection IP.
+    if (filter_var($remote_addr, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        return $remote_addr;
     }
 
     return '';
@@ -282,7 +405,15 @@ add_action('admin_post_submit_citizen_news', 'mobilenews_handle_citizen_submissi
 add_action('admin_post_nopriv_submit_citizen_news', 'mobilenews_handle_citizen_submission');
 
 /**
- * Handle Newsletter Subscription (stores emails in an option list).
+ * Handle Newsletter Subscription with double opt-in.
+ *
+ * Flow:
+ *  1. Visitor submits email → pending record saved, confirmation email sent.
+ *  2. Visitor clicks unique token link → record confirmed, token deleted.
+ *
+ * Stored format per subscriber (array inside 'mobilenews_subscribers' option):
+ *   [ 'email' => '...', 'status' => 'pending|confirmed', 'token' => '...',
+ *     'consent_at' => timestamp, 'confirmed_at' => timestamp ]
  */
 function mobilenews_handle_newsletter_subscribe()
 {
@@ -293,13 +424,13 @@ function mobilenews_handle_newsletter_subscribe()
         exit;
     }
 
-    // Honeypot
+    // Honeypot.
     if (!empty($_POST['website'])) {
         wp_safe_redirect(add_query_arg('newsletter', 'success', $redirect_url));
         exit;
     }
 
-    $ip = mobilenews_get_client_ip();
+    $ip       = mobilenews_get_client_ip();
     $rate_key = 'mobilenews_newsletter_' . md5($ip);
     if ($ip && get_transient($rate_key)) {
         wp_safe_redirect(add_query_arg('newsletter', 'ratelimit', $redirect_url));
@@ -317,26 +448,135 @@ function mobilenews_handle_newsletter_subscribe()
         $subscribers = array();
     }
 
-    if (!in_array($email, $subscribers, true)) {
-        $subscribers[] = $email;
-        // Cap the local list to avoid unbounded option growth.
-        if (count($subscribers) > 5000) {
-            $subscribers = array_slice($subscribers, -5000);
-        }
-        update_option('mobilenews_subscribers', $subscribers, false);
-
-        $admin_email = get_option('admin_email');
-        if ($admin_email) {
-            wp_mail($admin_email, 'Langganan newsletter baru', 'Email baru mendaftar: ' . $email);
+    // Check for existing entry.
+    foreach ($subscribers as $subscriber) {
+        if (is_array($subscriber) && isset($subscriber['email']) && strtolower($subscriber['email']) === strtolower($email)) {
+            if ('confirmed' === ($subscriber['status'] ?? '')) {
+                // Already confirmed — silent success to avoid enumeration.
+                wp_safe_redirect(add_query_arg('newsletter', 'success', $redirect_url));
+                exit;
+            }
+            // Re-send confirmation below (token already exists in record).
+            break;
         }
     }
+
+    // Build or reuse a token.
+    $token = bin2hex(random_bytes(24));
+    $now   = time();
+
+    // Remove any stale record for this email, then append fresh pending entry.
+    $subscribers = array_values(array_filter($subscribers, function ($s) use ($email) {
+        return !(is_array($s) && isset($s['email']) && strtolower($s['email']) === strtolower($email));
+    }));
+
+    $subscribers[] = array(
+        'email'      => $email,
+        'status'     => 'pending',
+        'token'      => wp_hash($token), // store hash, send plain token
+        'consent_at' => $now,
+    );
+
+    // Cap the list to avoid unbounded option growth.
+    if (count($subscribers) > 5000) {
+        $subscribers = array_slice($subscribers, -5000);
+    }
+    update_option('mobilenews_subscribers', $subscribers, false);
+
+    // Send confirmation email.
+    $confirm_url = add_query_arg(array(
+        'mobilenews_confirm' => rawurlencode($email),
+        'token'              => rawurlencode($token),
+    ), home_url('/'));
+
+    $site_name = wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES);
+    $subject   = sprintf('[%s] Konfirmasi langganan newsletter Anda', $site_name);
+    $message   = sprintf(
+        "Halo,\n\nKlik tautan di bawah untuk mengonfirmasi langganan newsletter Anda:\n\n%s\n\nTautan berlaku selama 48 jam. Jika Anda tidak mendaftar, abaikan email ini.\n\n-- %s",
+        $confirm_url,
+        $site_name
+    );
+    wp_mail($email, $subject, $message);
 
     if ($ip) {
         set_transient($rate_key, 1, 20);
     }
 
-    wp_safe_redirect(add_query_arg('newsletter', 'success', $redirect_url));
+    wp_safe_redirect(add_query_arg('newsletter', 'pending', $redirect_url));
     exit;
 }
 add_action('admin_post_mobilenews_subscribe', 'mobilenews_handle_newsletter_subscribe');
 add_action('admin_post_nopriv_mobilenews_subscribe', 'mobilenews_handle_newsletter_subscribe');
+
+/**
+ * Confirm a newsletter subscription via the token link.
+ * Hook: template_redirect (runs before any output).
+ */
+function mobilenews_confirm_newsletter_subscription()
+{
+    if (empty($_GET['mobilenews_confirm']) || empty($_GET['token'])) {
+        return;
+    }
+
+    $email = sanitize_email(wp_unslash($_GET['mobilenews_confirm']));
+    $token = sanitize_text_field(wp_unslash($_GET['token']));
+
+    if (!is_email($email)) {
+        wp_safe_redirect(add_query_arg('newsletter', 'invalid', home_url('/')));
+        exit;
+    }
+
+    $subscribers = get_option('mobilenews_subscribers', array());
+    if (!is_array($subscribers)) {
+        $subscribers = array();
+    }
+
+    $confirmed = false;
+    foreach ($subscribers as &$subscriber) {
+        if (!is_array($subscriber) || !isset($subscriber['email'])) {
+            continue;
+        }
+        if (strtolower($subscriber['email']) !== strtolower($email)) {
+            continue;
+        }
+        if ('confirmed' === ($subscriber['status'] ?? '')) {
+            $confirmed = true;
+            break;
+        }
+        // Validate token (hash_equals prevents timing attacks).
+        if (!empty($subscriber['token']) && hash_equals((string) $subscriber['token'], wp_hash($token))) {
+            // Check 48-hour expiry.
+            $consent_at = isset($subscriber['consent_at']) ? (int) $subscriber['consent_at'] : 0;
+            if ($consent_at > 0 && (time() - $consent_at) > 2 * DAY_IN_SECONDS) {
+                // Expired — remove record so they can re-subscribe.
+                $subscriber = null;
+                break;
+            }
+            $subscriber['status']       = 'confirmed';
+            $subscriber['confirmed_at'] = time();
+            unset($subscriber['token']); // token is single-use
+            $confirmed = true;
+
+            // Notify admin.
+            $admin_email = get_option('admin_email');
+            if ($admin_email) {
+                wp_mail($admin_email, 'Langganan newsletter baru terkonfirmasi', 'Email terkonfirmasi: ' . $email);
+            }
+            break;
+        }
+    }
+    unset($subscriber);
+
+    // Remove nullified (expired) entries.
+    $subscribers = array_values(array_filter($subscribers));
+    update_option('mobilenews_subscribers', $subscribers, false);
+
+    if ($confirmed) {
+        wp_safe_redirect(add_query_arg('newsletter', 'confirmed', home_url('/')));
+    } else {
+        wp_safe_redirect(add_query_arg('newsletter', 'expired', home_url('/')));
+    }
+    exit;
+}
+add_action('template_redirect', 'mobilenews_confirm_newsletter_subscription');
+

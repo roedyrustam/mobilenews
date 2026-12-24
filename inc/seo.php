@@ -10,6 +10,33 @@ if (!defined('ABSPATH')) {
 }
 
 /**
+ * Detect whether a dedicated SEO plugin is active so this theme's own meta
+ * output defers to it and avoids duplicate tags.
+ *
+ * Covers: Yoast SEO, Rank Math, All in One SEO Pack, SEOPress, The SEO Framework.
+ */
+if (!function_exists('mobilenews_seo_plugin_active')) {
+    function mobilenews_seo_plugin_active()
+    {
+        static $active = null;
+        if (null !== $active) {
+            return $active;
+        }
+
+        $active = (
+            defined('WPSEO_VERSION')               // Yoast SEO
+            || function_exists('rank_math')        // Rank Math
+            || class_exists('AIOSEOP_Class')       // All in One SEO (v3)
+            || class_exists('AIOSEO\Plugin\AIOSEO') // All in One SEO (v4)
+            || defined('SEOPRESS_VERSION')         // SEOPress
+            || class_exists('The_SEO_Framework\Load') // The SEO Framework
+        );
+
+        return $active;
+    }
+}
+
+/**
  * Whether the current request is rendered by the Regional News page template.
  */
 function mobilenews_is_regional_page()

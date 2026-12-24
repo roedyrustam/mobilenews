@@ -169,6 +169,289 @@
 }
 
 @layer components {
+    /* =========================================================
+     * MEGA MENU
+     * Nav bar row (`#site-nav-row`) must be position:relative.
+     * Each top-level li is also position:relative so the panel
+     * drops exactly from the nav bar bottom edge.
+     * ========================================================= */
+
+    /* ── Nav bar host ────────────────────────────────────────── */
+    #site-nav-row {
+        position: relative; /* anchor for mega panels */
+    }
+
+    /* ── Top-level list item ─────────────────────────────────── */
+    .mn-nav-item {
+        position: static;   /* panel spans full nav row width */
+        display: flex;
+        align-items: stretch;
+        height: 100%;
+    }
+
+    /* ── Top-level link ──────────────────────────────────────── */
+    .mn-nav-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        height: 100%;
+        padding: 0 0.75rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: var(--text-main);
+        white-space: nowrap;
+        transition: color 0.15s ease;
+        text-decoration: none;
+    }
+
+    .mn-nav-link:hover,
+    .mn-nav-item:hover > .mn-nav-link,
+    .mn-nav-item:focus-within > .mn-nav-link {
+        color: var(--color-primary, #168098);
+    }
+
+    .mn-nav-link--active {
+        color: var(--color-primary, #168098);
+        border-bottom: 2px solid var(--color-primary, #168098);
+    }
+
+    /* Chevron rotates on hover */
+    .mn-nav-chevron {
+        font-size: 18px;
+        transition: transform 0.2s ease;
+        color: inherit;
+    }
+
+    .mn-nav-item:hover .mn-nav-chevron,
+    .mn-nav-item:focus-within .mn-nav-chevron {
+        transform: rotate(180deg);
+    }
+
+    /* ── Mega panel ──────────────────────────────────────────── */
+    .mega-panel {
+        /* Span the full width of the nav row, anchored to its bottom */
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+
+        background: #ffffff;
+        border-top: 3px solid var(--color-primary, #168098);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
+        z-index: 50;
+
+        /* Hidden by default */
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(-6px);
+        transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+    }
+
+    .dark .mega-panel {
+        background: #18181b;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Show on hover / focus-within */
+    .mn-nav-item--has-mega:hover > .mega-panel,
+    .mn-nav-item--has-mega:focus-within > .mega-panel {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0);
+    }
+
+    /* ── Panel inner wrapper (max-width + padding) ───────────── */
+    .mega-panel__inner {
+        max-width: var(--site-max-width, 1280px);
+        margin: 0 auto;
+        padding: 1.5rem 2.5rem 2rem;
+    }
+
+    /* ── Panel header row ────────────────────────────────────── */
+    .mega-panel__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border-color, #e5e7eb);
+    }
+
+    .mega-panel__section-title {
+        font-size: 0.75rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--color-primary, #168098);
+    }
+
+    .mega-panel__see-all {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--color-primary, #168098);
+        text-decoration: none;
+        transition: gap 0.15s ease;
+    }
+
+    .mega-panel__see-all:hover {
+        gap: 0.5rem;
+        text-decoration: underline;
+    }
+
+    .mega-panel__see-all .material-symbols-outlined {
+        font-size: 16px;
+    }
+
+    /* ── Posts grid (4 equal columns, equal-height cards) ───── */
+    .mega-panel__grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.25rem;
+        align-items: start;
+    }
+
+    /* ── Individual card ─────────────────────────────────────── */
+    .mega-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+        min-width: 0; /* prevent grid blowout */
+    }
+
+    /* Thumbnail: fixed 16/9 ratio, never grows taller */
+    .mega-card__thumb {
+        display: block;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border-radius: 0.5rem;
+        background-color: var(--border-color, #e5e7eb);
+        flex-shrink: 0;
+    }
+
+    .mega-card__thumb--placeholder {
+        background: linear-gradient(135deg, #e5e7eb 0%, #f3f4f6 100%);
+    }
+
+    .mega-card__img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.4s ease;
+        display: block;
+    }
+
+    .mega-card:hover .mega-card__img {
+        transform: scale(1.05);
+    }
+
+    .mega-card__body {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        min-width: 0;
+    }
+
+    .mega-card__title {
+        font-size: 0.8125rem;  /* 13px */
+        font-weight: 700;
+        line-height: 1.4;
+        margin: 0;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .mega-card__title a {
+        color: var(--text-main);
+        text-decoration: none;
+        transition: color 0.15s ease;
+    }
+
+    .mega-card__title a:hover {
+        color: var(--color-primary, #168098);
+    }
+
+    .dark .mega-card__title a {
+        color: #f4f4f5;
+    }
+
+    .mega-card__date {
+        font-size: 0.6875rem; /* 11px */
+        color: var(--text-muted, #6b7280);
+        font-weight: 500;
+        display: block;
+    }
+
+    /* ── Sub-link (child items added via WP menu, not category) */
+    .mega-dropdown {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        background: #ffffff;
+        border-top: 3px solid var(--color-primary, #168098);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
+        z-index: 50;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(-6px);
+        transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+    }
+
+    .dark .mega-dropdown {
+        background: #18181b;
+    }
+
+    .mn-nav-item--has-mega:hover > .mega-dropdown,
+    .mn-nav-item--has-mega:focus-within > .mega-dropdown {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0);
+    }
+
+    .mega-dropdown__inner {
+        max-width: var(--site-max-width, 1280px);
+        margin: 0 auto;
+        padding: 1.5rem 2.5rem;
+    }
+
+    .mega-dropdown__links {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 0.25rem 1rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .mn-sub-link {
+        display: block;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-main);
+        text-decoration: none;
+        border-radius: 0.375rem;
+        transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .mn-sub-link:hover {
+        color: var(--color-primary, #168098);
+        background: color-mix(in srgb, var(--color-primary, #168098) 8%, transparent);
+    }
+
+    .dark .mn-sub-link {
+        color: #d4d4d8;
+    }
+
     /* Layout */
     .container {
         max-width: var(--container-width);

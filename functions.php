@@ -53,7 +53,7 @@ function mobilenews_load_modules()
         'inc/ajax-archive.php',
         'inc/rss-import.php',
 
-        // 4. Features & extensions
+        // 5. Features & extensions
         'inc/newsletter-admin.php',
         'inc/seo.php',
         'inc/block-styles.php',

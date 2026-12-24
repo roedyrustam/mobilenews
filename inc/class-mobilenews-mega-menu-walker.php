@@ -1,118 +1,188 @@
 <?php
+/**
+ * Mega Menu Walker for Mobile News theme.
+ *
+ * Layout contract:
+ * - The nav bar lives inside a `position:relative` container that spans the
+ *   full viewport width at the bottom of the header.
+ * - Each top-level <li> gets `position:relative` so its mega panel anchors
+ *   to the nav bar's bottom edge, NOT to individual li items.
+ * - The mega panel uses `position:fixed` anchored via JS-free CSS trick:
+ *   left:0; width:100vw positioned relative to the nearest positioned
+ *   ancestor (the full-width nav row div), so it always fills edge-to-edge
+ *   regardless of which nav item is hovered.
+ * - Posts inside the panel are a 4-column grid with uniform card heights
+ *   via CSS grid, not arbitrary heights.
+ *
+ * @package MobileNews
+ */
+
 if (!defined('ABSPATH')) {
     exit;
 }
 
 class MobileNews_Mega_Menu_Walker extends Walker_Nav_Menu
 {
+    /**
+     * Open the sub-menu container for items added via Appearance > Menus
+     * (i.e. child menu items, not the category-posts mega panel).
+     */
     public function start_lvl(&$output, $depth = 0, $args = null)
     {
-        $indent = str_repeat("\t", $depth);
-        $output .= "\n$indent<div class=\"mega-menu-dropdown absolute left-0 top-full w-full bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50\">\n";
-        $output .= "<div class=\"max-w-[1440px] mx-auto px-6 py-6\">\n";
-        $output .= "<ul class=\"grid grid-cols-4 gap-6\">\n";
+        // Only depth-0 children get the mega panel treatment here.
+        if (0 === $depth) {
+            $output .= '<div class="mega-dropdown" role="region">';
+            $output .= '<div class="mega-dropdown__inner">';
+            $output .= '<ul class="mega-dropdown__links">';
+        }
     }
 
     public function end_lvl(&$output, $depth = 0, $args = null)
     {
-        $indent = str_repeat("\t", $depth);
-        $output .= "$indent</ul>\n";
-        $output .= "</div>\n";
-        $output .= "</div>\n";
+        if (0 === $depth) {
+            $output .= '</ul>';
+            $output .= '</div>';
+            $output .= '</div>';
+        }
     }
 
     public function start_el(&$output, $item, $depth = 0, $args = null, $id = 0)
     {
-        $indent = ($depth) ? str_repeat("\t", $depth) : '';
-
-        $classes = empty($item->classes) ? array() : (array) $item->classes;
+        $classes   = empty($item->classes) ? array() : (array) $item->classes;
         $classes[] = 'menu-item-' . $item->ID;
 
+        $has_children = in_array('menu-item-has-children', $classes, true);
+        $is_current   = in_array('current-menu-item', $classes, true)
+                     || in_array('current_page_item', $classes, true)
+                     || in_array('current-menu-ancestor', $classes, true);
+
+        // Top-level items: full-height flex cell, relative so panel anchors here.
         if (0 === $depth) {
-            $classes[] = 'group h-full flex items-center relative';
-        }
-
-        $is_current = in_array('current-menu-item', $classes, true)
-            || in_array('current_page_item', $classes, true)
-            || in_array('current-menu-ancestor', $classes, true);
-
-        $class_names = join(' ', apply_filters('nav_menu_css_class', array_filter($classes), $item, $args, $depth));
-        $class_names = $class_names ? ' class="' . esc_attr($class_names) . '"' : '';
-
-        $output .= $indent . '<li' . $class_names . '>';
-
-        $atts = array();
-        $atts['title'] = !empty($item->attr_title) ? $item->attr_title : '';
-        $atts['target'] = !empty($item->target) ? $item->target : '';
-        $atts['rel'] = !empty($item->xfn) ? $item->xfn : '';
-        $atts['href'] = !empty($item->url) ? $item->url : '';
-        $atts['aria-current'] = $is_current ? 'page' : '';
-
-        $link_class = 'block px-4 py-2 text-sm font-bold text-gray-700 dark:text-gray-300 hover:text-primary transition-colors';
-        if (0 === $depth) {
-            $link_class = 'h-full flex items-center gap-1 text-sm font-bold text-gray-900 dark:text-gray-100 hover:text-primary px-3 transition-colors';
-        }
-        $atts['class'] = $link_class;
-
-        $attributes = '';
-        foreach ($atts as $attr => $value) {
-            if (!empty($value)) {
-                $value = ('href' === $attr) ? esc_url($value) : esc_attr($value);
-                $attributes .= ' ' . $attr . '="' . $value . '"';
+            $classes[] = 'mn-nav-item';
+            if ($has_children || ('category' === ($item->object ?? ''))) {
+                $classes[] = 'mn-nav-item--has-mega';
             }
         }
 
-        $title = wp_strip_all_tags(apply_filters('the_title', $item->title, $item->ID));
+        $class_str = esc_attr(implode(' ', apply_filters('nav_menu_css_class', array_filter($classes), $item, $args, $depth)));
+        $output   .= '<li class="' . $class_str . '">';
 
-        $item_output = isset($args->before) ? $args->before : '';
-        $item_output .= '<a' . $attributes . '>';
-        $item_output .= (isset($args->link_before) ? $args->link_before : '') . esc_html($title) . (isset($args->link_after) ? $args->link_after : '');
+        // Build anchor attributes.
+        $atts = array(
+            'href'         => !empty($item->url)        ? $item->url        : '#',
+            'title'        => !empty($item->attr_title) ? $item->attr_title : '',
+            'target'       => !empty($item->target)     ? $item->target     : '',
+            'rel'          => !empty($item->xfn)        ? $item->xfn        : '',
+            'aria-current' => $is_current               ? 'page'            : '',
+        );
 
-        if (!empty($args->walker->has_children) && 0 === $depth) {
-            $item_output .= '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">keyboard_arrow_down</span>';
+        $attr_str = '';
+        foreach ($atts as $key => $val) {
+            if ('' !== $val) {
+                $val       = ('href' === $key) ? esc_url($val) : esc_attr($val);
+                $attr_str .= ' ' . $key . '="' . $val . '"';
+            }
+        }
+
+        // Link classes vary by depth.
+        if (0 === $depth) {
+            $link_cls  = 'mn-nav-link';
+            $link_cls .= $is_current ? ' mn-nav-link--active' : '';
+        } else {
+            $link_cls = 'mn-sub-link';
+        }
+
+        $title    = esc_html(wp_strip_all_tags(apply_filters('the_title', $item->title, $item->ID)));
+        $before   = isset($args->before)      ? $args->before      : '';
+        $after    = isset($args->after)       ? $args->after        : '';
+        $l_before = isset($args->link_before) ? $args->link_before : '';
+        $l_after  = isset($args->link_after)  ? $args->link_after  : '';
+
+        $item_output  = $before;
+        $item_output .= '<a class="' . esc_attr($link_cls) . '"' . $attr_str . '>';
+        $item_output .= $l_before . $title . $l_after;
+
+        // Chevron only on top-level items with children.
+        if (0 === $depth && ($has_children || 'category' === ($item->object ?? ''))) {
+            $item_output .= '<span class="mn-nav-chevron material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span>';
         }
 
         $item_output .= '</a>';
 
-        // Mega menu content for top-level category items.
-        if (0 === $depth && isset($item->object, $item->object_id) && 'category' === $item->object) {
+        // ── Category mega panel (posts grid) ────────────────────────────────
+        if (0 === $depth && 'category' === ($item->object ?? '') && !empty($item->object_id)) {
             $mega_query = new WP_Query(array(
-                'cat' => (int) $item->object_id,
-                'posts_per_page' => 4,
-                'no_found_rows' => true,
-                'post_status' => 'publish',
+                'cat'              => (int) $item->object_id,
+                'posts_per_page'   => 4,
+                'no_found_rows'    => true,
+                'post_status'      => 'publish',
                 'ignore_sticky_posts' => true,
             ));
 
             if ($mega_query->have_posts()) {
-                $item_output .= '<div class="mega-menu-posts absolute left-0 top-full w-screen -ml-[calc((100vw-1440px)/2+20px)] bg-white dark:bg-gray-900 border-t border-primary border-t-4 shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 overflow-hidden">';
-                $item_output .= '<div class="max-w-[1440px] mx-auto px-6 py-6 grid grid-cols-4 gap-6">';
+                $cat_link = get_category_link((int) $item->object_id);
 
-                while ($mega_query->have_posts()):
+                $item_output .= '<div class="mega-panel" role="region" aria-label="' . esc_attr($title) . '">';
+                $item_output .= '<div class="mega-panel__inner">';
+
+                // "See all" header row.
+                $item_output .= '<div class="mega-panel__header">';
+                $item_output .= '<span class="mega-panel__section-title">' . esc_html($title) . '</span>';
+                $item_output .= '<a href="' . esc_url($cat_link) . '" class="mega-panel__see-all">'
+                    . esc_html__('Lihat Semua', 'mobilenews')
+                    . '<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>'
+                    . '</a>';
+                $item_output .= '</div>';
+
+                // Posts grid.
+                $item_output .= '<div class="mega-panel__grid">';
+
+                while ($mega_query->have_posts()) :
                     $mega_query->the_post();
                     $permalink = get_permalink();
-                    $item_output .= '<div class="mega-post-card group/card">';
-                    if (has_post_thumbnail()) {
-                        $item_output .= '<a href="' . esc_url($permalink) . '" class="block aspect-video mb-3 overflow-hidden rounded-lg">';
+                    $has_thumb = has_post_thumbnail();
+
+                    $item_output .= '<article class="mega-card">';
+
+                    if ($has_thumb) {
+                        $item_output .= '<a href="' . esc_url($permalink) . '" class="mega-card__thumb" tabindex="-1" aria-hidden="true">';
                         $item_output .= get_the_post_thumbnail(get_the_ID(), 'medium', array(
-                            'class' => 'w-full h-full object-cover transition-transform duration-500 group-hover/card:scale-105',
-                            'sizes' => '(max-width: 768px) 100vw, 240px',
+                            'class' => 'mega-card__img',
+                            'sizes' => '(max-width: 1280px) 25vw, 300px',
+                            'loading' => 'lazy',
+                            'decoding' => 'async',
                         ));
                         $item_output .= '</a>';
+                    } else {
+                        $item_output .= '<div class="mega-card__thumb mega-card__thumb--placeholder" aria-hidden="true"></div>';
                     }
-                    $item_output .= '<h4 class="font-bold text-sm leading-snug mb-1 text-gray-900 dark:text-gray-100"><a href="' . esc_url($permalink) . '" class="hover:text-primary transition-colors">' . esc_html(wp_strip_all_tags(get_the_title())) . '</a></h4>';
-                    $item_output .= '<span class="text-xs text-gray-500">' . esc_html(get_the_date()) . '</span>';
+
+                    $item_output .= '<div class="mega-card__body">';
+                    $item_output .= '<h4 class="mega-card__title"><a href="' . esc_url($permalink) . '">'
+                        . esc_html(wp_strip_all_tags(get_the_title()))
+                        . '</a></h4>';
+                    $item_output .= '<time class="mega-card__date" datetime="' . esc_attr(get_the_date('c')) . '">'
+                        . esc_html(get_the_date())
+                        . '</time>';
                     $item_output .= '</div>';
+
+                    $item_output .= '</article>';
                 endwhile;
                 wp_reset_postdata();
 
-                $item_output .= '</div>';
-                $item_output .= '</div>';
+                $item_output .= '</div>'; // .mega-panel__grid
+                $item_output .= '</div>'; // .mega-panel__inner
+                $item_output .= '</div>'; // .mega-panel
             }
         }
 
-        $item_output .= isset($args->after) ? $args->after : '';
+        $item_output .= $after;
 
         $output .= apply_filters('walker_nav_menu_start_el', $item_output, $item, $depth, $args);
+    }
+
+    public function end_el(&$output, $item, $depth = 0, $args = null)
+    {
+        $output .= '</li>';
     }
 }

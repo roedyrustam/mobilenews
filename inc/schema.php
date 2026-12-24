@@ -471,7 +471,7 @@ function mobilenews_breadcrumb_schema()
     $items[] = array(
         '@type' => 'ListItem',
         'position' => $position++,
-        'name' => 'Beranda',
+        'name' => __('Beranda', 'mobilenews'),
         'item' => home_url('/'),
     );
 

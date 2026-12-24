@@ -212,13 +212,14 @@ get_header();
                         )); ?>
                     <?php endif; ?>
 
-                    <!-- Comments Section -->
-                    <?php
-                    if (comments_open() || get_comments_number()):
-                        comments_template();
-                    endif;
-                    ?>
                 </div><!-- .entry-content -->
+
+                <!-- Comments Section -->
+                <?php
+                if (comments_open() || get_comments_number()):
+                    comments_template();
+                endif;
+                ?>
 
 
             </article>
@@ -238,35 +239,26 @@ get_header();
             </h3>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <?php
-                // Logic: 1. Try Tags first (more relevant)
-                $tags = get_the_tags();
-                $tag_ids = array();
-                $rel_query = false;
+                // Related posts: tag-first, category fallback, cached with transient.
+                $rel_cache_key = 'mobilenews_related_' . get_the_ID() . '_' . $related_count;
+                $cached_related = get_transient($rel_cache_key);
 
-                if ($tags) {
-                    foreach ($tags as $tag) {
-                        $tag_ids[] = $tag->term_id;
-                    }
-                    $args = array(
-                        'tag__in' => $tag_ids,
-                        'post__not_in' => array(get_the_ID()),
-                        'posts_per_page' => $related_count,
-                        'ignore_sticky_posts' => 1,
-                        'no_found_rows' => true,
-                    );
-                    $rel_query = new WP_Query($args);
-                }
+                if (false !== $cached_related) {
+                    echo $cached_related; // phpcs:ignore WordPress.Security.EscapeOutput
+                } else {
+                    ob_start();
 
-                // Logic: 2. Fallback to Categories if no tag matches
-                if (!$rel_query || !$rel_query->have_posts()) {
-                    $cats = get_the_category();
-                    if ($cats) {
-                        $c_ids = array();
-                        foreach ($cats as $i) {
-                            $c_ids[] = $i->term_id;
+                    // Logic: 1. Try Tags first (more relevant)
+                    $tags = get_the_tags();
+                    $tag_ids = array();
+                    $rel_query = false;
+
+                    if ($tags) {
+                        foreach ($tags as $tag) {
+                            $tag_ids[] = $tag->term_id;
                         }
                         $args = array(
-                            'category__in' => $c_ids,
+                            'tag__in' => $tag_ids,
                             'post__not_in' => array(get_the_ID()),
                             'posts_per_page' => $related_count,
                             'ignore_sticky_posts' => 1,
@@ -274,17 +266,41 @@ get_header();
                         );
                         $rel_query = new WP_Query($args);
                     }
-                }
 
-                // Output Loop
-                if ($rel_query && $rel_query->have_posts()) {
-                    while ($rel_query->have_posts()):
-                        $rel_query->the_post();
-                        get_template_part('template-parts/content', 'card', ['layout' => 'grid']);
-                    endwhile;
-                    wp_reset_postdata();
-                } else {
-                    echo '<p class="col-span-full text-center text-gray-500 italic">Tidak ada berita terkait saat ini.</p>';
+                    // Logic: 2. Fallback to Categories if no tag matches
+                    if (!$rel_query || !$rel_query->have_posts()) {
+                        $cats = get_the_category();
+                        if ($cats) {
+                            $c_ids = array();
+                            foreach ($cats as $i) {
+                                $c_ids[] = $i->term_id;
+                            }
+                            $args = array(
+                                'category__in' => $c_ids,
+                                'post__not_in' => array(get_the_ID()),
+                                'posts_per_page' => $related_count,
+                                'ignore_sticky_posts' => 1,
+                                'no_found_rows' => true,
+                            );
+                            $rel_query = new WP_Query($args);
+                        }
+                    }
+
+                    // Output Loop
+                    if ($rel_query && $rel_query->have_posts()) {
+                        while ($rel_query->have_posts()):
+                            $rel_query->the_post();
+                            get_template_part('template-parts/content', 'card', ['layout' => 'grid']);
+                        endwhile;
+                        wp_reset_postdata();
+                    } else {
+                        echo '<p class="col-span-full text-center text-gray-500 italic">Tidak ada berita terkait saat ini.</p>';
+                    }
+
+                    $html = ob_get_clean();
+                    // Cache for 1 hour; invalidated on post update via save_post hook.
+                    set_transient($rel_cache_key, $html, HOUR_IN_SECONDS);
+                    echo $html; // phpcs:ignore WordPress.Security.EscapeOutput
                 }
                 ?>
             </div>

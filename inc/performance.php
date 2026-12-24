@@ -150,3 +150,21 @@ if (!function_exists('mobilenews_preload_lcp_image')) {
 //     }
 // }
 // add_action('wp_default_scripts', 'mobilenews_remove_jquery_migrate');
+
+/**
+ * Invalidate the related-posts transient cache whenever a post is saved/updated.
+ * Cache keys follow the pattern mobilenews_related_{post_id}_{count}.
+ */
+if (!function_exists('mobilenews_bust_related_cache')) {
+    function mobilenews_bust_related_cache($post_id)
+    {
+        if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+            return;
+        }
+        // We don't know which count was used, so delete up to reasonable max.
+        for ($i = 1; $i <= 12; $i++) {
+            delete_transient('mobilenews_related_' . $post_id . '_' . $i);
+        }
+    }
+    add_action('save_post', 'mobilenews_bust_related_cache');
+}
