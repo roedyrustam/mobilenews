@@ -101,33 +101,99 @@ class MobileNews_Trending_Widget extends WP_Widget
         $trending_query = mobilenews_trending_query($count);
 
         if ($trending_query->have_posts()):
-            echo '<div class="space-y-6">';
+            echo '<div class="space-y-5">';
             $rank = 1;
             while ($trending_query->have_posts()):
                 $trending_query->the_post();
-                ?>
-                <div class="flex gap-4 group cursor-pointer items-start">
-                    <span
-                        class="text-3xl font-black text-gray-200 dark:text-gray-700 group-hover:text-primary transition-colors leading-none select-none">
-                        <?php echo str_pad($rank, 2, '0', STR_PAD_LEFT); ?>
-                    </span>
-                    <div>
-                        <h6 class="font-bold text-sm leading-snug mb-1 group-hover:text-primary transition-colors">
-                            <a href="<?php the_permalink(); ?>">
-                                <?php the_title(); ?>
-                            </a>
-                        </h6>
-                        <p class="text-[10px] text-gray-400 font-bold uppercase">
-                            <?php
-                            $cats = get_the_category();
-                            if (!empty($cats))
-                                echo esc_html($cats[0]->name) . ' • ';
-                            comments_number('0 Komentar', '1 Komentar', '% Komentar');
-                            ?>
-                        </p>
+
+                if ($rank === 1):
+                    // ── Rank 1: featured card dengan thumbnail besar ────────
+                    $permalink  = get_permalink();
+                    $cats       = get_the_category();
+                    $cat_name   = !empty($cats) ? esc_html($cats[0]->name) : '';
+                    ?>
+                    <article class="group relative rounded-xl overflow-hidden cursor-pointer">
+                        <!-- Thumbnail 16:9 -->
+                        <a href="<?php echo esc_url($permalink); ?>"
+                           class="block aspect-video w-full overflow-hidden bg-gray-100 dark:bg-gray-800"
+                           tabindex="-1" aria-hidden="true">
+                            <?php if (has_post_thumbnail()): ?>
+                                <?php the_post_thumbnail('medium', array(
+                                    'class'   => 'w-full h-full object-cover transition-transform duration-500 group-hover:scale-105',
+                                    'loading' => 'lazy',
+                                    'decoding'=> 'async',
+                                    'sizes'   => '(max-width: 400px) 100vw, 300px',
+                                )); ?>
+                            <?php else: ?>
+                                <div class="w-full h-full flex items-center justify-center text-gray-300 dark:text-gray-600">
+                                    <span class="material-symbols-outlined text-4xl" aria-hidden="true">image</span>
+                                </div>
+                            <?php endif; ?>
+                            <!-- Gradient overlay -->
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent pointer-events-none"></div>
+                        </a>
+
+                        <!-- Label + rank badge -->
+                        <div class="absolute top-2 left-2">
+                            <span class="inline-block bg-primary text-white text-[9px] font-black uppercase px-2 py-0.5 rounded">
+                                <?php echo $cat_name ?: '#1'; ?>
+                            </span>
+                        </div>
+                        <span class="absolute top-2 right-2 text-white/60 text-2xl font-black leading-none select-none">01</span>
+
+                        <!-- Title pinned to bottom -->
+                        <div class="absolute bottom-0 left-0 right-0 p-3">
+                            <h6 class="font-bold text-sm text-white leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                                <a href="<?php echo esc_url($permalink); ?>"><?php the_title(); ?></a>
+                            </h6>
+                        </div>
+                    </article>
+
+                    <!-- Divider sebelum list item 2–N -->
+                    <hr class="border-gray-100 dark:border-white/5">
+                    <?php
+
+                else:
+                    // ── Rank 2+: row kompak dengan thumbnail kecil ──────────
+                    $cats     = get_the_category();
+                    $cat_name = !empty($cats) ? esc_html($cats[0]->name) : '';
+                    ?>
+                    <div class="flex gap-3 group cursor-pointer items-start">
+                        <!-- Rank number -->
+                        <span class="text-2xl font-black text-gray-200 dark:text-gray-700 group-hover:text-primary transition-colors leading-none select-none w-7 shrink-0 pt-0.5 tabular-nums">
+                            <?php echo str_pad($rank, 2, '0', STR_PAD_LEFT); ?>
+                        </span>
+
+                        <!-- Thumbnail kecil -->
+                        <a href="<?php the_permalink(); ?>"
+                           class="w-14 h-14 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800 shrink-0"
+                           tabindex="-1" aria-hidden="true">
+                            <?php if (has_post_thumbnail()): ?>
+                                <?php the_post_thumbnail('thumbnail', array(
+                                    'class'   => 'w-full h-full object-cover group-hover:scale-105 transition-transform duration-300',
+                                    'loading' => 'lazy',
+                                    'decoding'=> 'async',
+                                )); ?>
+                            <?php else: ?>
+                                <div class="w-full h-full flex items-center justify-center text-gray-300 dark:text-gray-600">
+                                    <span class="material-symbols-outlined text-xl" aria-hidden="true">image</span>
+                                </div>
+                            <?php endif; ?>
+                        </a>
+
+                        <!-- Text body -->
+                        <div class="flex-1 min-w-0">
+                            <h6 class="font-bold text-sm leading-snug mb-1 group-hover:text-primary transition-colors line-clamp-2">
+                                <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
+                            </h6>
+                            <?php if ($cat_name): ?>
+                                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wide"><?php echo $cat_name; ?></p>
+                            <?php endif; ?>
+                        </div>
                     </div>
-                </div>
-                <?php
+                    <?php
+                endif;
+
                 $rank++;
             endwhile;
             echo '</div>';
