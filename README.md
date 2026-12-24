@@ -2,7 +2,7 @@
 
 A dynamic, modern, and SEO-optimized WordPress news theme with Geo-targeting capabilities.
 
-**Version:** 2.11.0  
+**Version:** 2.12.0  
 **Requires:** WordPress 6.0+  
 **Tested up to:** WordPress 6.8.1  
 **Requires PHP:** 7.4+
@@ -15,8 +15,8 @@ A dynamic, modern, and SEO-optimized WordPress news theme with Geo-targeting cap
 - **Tailwind CSS v4** - Compiled utility-first CSS (`npm run build` → `assets/css/tailwind.css`), no runtime CDN
 - **Dark Mode** - Automatic and manual dark/light theme switching
 - **Responsive Design** - Mobile-first, fully responsive layout
-- **SEO Optimized** - Advanced JSON-LD automation (NewsArticle, Breadcrumbs, Organization)
-- **Geo-Targeting** - AJAX-powered local news based on user location
+- **SEO Optimized** - Rich JSON-LD automation (NewsArticle, Organization, WebSite, CollectionPage/ItemList, Breadcrumbs), automatic featured-image OpenGraph/Twitter cards, article meta, and refined robots directives
+- **Geo-Targeting** - Automatic province detection across 38 Indonesian provinces, geo meta tags, region-aware schema, automatic post geo-classification, and AJAX-powered local news based on user location
 - **Speed Sovereignty** - Aggressive bloat removal, script deferral, and LCP optimizations
 - **E-E-A-T Ready** - Transparent author bios, "Last Updated" timestamps, and reading time estimates
 - **Premium Iconography** - Full transition to Remix Icon system for a modern aesthetic
@@ -101,14 +101,15 @@ mobilenews/
 │   ├── class-mobilenews-mega-menu-walker.php
 │   ├── class-mobilenews-mobile-walker.php
 │   ├── enqueue-scripts.php # Asset & font enqueueing
+│   ├── geo.php             # Geo targeting: provinces, IP lookup, auto-classification, regional/local queries
 │   ├── google-ads.php      # Google AdSense loader, units, virtual ads.txt
 │   ├── newsletter-admin.php # Subscriber list, CSV export, remove/clear
 │   ├── paywall.php         # Premium content restriction + membership detection
 │   ├── performance.php     # Speed, preload, bloat removal
 │   ├── pwa.php             # Manifest + service worker endpoints
 │   ├── rss-import.php      # RSS importer + cron
-│   ├── schema.php          # JSON-LD (single source of truth)
-│   ├── seo.php             # Meta tags, OG, canonical (plugin-aware)
+│   ├── schema.php          # JSON-LD: Organization, WebSite, NewsArticle, CollectionPage, Breadcrumbs
+│   ├── seo.php             # Meta tags, OG/Twitter (featured image priority), article meta, robots, canonical
 │   ├── template-tags.php   # Breadcrumbs, YouTube live helper
 │   ├── theme-options.php   # Admin theme settings
 │   ├── theme-query.php     # Sorting & reading time
@@ -157,7 +158,8 @@ Navigate to **Mobile News** in the WordPress admin menu.
 | **General** | Sticky header, PWA, header date toggle, default color scheme (auto / light / dark) |
 | **Homepage** | Toggle and customize Hero Grid, Category Spotlight, Local News, Editor's Picks, Quick Read, Latest News Stream (title, count, offset), and Newsletter box |
 | **Style** | Primary/secondary/header/body colors, border radius, site width, heading/body font |
-| **SEO** | Default Open Graph image URL |
+| **SEO** | Default Open Graph image URL (fallback only), Publisher Logo URL (Schema.org), Twitter/X handle |
+| **Geo** | Enable geo targeting, IP auto-detection, post auto-classification, default region fallback, custom coverage list, default city, local news count, regional posts per page |
 | **Single Post** | Progress bar, author meta/bio, reading time, view count + view tracking toggle, related posts (count/title), social share (show, variant, position), tags, newsletter CTA (toggle/title/text) |
 | **Archive** | Archive layout, excerpt toggle, posts per page (also applies to search results and AJAX load more) |
 | **Livestream** | Global live status, badge text, video/chat embeds, YouTube API key + channel ID |
@@ -314,14 +316,15 @@ Key variables (in `assets/css/main.css` `@layer base`):
 | Self-hosted text fonts (`assets/fonts/google/`, `assets/css/fonts.css`) | Typography — 7 variable families, latin + latin-ext (no Google Fonts requests) |
 | Self-hosted Material Symbols + Remix Icon (`assets/fonts/`, `assets/css/icons.css`) | Icon system (no icon CDN requests) |
 | OpenWeatherMap API / Open-Meteo | Weather widget data (Open-Meteo fallback, no key needed) |
-| ipapi.co / ipwho.is | Optional client geolocation and cached server-side IP city lookup |
+| ipapi.co / ipwho.is | Optional client geolocation and cached server-side IP lookup (city, region/province, country, coordinates) |
 
 ---
 
 ## 📝 Development Notes
 
 ### AJAX Endpoints
-- `wp_ajax_get_local_news` - Fetch location-based news (HTTPS geo lookup cached via transient)
+- `wp_ajax_get_local_news` - Fetch location-based news (city → province → national fallback, geo meta + tag/category matching, count from Geo options)
+- `wp_ajax_mobilenews_detect_geo` - Resolve the visitor's canonical Indonesian province (server-side IP lookup, cached via transient)
 - `wp_ajax_mobilenews_filter_archive` - Archive tag filter + load more (also used on homepage)
 - `admin_post_mobilenews_subscribe` - Newsletter subscription form handler
 - `admin_post_submit_citizen_news` - Citizen news submission handler (draft, rate-limited, image-only upload)
@@ -353,6 +356,21 @@ Supported query parameters (archives):
 
 ### Gutenberg Patterns
 Available in the block inserter under **Mobile News**: Newsletter CTA, Poin Penting, Kutipan Redaksi. The `[mobilenews_newsletter]` shortcode renders a working signup form anywhere.
+
+### SEO, OpenGraph & Schema
+- **OG image priority** (`mobilenews_get_og_image_data()`): featured image (full size, with width/height/type/alt) → first inline content image → Theme Option **Default OG Image** → Customizer `mobilenews_default_og_image` → site icon. Every article with a featured image therefore publishes that image to OpenGraph, Twitter and NewsArticle `image`.
+- **Meta output**: description, canonical (pagination-aware, including `rel="prev"` / `rel="next"` on paged archives), full `og:*` set (`image:secure_url`, `width`, `height`, `type`, `alt`), `article:*` meta (published/modified time, author, section, tags), Twitter `summary_large_image` card with optional `twitter:site` / `twitter:creator`.
+- **Robots** (`mobilenews_filter_wp_robots()`): keeps `max-image-preview:large`, `max-snippet:-1`, `max-video-preview:-1`; forces `noindex, follow` on search results and 404 pages. Filterable via `mobilenews_wp_robots`.
+- **JSON-LD** (`inc/schema.php`): `NewsMediaOrganization` (logo with dimensions, `sameAs` from Social URLs, editorial `contactPoint`, postal address), `WebSite` + `SearchAction`, rich `NewsArticle` (image object, keywords, articleSection, wordCount, inLanguage, isAccessibleForFree, contentLocation), `CollectionPage` + `ItemList` for archives, `Place` for the Regional page, and `BreadcrumbList`. Encoded with `JSON_HEX_TAG | JSON_HEX_AMP` to prevent script breakouts.
+- Everything above is skipped automatically when a dedicated SEO plugin is active.
+
+### Geo Targeting & Regional News
+- **Province dictionary** (`mobilenews_get_geo_regions()`): 38 Indonesian provinces with ISO codes, coordinates and major cities/regencies; English region names returned by IP providers (e.g. "East Java") and common abbreviations (Jabar, Jatim, Sulsel, …) are normalized to canonical province names.
+- **Visitor location** (`mobilenews_get_visitor_location()`): server-side ipwho.is lookup with 12h transient cache, validated public IP only (proxy/CDN aware), graceful empty fallback on localhost or API failure.
+- **Auto-classification on save** (`save_post_post`): scans title (weight 6), terms (4), excerpt (3) and content (1) for province/city names using longest-match masking, then stores `_mobilenews_geo_regions`, `_mobilenews_geo_cities`, `_mobilenews_geo_place`, region code and coordinates. Existing posts are backfilled 200 per admin request.
+- **Regional News page template** (`page-regional.php`): automatically resolves `?region=` → detected province → Theme Option default region; query order geo meta → tag/category → national fallback (first page only); configurable per-page, accessible pagination, i18n-ready strings, and a "Detect my location" button backed by `wp_ajax_mobilenews_detect_geo`.
+- **Head output** (`mobilenews_geo_meta_tags()`): `geo.region` (ISO code), `geo.placename`, `geo.position`, `ICBM`, `geo.country` for geo-tagged posts and the Regional page; `NewsArticle.contentLocation` and `CollectionPage.about` Place in JSON-LD.
+- **Options**: `geo_enable`, `geo_auto_detect`, `geo_auto_tag`, `geo_default_region`, `geo_regions` (custom coverage list), `geo_default_city`, `geo_local_news_count`, `geo_regional_posts_per_page`.
 
 ### SEO Plugin Compatibility
 Theme meta tags, Open Graph, canonical, and JSON-LD are automatically skipped when Yoast SEO, Rank Math, AIOSEO, SEOPress, or The SEO Framework is active.

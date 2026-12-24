@@ -137,6 +137,9 @@
             .then(function (data) {
                 var location = {
                     city: typeof data.city === 'string' ? data.city : '',
+                    region: typeof data.region === 'string' ? data.region : '',
+                    region_code: typeof data.region_code === 'string' ? data.region_code : '',
+                    country_code: typeof data.country_code === 'string' ? data.country_code : '',
                     latitude: data.latitude,
                     longitude: data.longitude
                 };
@@ -262,7 +265,8 @@
 
     function getLocalNews(city) {
         var grid = document.getElementById('local-news-grid');
-        if (!grid || !city) return;
+        city = city || config.geo_default_city || 'Jakarta';
+        if (!grid) return;
 
         var skeletons = '';
         for (var i = 0; i < 4; i++) {
@@ -314,7 +318,7 @@
                     getWeather(weatherWidget, location);
                 }
                 if (localNewsGrid) {
-                    getLocalNews(location.city || 'Jakarta');
+                    getLocalNews(location.city || config.geo_default_city || 'Jakarta');
                 }
             })
             .catch(function () {
@@ -322,8 +326,23 @@
                     weatherWidget.textContent = 'Cuaca tidak tersedia';
                 }
                 if (localNewsGrid) {
-                    getLocalNews('Jakarta');
+                    getLocalNews(config.geo_default_city || 'Jakarta');
                 }
+            });
+    }
+
+    function detectVisitorRegion() {
+        var body = new FormData();
+        body.append('action', 'mobilenews_detect_geo');
+        body.append('nonce', config.nonce || '');
+
+        return fetch(config.ajax_url, { method: 'POST', body: body, credentials: 'same-origin' })
+            .then(function (res) { return res.json(); })
+            .then(function (payload) {
+                if (payload && payload.success && payload.data) {
+                    return payload.data;
+                }
+                throw new Error('Geo detection unavailable');
             });
     }
 
@@ -332,28 +351,54 @@
         if (!btn) return;
 
         btn.addEventListener('click', function () {
+            if (btn.disabled) return;
             btn.disabled = true;
-            window.mobilenewsLocate().then(function (city) {
-                var form = btn.closest('form');
-                var select = form ? form.querySelector('select[name="region"]') : null;
-                if (city && select) {
-                    var cityLower = city.toLowerCase();
-                    var match = null;
-                    Array.prototype.forEach.call(select.options, function (option) {
-                        if (!option.value) return;
-                        var valueLower = option.value.toLowerCase();
-                        if (cityLower.indexOf(valueLower) !== -1 || valueLower.indexOf(cityLower) !== -1) {
-                            match = option;
+
+            var form = btn.closest('form');
+            var select = form ? form.querySelector('select[name="region"]') : null;
+
+            function matchAndSubmit(data) {
+                if (!select || !data) return false;
+
+                var candidates = [];
+                if (data.region) candidates.push(String(data.region));
+                if (data.city) candidates.push(String(data.city));
+
+                for (var c = 0; c < candidates.length; c++) {
+                    var needle = candidates[c].toLowerCase();
+                    if (!needle) continue;
+                    for (var i = 0; i < select.options.length; i++) {
+                        var option = select.options[i];
+                        if (!option.value) continue;
+                        var value = option.value.toLowerCase();
+                        if (value === needle || needle.indexOf(value) !== -1 || value.indexOf(needle) !== -1) {
+                            select.value = option.value;
+                            form.submit();
+                            return true;
                         }
-                    });
-                    if (match) {
-                        select.value = match.value;
-                        form.submit();
-                        return;
                     }
                 }
-                btn.disabled = false;
-            });
+                return false;
+            }
+
+            detectVisitorRegion()
+                .then(function (data) {
+                    if (matchAndSubmit(data)) return;
+                    return window.mobilenewsLocate().then(function (city) {
+                        if (!matchAndSubmit({ city: city })) {
+                            btn.disabled = false;
+                        }
+                    });
+                })
+                .catch(function () {
+                    window.mobilenewsLocate().then(function (city) {
+                        if (!matchAndSubmit({ city: city })) {
+                            btn.disabled = false;
+                        }
+                    }).catch(function () {
+                        btn.disabled = false;
+                    });
+                });
         });
     }
 

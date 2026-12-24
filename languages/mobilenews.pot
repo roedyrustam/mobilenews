@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T09:55:46+00:00\n"
-"Project-Id-Version: Mobile News 2.11.0\n"
+"POT-Creation-Date: 2026-12-24T10:14:09+00:00\n"
+"Project-Id-Version: Mobile News 2.12.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/mobilenews-main\n"
 "X-Domain: mobilenews\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -90,6 +90,16 @@ msgstr ""
 msgid "%s Sekarang"
 msgstr ""
 
+#. translators: %s: visitor city name
+#: inc/ajax-handlers.php:90
+#, php-format
+msgid "No specific news yet for %s. Showing the latest national headlines."
+msgstr ""
+
+#: inc/ajax-handlers.php:101
+msgid "No local news available right now."
+msgstr ""
+
 #: inc/block-patterns.php:48
 msgid "Newsletter CTA"
 msgstr ""
@@ -158,41 +168,76 @@ msgstr ""
 msgid "RSS Import"
 msgstr ""
 
+#. translators: %s: region name
+#: inc/schema.php:374
+#: inc/schema.php:382
+#, php-format
+msgid "Regional News: %s"
+msgstr ""
+
+#: inc/schema.php:375
+msgid "All Indonesia"
+msgstr ""
+
+#. translators: %s: author name
+#: inc/schema.php:399
+#, php-format
+msgid "Articles by %s"
+msgstr ""
+
+#. translators: 1: author name, 2: site name
+#: inc/seo.php:246
+#, php-format
+msgid "Articles by %1$s | %2$s"
+msgstr ""
+
+#. translators: 1: search query, 2: site name
+#: inc/seo.php:255
+#, php-format
+msgid "Search results: %1$s | %2$s"
+msgstr ""
+
+#. translators: 1: site name
+#: inc/seo.php:263
+#, php-format
+msgid "Page not found | %s"
+msgstr ""
+
 #. translators: %s: human-readable time difference.
 #: inc/template-tags.php:78
 #, php-format
 msgid "%s lalu"
 msgstr ""
 
-#: inc/theme-options.php:603
+#: inc/theme-options.php:630
 msgid "Mobile News Settings"
 msgstr ""
 
-#: inc/theme-options.php:733
+#: inc/theme-options.php:766
 msgid "Theme Updates"
 msgstr ""
 
-#: inc/theme-options.php:736
+#: inc/theme-options.php:769
 msgid "Check for new versions of the Mobile News theme directly from the GitHub repository."
 msgstr ""
 
-#: inc/theme-options.php:739
+#: inc/theme-options.php:772
 msgid "Current Repository:"
 msgstr ""
 
-#: inc/theme-options.php:748
+#: inc/theme-options.php:781
 msgid "Check for Updates Now"
 msgstr ""
 
-#: inc/theme-options.php:754
+#: inc/theme-options.php:787
 msgid "Update check completed. If a new version is available, you will see a notice in the standard WordPress updates area (Dashboard > Updates)."
 msgstr ""
 
-#: inc/theme-options.php:767
+#: inc/theme-options.php:800
 msgid "Remember to save your changes after modifying settings."
 msgstr ""
 
-#: inc/theme-options.php:771
+#: inc/theme-options.php:804
 msgid "Save Theme Settings"
 msgstr ""
 
@@ -361,6 +406,123 @@ msgstr ""
 #. Template Name of the theme
 #: page-regional.php:3
 msgid "Regional News"
+msgstr ""
+
+#: page-regional.php:62
+msgid "GEO-TARGETING"
+msgstr ""
+
+#: page-regional.php:63
+msgid "Eksplorasi Berita"
+msgstr ""
+
+#: page-regional.php:63
+msgid "Berdasarkan Wilayah"
+msgstr ""
+
+#: page-regional.php:64
+msgid "Dapatkan informasi terkini yang relevan dengan lokasi Anda. Pilih provinsi melalui peta atau daftar drop-down."
+msgstr ""
+
+#: page-regional.php:70
+msgid "Pilih Provinsi"
+msgstr ""
+
+#: page-regional.php:74
+msgid "Semua Wilayah"
+msgstr ""
+
+#: page-regional.php:86
+msgid "Filter Wilayah"
+msgstr ""
+
+#: page-regional.php:88
+msgid "Deteksi lokasi saya"
+msgstr ""
+
+#: page-regional.php:101
+msgid "Wilayah Terpilih"
+msgstr ""
+
+#: page-regional.php:102
+msgid "Semua Indonesia"
+msgstr ""
+
+#: page-regional.php:107
+msgid "Terdeteksi otomatis dari lokasi Anda"
+msgstr ""
+
+#: page-regional.php:110
+msgid "Gunakan pemilih provinsi atau tombol deteksi lokasi untuk melihat berita dari wilayah Anda."
+msgstr ""
+
+#. translators: %s: selected region name
+#: page-regional.php:131
+#, php-format
+msgid "Berita: %s"
+msgstr ""
+
+#: page-regional.php:135
+msgid "Berita Regional Terkini"
+msgstr ""
+
+#: page-regional.php:142
+msgid "Lihat Semua"
+msgstr ""
+
+#: page-regional.php:148
+msgid "Belum ada berita spesifik untuk wilayah ini. Berikut adalah berita terkini lainnya."
+msgstr ""
+
+#: page-regional.php:172
+msgid "TERKINI"
+msgstr ""
+
+#: page-regional.php:187
+msgid "Oleh"
+msgstr ""
+
+#: page-regional.php:213
+msgid "News"
+msgstr ""
+
+#: page-regional.php:246
+msgid "Navigasi halaman berita regional"
+msgstr ""
+
+#: page-regional.php:252
+msgid "Sebelumnya"
+msgstr ""
+
+#. translators: %s: page number
+#: page-regional.php:267
+#, php-format
+msgid "Halaman %s"
+msgstr ""
+
+#: page-regional.php:278
+msgid "Berikutnya"
+msgstr ""
+
+#: page-regional.php:286
+msgid "Belum ada berita regional saat ini."
+msgstr ""
+
+#: page-regional.php:294
+msgid "Ikuti Berita Regional"
+msgstr ""
+
+#: page-regional.php:295
+msgid "Dapatkan update mingguan langsung ke email Anda."
+msgstr ""
+
+#: page-regional.php:301
+#: page-regional.php:304
+msgid "Email Anda"
+msgstr ""
+
+#: page-regional.php:306
+msgid "Langganan"
 msgstr ""
 
 #. Template Name of the theme

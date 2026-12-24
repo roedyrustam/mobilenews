@@ -2,6 +2,43 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.12.0] - 2026-12-24
+### Added - Powerful Automatic SEO, Schema & Geo Targeting
+- **Automatic OG/Twitter image from featured image**: `mobilenews_get_og_image_data()` resolves in order: post/page featured image (full size with width, height, MIME type, alt) → first inline content image → Theme Option **Default OG Image** → Customizer fallback → site icon. Used by both `<meta property="og:image">` / `twitter:image` and NewsArticle JSON-LD, so every article with a featured image publishes that image.
+- **Richer SEO head output** (`inc/seo.php`):
+  - Pagination-aware canonical URLs for posts, pages, categories, tags, taxonomies, authors, dates, post type archives and search; `rel="prev"` / `rel="next"` on paged archives.
+  - Full OpenGraph set (`og:image:secure_url`, `width`, `height`, `type`, `alt`), `article:published_time`, `article:modified_time`, `article:author`, `article:section`, `article:tag`.
+  - Twitter card switches to `summary_large_image` when an image exists, with `twitter:image:alt` and optional `twitter:site` / `twitter:creator` from the new **Twitter/X Handle** option.
+  - Author, search, 404 and archive titles/descriptions handled; `wp_robots` filter keeps `max-image-preview:large`, `max-snippet:-1`, `max-video-preview:-1` and forces `noindex, follow` on search results and 404 pages (filterable via `mobilenews_wp_robots`).
+- **Expanded JSON-LD** (`inc/schema.php`):
+  - `NewsMediaOrganization` (id, logo `ImageObject` with dimensions, `sameAs` from Social Media URLs, editorial `contactPoint` from Contact email/phone, postal address) output site-wide.
+  - `WebSite` with `publisher` reference, `inLanguage`, description and `SearchAction` `EntryPoint`.
+  - Richer `NewsArticle`: `@id`, `url`, ImageObject array from OG resolver, `thumbnailUrl`, `keywords`, `articleSection`, `wordCount`, `inLanguage`, `isAccessibleForFree` (false for premium posts), `contentLocation` Place from geo metadata, publisher logo dimensions.
+  - `CollectionPage` + `ItemList` for archives/home, `CollectionPage` with `about` Place for the Regional News page, and `BreadcrumbList` extended to pages, authors and posts.
+  - JSON-LD encoded with `JSON_HEX_TAG | JSON_HEX_AMP` to prevent script breakouts from titles.
+  - Publisher logo resolver now prefers new **Publisher Logo URL** option → custom logo → site icon → default OG image (dimensions captured for schema).
+- **New `inc/geo.php` module** (loaded before AJAX handlers):
+  - 38-province Indonesian dictionary with ISO codes, coordinates, major cities/regencies and aliases (English names from IP providers + common abbreviations).
+  - `mobilenews_geolocate_ip()` / `mobilenews_get_visitor_location()`: server-side ipwho.is lookup returning city, raw region, canonical province, country code, latitude/longitude with 12h transient cache; safe fallback on localhost/API failure.
+  - Automatic post classification on save (`save_post_post`) using weighted scanning (title 6, terms 4, excerpt 3, content 1) with longest-match masking; stores `_mobilenews_geo_regions`, `_mobilenews_geo_cities`, `_mobilenews_geo_place`, `_mobilenews_geo_region_code`, `_mobilenews_geo_lat/lng`; existing posts backfilled 200 per admin request.
+  - `mobilenews_get_regional_page_context()`: `?region=` → auto-detected province (if enabled) → default region fallback.
+  - Tiered queries `mobilenews_query_regional_posts()` (geo meta → tag/category → national fallback on first page only) and `mobilenews_query_local_posts()` (city meta/tag → province meta/tag → national fallback).
+  - Geo meta tags (`geo.region`, `geo.placename`, `geo.position`, `ICBM`, `geo.country`) for geo-tagged posts and Regional page.
+  - New AJAX endpoint `wp_ajax_mobilenews_detect_geo` (logged-in/out) returning resolved visitor province/city.
+- **Regional News template** (`page-regional.php`): now options-driven (coverage list, default region, per-page), auto-detects visitor province server-side, shows "detected automatically" badge, accessible labeled select, i18n-ready strings, custom accessible pagination, and meta/tag-aware queries with fallback notice only on first page.
+- **Homepage Local News AJAX** (`mobilenews_get_local_news`): now uses the tiered geo query, configurable count and default city, server geolocation fallback, and localized fallback notice.
+- **Theme Options → SEO**: Publisher Logo URL (Schema.org), Twitter/X Handle (@handle); updated SEO description explaining featured-image priority.
+- **New Theme Options → Geo tab**: Enable Geo Targeting, Auto-Detect Visitor Region (IP), Auto-Classify Posts by Region, Default Region Fallback (province select), Region Coverage List (one per line, up to 60), Default City (fallback), Local News Count (1-12), Regional Page Posts Per Page (1-30).
+- **Sanitizer & localization**: added `geo_enable`, `geo_auto_detect`, `geo_auto_tag` to boolean allowlist; clamped counts; line-normalized `geo_regions`; validated `geo_default_region`; localized `geo_enable`, `geo_auto_detect`, `geo_default_city`, `geo_default_region` to `mobilenews_ajax`.
+- **Frontend JS** (`assets/js/main.js`): `fetchLocation()` stores region/region_code/country_code; local news falls back to configured default city; Regional "Detect location" button now calls `mobilenews_detect_geo` with client-side city fallback and keeps the button state accessible.
+
+### Verified
+- PHP lint passes for all modified/new files; `node --check assets/js/main.js` and `assets/js/admin.js` pass; `npm run build` succeeds.
+- Geo backfill test classifies all test posts (Sulawesi Selatan / Luwu) correctly; region alias resolution covers English province names; local/regional queries return expected matches and fallbacks.
+- Sanitizer round-trip verified for all new SEO/Geo fields (clamping, line normalization, empty coverage).
+- Admin Theme Options render test confirms Geo tab + SEO fields with no warnings/fatals.
+- HTTP smoke tests: single post `<meta property="og:image">` equals its featured image URL; `<head>` contains article meta, robots directives and valid JSON-LD (`Organization`, `WebSite`, `NewsArticle`, `BreadcrumbList`, `contentLocation`); archives contain `CollectionPage`/`ItemList`; Regional page renders detected/default region and geo meta; `/ads.txt`, manifest and service worker still return 200.
+
 ## [2.11.0] - 2026-12-24
 ### Added - Deep Customizability (Theme Options)
 - **Header**: toggle today's date (`header_show_date`), toggle the Subscribe button (`header_show_subscribe`), custom Subscribe label (`subscribe_label`), live badge text (`livestream_badge_text`).

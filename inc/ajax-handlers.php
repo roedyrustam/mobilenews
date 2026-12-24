@@ -39,31 +39,12 @@ function mobilenews_get_client_ip()
  */
 function mobilenews_geolocate_city($ip)
 {
-    if (empty($ip) || !filter_var($ip, FILTER_VALIDATE_IP)) {
-        return '';
+    if (function_exists('mobilenews_geolocate_ip')) {
+        $location = mobilenews_geolocate_ip($ip);
+        return isset($location['city']) ? (string) $location['city'] : '';
     }
 
-    $cache_key = 'mobilenews_geo_' . md5($ip);
-    $cached = get_transient($cache_key);
-    if (false !== $cached) {
-        return (string) $cached;
-    }
-
-    $response = wp_remote_get(
-        'https://ipwho.is/' . rawurlencode($ip) . '?fields=success,city',
-        array('timeout' => 3)
-    );
-
-    $city = '';
-    if (!is_wp_error($response) && 200 === wp_remote_retrieve_response_code($response)) {
-        $data = json_decode(wp_remote_retrieve_body($response), true);
-        if (!empty($data['success']) && !empty($data['city'])) {
-            $city = sanitize_text_field($data['city']);
-        }
-    }
-
-    set_transient($cache_key, $city, 12 * HOUR_IN_SECONDS);
-    return $city;
+    return '';
 }
 
 /**
@@ -75,59 +56,53 @@ function mobilenews_get_local_news()
 
     $city = isset($_POST['city']) ? sanitize_text_field(wp_unslash($_POST['city'])) : '';
 
-    if (empty($city)) {
+    if ('' === $city && function_exists('mobilenews_get_option')) {
+        $city = sanitize_text_field((string) mobilenews_get_option('geo_default_city', ''));
+    }
+
+    if ('' === $city) {
         $city = mobilenews_geolocate_city(mobilenews_get_client_ip());
     }
 
-    $args = array(
-        'post_type' => 'post',
-        'posts_per_page' => 4,
-        'post_status' => 'publish',
-        'ignore_sticky_posts' => 1,
-    );
+    $limit = function_exists('mobilenews_get_option')
+        ? max(1, min(12, absint(mobilenews_get_option('geo_local_news_count', 4))))
+        : 4;
 
-    if (!empty($city)) {
-        $args['tax_query'] = array(
-            'relation' => 'OR',
-            array(
-                'taxonomy' => 'post_tag',
-                'field' => 'name',
-                'terms' => $city,
-            ),
-            array(
-                'taxonomy' => 'category',
-                'field' => 'name',
-                'terms' => $city,
-            ),
-        );
+    if (function_exists('mobilenews_query_local_posts')) {
+        $result = mobilenews_query_local_posts($city, $limit);
+        $query = isset($result['query']) && $result['query'] instanceof WP_Query ? $result['query'] : null;
+        $is_fallback = !empty($result['is_fallback']);
+    } else {
+        $query = new WP_Query(array(
+            'post_type' => 'post',
+            'posts_per_page' => $limit,
+            'post_status' => 'publish',
+            'ignore_sticky_posts' => 1,
+        ));
+        $is_fallback = true;
     }
 
-    $query = new WP_Query($args);
-
-    if ($query->have_posts()) {
+    if ($query && $query->have_posts()) {
+        if ($is_fallback && '' !== $city) {
+            echo '<p class="no-local-news col-span-full text-sm text-gray-500 dark:text-gray-400 mb-2">'
+                . sprintf(
+                    /* translators: %s: visitor city name */
+                    esc_html__('No specific news yet for %s. Showing the latest national headlines.', 'mobilenews'),
+                    esc_html($city)
+                )
+                . '</p>';
+        }
         while ($query->have_posts()) {
             $query->the_post();
             get_template_part('template-parts/content', 'card', array('layout' => 'grid'));
         }
-        wp_reset_postdata();
     } else {
-        if (!empty($city)) {
-            echo '<p class="no-local-news col-span-full text-sm text-gray-500 dark:text-gray-400 mb-2">Belum ada berita spesifik untuk wilayah ' . esc_html($city) . '. Menampilkan berita nasional terkini.</p>';
-        }
-        $fallback_query = new WP_Query(array(
-            'post_type' => 'post',
-            'posts_per_page' => 4,
-            'ignore_sticky_posts' => 1,
-        ));
-        if ($fallback_query->have_posts()) {
-            while ($fallback_query->have_posts()) {
-                $fallback_query->the_post();
-                get_template_part('template-parts/content', 'card', array('layout' => 'grid'));
-            }
-        }
-        wp_reset_postdata();
+        echo '<p class="no-local-news col-span-full text-sm text-gray-500 dark:text-gray-400 mb-2">'
+            . esc_html__('No local news available right now.', 'mobilenews')
+            . '</p>';
     }
 
+    wp_reset_postdata();
     wp_die();
 }
 add_action('wp_ajax_get_local_news', 'mobilenews_get_local_news');

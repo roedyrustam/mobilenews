@@ -77,6 +77,10 @@ function mobilenews_scripts()
         'bottom_nav_autohide' => (bool) mobilenews_get_option('bottom_nav_autohide', true),
         'dark_mode_default' => in_array(mobilenews_get_option('dark_mode_default', 'auto'), array('auto', 'light', 'dark'), true) ? mobilenews_get_option('dark_mode_default', 'auto') : 'auto',
         'sw_url' => mobilenews_get_option('enable_pwa', true) ? home_url('/mobilenews-sw.js') : '',
+        'geo_enable' => (bool) mobilenews_get_option('geo_enable', true),
+        'geo_auto_detect' => (bool) mobilenews_get_option('geo_auto_detect', true),
+        'geo_default_city' => sanitize_text_field((string) mobilenews_get_option('geo_default_city', 'Jakarta')),
+        'geo_default_region' => sanitize_text_field((string) mobilenews_get_option('geo_default_region', '')),
     ));
 
     // Inline Custom Styles from Customizer or Theme Options

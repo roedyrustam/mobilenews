@@ -42,7 +42,10 @@ function mobilenews_load_modules()
         'inc/class-mobilenews-mobile-walker.php',
         'inc/template-tags.php',
 
-        // 3. Handlers & queries
+        // 3. Geo targeting (before AJAX handlers)
+        'inc/geo.php',
+
+        // 4. Handlers & queries
         'inc/ajax-handlers.php',
         'inc/views.php',
         'inc/theme-query.php',

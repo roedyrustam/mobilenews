@@ -94,6 +94,29 @@ function mobilenews_theme_settings_init()
     // --- Section: SEO Settings ---
     add_settings_section('mobilenews_theme_section_seo', 'SEO & OpenGraph', 'mobilenews_theme_section_seo_cb', 'mobilenews_theme_options');
     add_settings_field('default_og_image', 'Default OG Image (URL)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_seo', ['label_for' => 'default_og_image']);
+    add_settings_field('publisher_logo_url', 'Publisher Logo URL (Schema.org)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_seo', ['label_for' => 'publisher_logo_url']);
+    add_settings_field('twitter_site', 'Twitter/X Handle (@handle)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_seo', ['label_for' => 'twitter_site']);
+
+    // --- Section: Geo Targeting ---
+    add_settings_section('mobilenews_theme_section_geo', 'Geo Targeting & Regional News', 'mobilenews_theme_section_geo_cb', 'mobilenews_theme_options');
+    add_settings_field('geo_enable', 'Enable Geo Targeting', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_geo', ['label_for' => 'geo_enable', 'default' => true]);
+    add_settings_field('geo_auto_detect', 'Auto-Detect Visitor Region (IP)', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_geo', ['label_for' => 'geo_auto_detect', 'default' => true]);
+    add_settings_field('geo_auto_tag', 'Auto-Classify Posts by Region', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_geo', ['label_for' => 'geo_auto_tag', 'default' => true]);
+    $geo_region_options = array('' => '— None (show all regions) —');
+    if (function_exists('mobilenews_get_geo_region_choices')) {
+        foreach (mobilenews_get_geo_region_choices() as $geo_region_key => $geo_region_label) {
+            $geo_region_options[$geo_region_key] = $geo_region_label;
+        }
+    }
+    add_settings_field('geo_default_region', 'Default Region Fallback', 'mobilenews_theme_field_select_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_geo', [
+        'label_for' => 'geo_default_region',
+        'default' => '',
+        'options' => $geo_region_options,
+    ]);
+    add_settings_field('geo_regions', 'Region Coverage List (one per line)', 'mobilenews_theme_field_textarea_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_geo', ['label_for' => 'geo_regions']);
+    add_settings_field('geo_default_city', 'Default City (Fallback)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_geo', ['label_for' => 'geo_default_city']);
+    add_settings_field('geo_local_news_count', 'Local News Count (AJAX section)', 'mobilenews_theme_field_numeric_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_geo', ['label_for' => 'geo_local_news_count', 'min' => '1', 'max' => '12', 'step' => '1', 'default' => '4']);
+    add_settings_field('geo_regional_posts_per_page', 'Regional Page Posts Per Page', 'mobilenews_theme_field_numeric_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_geo', ['label_for' => 'geo_regional_posts_per_page', 'min' => '1', 'max' => '30', 'step' => '1', 'default' => '10']);
 
     // --- Section: Trending Settings ---
     add_settings_section('mobilenews_theme_section_trending', 'Trending Settings', 'mobilenews_theme_section_trending_cb', 'mobilenews_theme_options');
@@ -359,7 +382,11 @@ function mobilenews_theme_section_ticker_cb()
 }
 function mobilenews_theme_section_seo_cb()
 {
-    echo '<p class="description">Global settings for SEO and social sharing fallbacks.</p>';
+    echo '<p class="description">Global settings for SEO and social sharing fallbacks. Every article automatically uses its featured image for OpenGraph and Twitter cards; the default image below is only a fallback for pages without one.</p>';
+}
+function mobilenews_theme_section_geo_cb()
+{
+    echo '<p class="description">Geo targeting adds automatic province detection for the Regional News page, geo meta tags, region-aware schema, and automatic post classification. Leave the coverage list empty to use all 38 Indonesian provinces (default fallback city: Jakarta).</p>';
 }
 function mobilenews_theme_section_trending_cb()
 {
@@ -601,7 +628,7 @@ function mobilenews_theme_options_page_html()
         <?php settings_errors(); ?>
         <div class="mobilenews-admin-header">
             <h1><?php echo esc_html__('Mobile News Settings', 'mobilenews'); ?></h1>
-            <span class="version">v2.11.0</span>
+            <span class="version">v2.12.0</span>
         </div>
 
 
@@ -613,6 +640,7 @@ function mobilenews_theme_options_page_html()
 
                     <button type="button" class="mobilenews-tab-link" data-tab="style"><span class="dashicons dashicons-admin-appearance"></span> Style</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="seo"><span class="dashicons dashicons-search"></span> SEO</button>
+                    <button type="button" class="mobilenews-tab-link" data-tab="geo"><span class="dashicons dashicons-location"></span> Geo</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="single"><span class="dashicons dashicons-media-text"></span> Single Post</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="archive"><span class="dashicons dashicons-layout"></span> Archive</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="trending"><span class="dashicons dashicons-chart-line"></span> Trending</button>
@@ -655,6 +683,11 @@ function mobilenews_theme_options_page_html()
                     <!-- SEO Tab -->
                     <div id="seo" class="mobilenews-tab-content">
                         <?php mobilenews_do_settings_section('mobilenews_theme_options', 'mobilenews_theme_section_seo'); ?>
+                    </div>
+
+                    <!-- Geo Tab -->
+                    <div id="geo" class="mobilenews-tab-content">
+                        <?php mobilenews_do_settings_section('mobilenews_theme_options', 'mobilenews_theme_section_geo'); ?>
                     </div>
 
                     <!-- Single Post Tab -->
@@ -841,8 +874,27 @@ function mobilenews_theme_options_sanitize($input)
         } elseif (in_array($key, $code_keys, true) || $is_ad_code) {
             // Only users allowed to post unfiltered HTML may store raw scripts.
             $output[$key] = current_user_can('unfiltered_html') ? $value : wp_kses_post($value);
-        } elseif (in_array($key, array('ads_enable_mock', 'google_ads_auto_ads', 'google_ads_ads_txt', 'sticky_header', 'enable_pwa', 'header_show_date', 'header_show_subscribe', 'enable_live_streaming', 'enable_citizen_news', 'livestream_is_active', 'ticker_enable', 'enable_views', 'single_show_progress_bar', 'single_show_author_meta', 'single_show_reading_time', 'single_show_related_posts', 'single_show_share', 'single_show_tags', 'single_show_author_bio', 'single_show_views', 'single_show_newsletter', 'archive_show_excerpt', 'homepage_hero_enable', 'homepage_spotlight_enable', 'homepage_local_news_enable', 'homepage_editors_pick_enable', 'homepage_quick_read_enable', 'homepage_latest_enable', 'homepage_newsletter_enable', 'footer_show_newsletter', 'bottomnav_enable', 'bottom_nav_autohide'), true)) {
+        } elseif (in_array($key, array('ads_enable_mock', 'google_ads_auto_ads', 'google_ads_ads_txt', 'sticky_header', 'enable_pwa', 'header_show_date', 'header_show_subscribe', 'enable_live_streaming', 'enable_citizen_news', 'livestream_is_active', 'ticker_enable', 'enable_views', 'single_show_progress_bar', 'single_show_author_meta', 'single_show_reading_time', 'single_show_related_posts', 'single_show_share', 'single_show_tags', 'single_show_author_bio', 'single_show_views', 'single_show_newsletter', 'archive_show_excerpt', 'homepage_hero_enable', 'homepage_spotlight_enable', 'homepage_local_news_enable', 'homepage_editors_pick_enable', 'homepage_quick_read_enable', 'homepage_latest_enable', 'homepage_newsletter_enable', 'footer_show_newsletter', 'bottomnav_enable', 'bottom_nav_autohide', 'geo_enable', 'geo_auto_detect', 'geo_auto_tag'), true)) {
             $output[$key] = empty($value) ? 0 : 1;
+        } elseif ('geo_local_news_count' === $key) {
+            $output[$key] = max(1, min(12, absint($value)));
+        } elseif ('geo_regional_posts_per_page' === $key) {
+            $output[$key] = max(1, min(30, absint($value)));
+        } elseif ('geo_regions' === $key) {
+            $lines = preg_split('/\r\n|\r|\n/', (string) $value);
+            $clean_regions = array();
+            foreach ((array) $lines as $line) {
+                $line = trim(sanitize_text_field($line));
+                if ('' !== $line && !in_array($line, $clean_regions, true)) {
+                    $clean_regions[] = $line;
+                }
+                if (count($clean_regions) >= 60) {
+                    break;
+                }
+            }
+            $output[$key] = implode("\n", $clean_regions);
+        } elseif ('geo_default_region' === $key) {
+            $output[$key] = sanitize_text_field($value);
         } elseif ('border_radius' === $key) {
             $output[$key] = number_format(max(0, min(2, (float) $value)), 2, '.', '');
         } elseif ('archive_posts_per_page' === $key) {
