@@ -919,12 +919,22 @@
                         }
                     });
                 })
-                .catch(function () { /* SW registration failed — ignore */ });
+                .catch(function (err) {
+                    // SW registration failed (HTTP, mixed content, or permissions)
+                    if (typeof console !== 'undefined' && console.warn) {
+                        console.warn('[MN PWA] Service worker registration failed:', err && err.message);
+                    }
+                });
         });
 
-        // ── Request persistent storage (prevent eviction on mobile) ─
+        // Request persistent storage to prevent mobile OS from silently evicting caches.
         if (navigator.storage && navigator.storage.persist) {
-            navigator.storage.persist().catch(function () {});
+            navigator.storage.persist().catch(function (err) {
+                // Non-critical — persist() may be denied by browser policy.
+                if (typeof console !== 'undefined' && console.warn) {
+                    console.warn('[MN PWA] storage.persist() denied:', err && err.message);
+                }
+            });
         }
 
         // ── Install prompt (A2HS) ───────────────────────────────────
