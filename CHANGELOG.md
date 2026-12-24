@@ -2,7 +2,45 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.14.0] - 2026-12-24 — Production Release
+## [2.15.0] - 2026-12-25 — Final Production Release
+
+### New Features
+
+**Live Search**
+- AJAX endpoint `mobilenews_live_search` — returns JSON `{results, total, query}` dengan thumbnail, kategori, tanggal, dan dukungan CPT `mn_video`.
+- Search overlay auto-trigger saat user mengetik ≥2 karakter (debounce 350ms).
+- Hasil live ditampilkan di container `#mn-live-results` dengan CSS `mn-live-result`; panel "Berita Terbaru" disembunyikan saat ada hasil.
+- Link "Lihat semua N hasil" muncul jika total melebihi 6 item yang ditampilkan.
+
+**PWA — Upgrade Menyeluruh**
+- Service Worker ditulis ulang: strategi Stale-While-Revalidate untuk aset + Network-First untuk navigasi HTML.
+- Precache offline page (`/mobilenews-offline.html`) saat SW `install` — selalu tersedia walau offline penuh.
+- LRU cap: 200 static assets, 30 HTML pages.
+- Cache name pakai hash mtime aset + versi → auto-bust saat file berubah tanpa bump versi manual.
+- Manifest: tambah `id`, `display_override`, `categories`, `shortcuts` (Beranda + Video), `screenshots`.
+- Maskable icons untuk Android adaptive icons (192px+).
+- JS: install prompt (A2HS chip), update banner "Versi baru tersedia", `navigator.storage.persist()`, auto-check setiap 60 menit.
+
+**Trending Widget — Featured Image Rank 1**
+- Rank 1 ditampilkan sebagai featured card dengan thumbnail 16:9 full-width, gradient overlay, badge kategori, rank number semi-transparan.
+- Rank 2–N: row kompak dengan thumbnail kecil 56×56px.
+
+**Category Drawer (Bottom Sheet)**
+- Tombol "Kategori" di bottom nav membuka bottom sheet dengan grid 2–3 kolom kategori.
+- M3 Emphasized Decelerate easing, backdrop blur, accessibility penuh (`inert`, `aria-hidden`).
+
+### Fixes & Cleanup
+
+- `content-none.php`: hardcoded "Belum ada konten" sekarang dibungkus `esc_html_e()`.
+- `searchform.php`: ditulis ulang dengan CSS BEM `.mn-searchform` — desain konsisten dengan tema, tidak lagi pakai Tailwind class tersebar.
+- `page-author-dashboard.php`: tambah `wp_reset_postdata()` setelah draft query; dokumentasi komentar `no_found_rows => false` diperjelas.
+- Silent catch blocks di `main.js`: semua `.catch()` kosong kini memiliki fallback bermakna + `console.warn`.
+
+### Documentation
+- `style.css` versi bumped ke `2.15.0`.
+- `CHANGELOG.md` diperbarui.
+
+
 
 ### Security Fixes (CRITICAL)
 - **`inc/consent.php`**: Empat query SQL dengan placeholder `%1s` yang tidak valid diganti dengan interpolasi `{$table}` yang aman (nama tabel internal bukan input user). Query cap/prune 10.000 baris dan GDPR data-deletion sekarang berjalan dengan benar — sebelumnya gagal diam-diam karena WordPress `prepare()` tidak mengenal `%1s` sebagai placeholder valid.
