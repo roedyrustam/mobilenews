@@ -205,37 +205,4 @@ if (!function_exists('mobilenews_is_youtube_live')) {
     }
 }
 
-/**
- * Estimate reading time for the current (or given) post.
- *
- * Uses 200 words/minute — a comfortable average for Bahasa Indonesia readers.
- * Returns a translated string such as "3 menit baca" or "< 1 menit baca".
- *
- * @param int $post_id Optional. Defaults to the current post in the loop.
- * @return string Localised reading-time label.
- */
-if (!function_exists('mobilenews_estimated_reading_time')) {
-    function mobilenews_estimated_reading_time($post_id = 0)
-    {
-        $post_id = $post_id ? (int) $post_id : (int) get_the_ID();
-        if (!$post_id) {
-            return '';
-        }
 
-        $content   = get_post_field('post_content', $post_id);
-        $plain     = wp_strip_all_tags(strip_shortcodes((string) $content));
-        $word_count = function_exists('mb_str_split')
-            ? count(preg_split('/\s+/u', trim($plain), -1, PREG_SPLIT_NO_EMPTY))
-            : str_word_count(preg_replace('/[^\w\s]/u', ' ', $plain));
-
-        $minutes = (int) ceil($word_count / 200);
-
-        if ($minutes < 1) {
-            /* translators: reading time under a minute */
-            return __('&lt; 1 menit baca', 'mobilenews');
-        }
-
-        /* translators: %d: number of minutes */
-        return sprintf(_n('%d menit baca', '%d menit baca', $minutes, 'mobilenews'), $minutes);
-    }
-}

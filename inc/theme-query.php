@@ -84,15 +84,20 @@ add_filter('posts_clauses', 'mobilenews_popular_sort_clauses', 10, 2);
 /**
  * Estimated Reading Time
  */
-function mobilenews_estimated_reading_time()
-{
-    $content = get_post_field('post_content', get_the_ID());
-    $word_count = str_word_count(strip_tags($content));
-    $reading_time = ceil($word_count / 200); // Avg 200 wpm
+if (!function_exists('mobilenews_estimated_reading_time')) {
+    function mobilenews_estimated_reading_time($post_id = 0)
+    {
+        $post_id  = $post_id ? (int) $post_id : (int) get_the_ID();
+        $content  = get_post_field('post_content', $post_id);
+        $plain    = wp_strip_all_tags(strip_shortcodes((string) $content));
+        $words    = count(preg_split('/\s+/u', trim($plain), -1, PREG_SPLIT_NO_EMPTY));
+        $minutes  = (int) ceil($words / 200);
 
-    if ($reading_time < 1) {
-        return '1 min baca';
+        if ($minutes < 1) {
+            return __('&lt; 1 menit baca', 'mobilenews');
+        }
+
+        /* translators: %d: reading time in minutes */
+        return sprintf(_n('%d menit baca', '%d menit baca', $minutes, 'mobilenews'), $minutes);
     }
-
-    return $reading_time . ' min baca';
 }
