@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.12.1] - 2026-12-24
+### Fixed
+- **Regional page CollectionPage schema**: `mobilenews_output_schema()` now runs `mobilenews_archive_collection_schema()` when the Regional News page template (`page-regional.php`) is active, even though it is a singular page. The Regional page now emits a valid `CollectionPage` JSON-LD node with `about` → `Place` (province name, ISO code and coordinates) alongside the Organization, WebSite and BreadcrumbList nodes.
+- Confirmed `geo.region`, `geo.placename`, `geo.position` and `geo.country` meta output and selected-province state on the Regional page.
+
 ## [2.12.0] - 2026-12-24
 ### Added - Powerful Automatic SEO, Schema & Geo Targeting
 - **Automatic OG/Twitter image from featured image**: `mobilenews_get_og_image_data()` resolves in order: post/page featured image (full size with width, height, MIME type, alt) → first inline content image → Theme Option **Default OG Image** → Customizer fallback → site icon. Used by both `<meta property="og:image">` / `twitter:image` and NewsArticle JSON-LD, so every article with a featured image publishes that image.

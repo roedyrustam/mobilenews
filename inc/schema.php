@@ -25,7 +25,7 @@ function mobilenews_output_schema()
     }
     mobilenews_website_schema();
 
-    if (!is_singular()) {
+    if (!is_singular() || is_page_template('page-regional.php')) {
         mobilenews_archive_collection_schema();
     }
 
