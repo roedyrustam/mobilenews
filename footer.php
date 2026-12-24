@@ -181,8 +181,8 @@ $newsletter_status = isset($_GET['newsletter']) ? sanitize_key(wp_unslash($_GET[
 $bottomnav_enabled = mobilenews_get_option('bottomnav_enable', 1);
 if ($bottomnav_enabled):
     $item1_label  = mobilenews_get_option('bottomnav_item1_label', 'Beranda');
-    $item2_label  = mobilenews_get_option('bottomnav_item2_label', 'Explore');
-    $item2_icon   = mobilenews_get_option('bottomnav_item2_icon', 'explore');
+    $item2_label  = mobilenews_get_option('bottomnav_item2_label', 'Kategori');
+    $item2_icon   = mobilenews_get_option('bottomnav_item2_icon', 'category');
     $item2_url    = mobilenews_get_option('bottomnav_item2_url', '');
     $center_label = mobilenews_get_option('bottomnav_center_label', 'Video');
     $center_url   = mobilenews_get_option('bottomnav_center_url', '');
@@ -190,12 +190,18 @@ if ($bottomnav_enabled):
     $item4_label  = mobilenews_get_option('bottomnav_item4_label', 'Trending');
     $item4_icon   = mobilenews_get_option('bottomnav_item4_icon', 'trending_up');
     $item4_url    = mobilenews_get_option('bottomnav_item4_url', '');
-    $item5_label  = mobilenews_get_option('bottomnav_item5_label', 'Akun');
+    $item5_label  = mobilenews_get_option('bottomnav_item5_label', 'Cari');
+
     // Default center → video archive
     if (empty($center_url)) {
         $center_url = function_exists('mobilenews_get_video_archive_url')
             ? mobilenews_get_video_archive_url()
             : home_url('/video/');
+    }
+
+    // Default item2 → sitemap/categories page
+    if (empty($item2_url)) {
+        $item2_url = '';  // empty = open search overlay (handled in JS)
     }
     if (empty($item4_url)) {
         $item4_url = add_query_arg('sort', 'popular', home_url('/'));

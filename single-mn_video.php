@@ -77,6 +77,27 @@ get_header();
                         )); ?>
                     </div>
                 </figure>
+            <?php else :
+                // Fallback ke YouTube thumbnail external jika embed belum ada
+                // dan featured image belum diimport (cron belum jalan)
+                $yt_id_single = false;
+                $embed_url_s  = (string) get_post_meta($post_id, '_mn_video_embed_url', true);
+                $src_type_s   = (string) get_post_meta($post_id, '_mn_video_source_type', true);
+                if ('youtube' === $src_type_s || '' === $src_type_s) {
+                    $yt_id_single = function_exists('mobilenews_get_youtube_id')
+                        ? mobilenews_get_youtube_id($embed_url_s)
+                        : false;
+                }
+                if ($yt_id_single) : ?>
+                <figure class="mb-8">
+                    <div class="aspect-video rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800">
+                        <img src="<?php echo esc_url('https://img.youtube.com/vi/' . rawurlencode($yt_id_single) . '/hqdefault.jpg'); ?>"
+                             alt="<?php the_title_attribute(); ?>"
+                             class="w-full h-full object-cover"
+                             loading="eager">
+                    </div>
+                </figure>
+                <?php endif; ?>
             <?php endif; ?>
 
             <!-- Article body -->

@@ -22,10 +22,16 @@ if ('youtube' === $source_type || '' === $source_type) {
     $yt_id = function_exists('mobilenews_get_youtube_id') ? mobilenews_get_youtube_id($embed_url) : false;
 }
 
-// Thumbnail: featured image → YouTube maxresdefault → placeholder
-$thumb_url = get_the_post_thumbnail_url($post_id, 'medium_large');
+// Thumbnail priority:
+// 1. Featured image (diimport otomatis dari YouTube ke media library)
+// 2. YouTube external URL sebagai fallback sementara (sebelum cron jalan)
+// 3. Placeholder
+$thumb_url  = get_the_post_thumbnail_url($post_id, 'medium_large');
+$is_ext_thumb = false;
 if (!$thumb_url && $yt_id) {
-    $thumb_url = 'https://img.youtube.com/vi/' . $yt_id . '/mqdefault.jpg';
+    // Cron belum jalan — pakai external URL sementara
+    $thumb_url    = 'https://img.youtube.com/vi/' . rawurlencode($yt_id) . '/mqdefault.jpg';
+    $is_ext_thumb = true;
 }
 
 $cats = get_the_terms($post_id, 'mn_video_cat');
@@ -40,7 +46,9 @@ $cat  = (!empty($cats) && !is_wp_error($cats)) ? $cats[0] : null;
                  class="mn-video-card__thumb"
                  loading="lazy"
                  decoding="async"
-                 width="480" height="270">
+                 <?php if (!$is_ext_thumb) : ?>
+                 width="480" height="270"
+                 <?php endif; ?>>
         <?php else : ?>
             <div class="mn-video-card__thumb mn-video-card__thumb--placeholder" aria-hidden="true"></div>
         <?php endif; ?>

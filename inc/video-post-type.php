@@ -176,6 +176,35 @@ function mobilenews_video_meta_box_cb($post)
         </div>
     </div>
     <?php endif; ?>
+
+    <!-- Thumbnail status -->
+    <div class="mn-meta-row" style="margin-top:1rem; padding-top:1rem; border-top:1px solid #eee;">
+        <?php
+        $has_thumb    = has_post_thumbnail($post->ID);
+        $imported_id  = get_post_meta($post->ID, '_mn_video_thumb_yt_id', true);
+        $yt_id_now    = mobilenews_get_youtube_id((string) $embed_url);
+        $thumb_status = '';
+
+        if ($has_thumb) {
+            $thumb_status = '<span style="color:#22c55e;">✓ ' . esc_html__('Featured image sudah ada.', 'mobilenews') . '</span>';
+        } elseif ($yt_id_now && wp_next_scheduled('mobilenews_import_yt_thumb', array($post->ID, $yt_id_now))) {
+            $thumb_status = '<span style="color:#f59e0b;">⏳ ' . esc_html__('Import thumbnail sedang dijadwalkan…', 'mobilenews') . '</span>';
+        } elseif ($yt_id_now) {
+            $thumb_status = '<span style="color:#6b7280;">' . esc_html__('Thumbnail akan diimport otomatis saat simpan.', 'mobilenews') . '</span>';
+        }
+        ?>
+        <strong><?php esc_html_e('Status Thumbnail', 'mobilenews'); ?>:</strong>
+        <span style="margin-left:6px;"><?php echo $thumb_status; ?></span>
+
+        <?php if ($yt_id_now) : ?>
+        <div style="margin-top:8px;">
+            <img src="https://img.youtube.com/vi/<?php echo esc_attr($yt_id_now); ?>/mqdefault.jpg"
+                 alt="YouTube thumbnail preview"
+                 style="max-width:200px; border-radius:6px; border:1px solid #ddd;" />
+            <p class="mn-meta-hint"><?php esc_html_e('Preview thumbnail YouTube (mqdefault). Versi HD diimport otomatis ke media library.', 'mobilenews'); ?></p>
+        </div>
+        <?php endif; ?>
+    </div>
     <?php
 }
 
@@ -213,8 +242,139 @@ function mobilenews_video_save_meta($post_id)
     update_post_meta($post_id, '_mn_video_embed_url', $embed_url);
     update_post_meta($post_id, '_mn_video_duration', $duration);
     update_post_meta($post_id, '_mn_video_is_live', $is_live);
+
+    // Auto-import YouTube thumbnail if no featured image is set yet.
+    if ('youtube' === $source_type && '' !== $embed_url) {
+        mobilenews_maybe_import_yt_thumbnail($post_id, $embed_url);
+    }
 }
 add_action('save_post_mn_video', 'mobilenews_video_save_meta');
+
+/* =====================================================================
+ * 4b. Auto-import YouTube thumbnail as featured image
+ * =================================================================== */
+
+/**
+ * Download the best available YouTube thumbnail and set it as the
+ * featured image for the given post — only when no thumbnail exists yet,
+ * or when the URL has changed (tracked via _mn_video_thumb_yt_id meta).
+ *
+ * Quality ladder (highest → lowest):
+ *   maxresdefault (1280×720) → sddefault (640×480) → hqdefault (480×360)
+ *
+ * Uses wp_schedule_single_event() so the HTTP download does not block
+ * the admin save response. The actual work runs on the next WP-Cron tick
+ * (usually within seconds on a local/active site).
+ *
+ * @param int    $post_id
+ * @param string $embed_url Raw URL stored in meta.
+ */
+function mobilenews_maybe_import_yt_thumbnail($post_id, $embed_url)
+{
+    $yt_id = mobilenews_get_youtube_id($embed_url);
+    if (!$yt_id) {
+        return;
+    }
+
+    // Track which YT ID we last imported for this post.
+    $imported_yt_id = get_post_meta($post_id, '_mn_video_thumb_yt_id', true);
+
+    // Skip if we already imported this exact video's thumbnail.
+    if ($imported_yt_id === $yt_id && has_post_thumbnail($post_id)) {
+        return;
+    }
+
+    // Schedule async import so save_post does not time out.
+    if (!wp_next_scheduled('mobilenews_import_yt_thumb', array($post_id, $yt_id))) {
+        wp_schedule_single_event(time() + 1, 'mobilenews_import_yt_thumb', array($post_id, $yt_id));
+    }
+}
+
+/**
+ * WP-Cron callback: download the YouTube thumbnail and attach it.
+ *
+ * @param int    $post_id
+ * @param string $yt_id   11-character YouTube video ID.
+ */
+function mobilenews_import_yt_thumbnail_job($post_id, $yt_id)
+{
+    if (!$post_id || !$yt_id) {
+        return;
+    }
+
+    // Load media sideload dependencies.
+    if (!function_exists('media_sideload_image')) {
+        require_once ABSPATH . 'wp-admin/includes/media.php';
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        require_once ABSPATH . 'wp-admin/includes/image.php';
+    }
+
+    // Try quality variants from best to acceptable.
+    $qualities = array('maxresdefault', 'sddefault', 'hqdefault', 'mqdefault');
+    $attachment_id = 0;
+
+    foreach ($qualities as $quality) {
+        $url = 'https://img.youtube.com/vi/' . rawurlencode($yt_id) . '/' . $quality . '.jpg';
+
+        // Validate the image exists and is not the 1×1 "no thumbnail" placeholder
+        // YouTube returns for maxresdefault when unavailable (120×90 pixels).
+        $response = wp_remote_head($url, array('timeout' => 5, 'redirection' => 2));
+        if (is_wp_error($response)) {
+            continue;
+        }
+        $code = wp_remote_retrieve_response_code($response);
+        if (200 !== (int) $code) {
+            continue;
+        }
+
+        // For maxresdefault, verify image dimensions are not the placeholder.
+        if ('maxresdefault' === $quality) {
+            $tmp = download_url($url, 10);
+            if (is_wp_error($tmp)) {
+                continue;
+            }
+            $size = @getimagesize($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            @unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions
+            // YouTube's "no maxres" placeholder is exactly 120×90.
+            if ($size && (int) $size[0] <= 120) {
+                continue;
+            }
+        }
+
+        // Sideload image into media library.
+        $title      = get_the_title($post_id);
+        $attachment_id = media_sideload_image($url, $post_id, $title, 'id');
+
+        if (!is_wp_error($attachment_id) && $attachment_id > 0) {
+            break;
+        }
+        $attachment_id = 0;
+    }
+
+    if ($attachment_id > 0) {
+        set_post_thumbnail($post_id, $attachment_id);
+        update_post_meta($post_id, '_mn_video_thumb_yt_id', $yt_id);
+    }
+}
+add_action('mobilenews_import_yt_thumb', 'mobilenews_import_yt_thumbnail_job', 10, 2);
+
+/**
+ * REST API hook: also trigger thumbnail import when a video post is saved
+ * via the block editor (which uses the REST API, not save_post directly).
+ *
+ * @param WP_Post         $post     Inserted/updated post.
+ * @param WP_REST_Request $request  Full REST request.
+ * @param bool            $creating True when inserting, false when updating.
+ */
+function mobilenews_rest_after_insert_video($post, $request, $creating)
+{
+    $source_type = get_post_meta($post->ID, '_mn_video_source_type', true);
+    $embed_url   = get_post_meta($post->ID, '_mn_video_embed_url', true);
+    if ('youtube' === $source_type && '' !== trim((string) $embed_url)) {
+        mobilenews_maybe_import_yt_thumbnail($post->ID, $embed_url);
+    }
+}
+add_action('rest_after_insert_mn_video', 'mobilenews_rest_after_insert_video', 10, 3);
 
 /* =====================================================================
  * 5. Helper: build embed HTML from stored URL/code
