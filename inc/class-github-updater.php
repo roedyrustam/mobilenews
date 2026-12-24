@@ -53,11 +53,16 @@ class MobileNews_GitHub_Updater {
 
             $response = wp_remote_get($url, $args);
 
-            if (is_wp_error($response)) {
+            if (is_wp_error($response) || 200 !== (int) wp_remote_retrieve_response_code($response)) {
                 return false;
             }
 
-            $this->github_response = json_decode(wp_remote_retrieve_body($response));
+            $decoded = json_decode(wp_remote_retrieve_body($response));
+            if (!is_object($decoded) || empty($decoded->tag_name) || empty($decoded->zipball_url)) {
+                return false;
+            }
+
+            $this->github_response = $decoded;
         }
 
         return $this->github_response;
@@ -105,15 +110,29 @@ class MobileNews_GitHub_Updater {
     public function after_install($response, $hook_extra, $result) {
         global $wp_filesystem;
 
-        // Ensure we are updating our theme
+        // Ensure we are updating our theme.
         if (!isset($hook_extra['theme']) || $hook_extra['theme'] !== $this->basename) {
             return $response;
         }
 
-        $install_directory = get_theme_root() . '/' . $this->basename;
+        if (!$wp_filesystem || empty($result['destination'])) {
+            return $response;
+        }
 
-        // Move the folder to the correct location
-        $wp_filesystem->move($result['destination'], $install_directory);
+        $install_directory = trailingslashit(get_theme_root()) . $this->basename;
+        $source = trailingslashit($result['destination']);
+
+        if (untrailingslashit($source) === untrailingslashit($install_directory)) {
+            $result['destination'] = $install_directory;
+            return $result;
+        }
+
+        // Replace an existing install directory if the upgrader left it behind.
+        if ($wp_filesystem->exists($install_directory)) {
+            $wp_filesystem->delete($install_directory, true);
+        }
+
+        $wp_filesystem->move($source, $install_directory, true);
         $result['destination'] = $install_directory;
 
         return $result;

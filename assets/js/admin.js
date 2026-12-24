@@ -73,14 +73,20 @@ jQuery(document).ready(function ($) {
 
     // 2. Ad Type Toggle Logic
     function toggleAdFields() {
-        $('.ad-code-field, .ad-image-field, .ad-url-field').closest('tr').hide();
+        $('.ad-code-field, .ad-image-field, .ad-url-field, .ad-adsense-field').closest('tr').hide();
 
         $('input[name*="_type"]:checked').each(function() {
             const type = $(this).val();
-            const slot = $(this).attr('name').match(/ads_(.*)_type/)[1];
-            
+            const match = $(this).attr('name').match(/ads_(.*)_type/);
+            if (!match) {
+                return;
+            }
+            const slot = match[1];
+
             if (type === 'code') {
                 $(`.ad-slot-${slot}.ad-code-field`).closest('tr').show();
+            } else if (type === 'adsense') {
+                $(`.ad-slot-${slot}.ad-adsense-field`).closest('tr').show();
             } else {
                 $(`.ad-slot-${slot}.ad-image-field, .ad-slot-${slot}.ad-url-field`).closest('tr').show();
             }

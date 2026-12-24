@@ -6,13 +6,12 @@ if (!defined('ABSPATH')) {
 class MobileNews_Mobile_Walker extends Walker_Nav_Menu
 {
     /**
-     * Helper to map menu titles to Material Symbols
+     * Map menu titles to Material Symbols icon names.
      */
-    private function get_menu_icon($title, $item_id)
+    private function get_menu_icon($title)
     {
-        $title = strtolower($title);
-        
-        // Manual mapping from common news categories
+        $title = strtolower(wp_strip_all_tags($title));
+
         $mapping = array(
             'beranda' => 'home',
             'home' => 'home',
@@ -40,45 +39,43 @@ class MobileNews_Mobile_Walker extends Walker_Nav_Menu
         );
 
         foreach ($mapping as $key => $icon) {
-            if (strpos($title, $key) !== false) {
+            if (false !== strpos($title, $key)) {
                 return $icon;
             }
         }
 
-        return 'article'; // Default icon
+        return 'article';
     }
 
-    function start_lvl(&$output, $depth = 0, $args = null)
+    public function start_lvl(&$output, $depth = 0, $args = null)
     {
-        // Submenu container
         $output .= '<ul class="hidden flex-col gap-1 border-l-2 border-dashed border-gray-100 dark:border-zinc-800 ml-8 mb-2">';
     }
 
-    function end_lvl(&$output, $depth = 0, $args = null)
+    public function end_lvl(&$output, $depth = 0, $args = null)
     {
         $output .= '</ul>';
     }
 
-    function start_el(&$output, $item, $depth = 0, $args = null, $id = 0)
+    public function start_el(&$output, $item, $depth = 0, $args = null, $id = 0)
     {
         $indent = ($depth) ? str_repeat("\t", $depth) : '';
         $classes = empty($item->classes) ? array() : (array) $item->classes;
         $classes[] = 'menu-item-' . $item->ID;
 
-        // Base Output
-        $output .= $indent . '<li class="' . implode(' ', $classes) . '">';
+        $is_current = in_array('current-menu-item', $classes, true)
+            || in_array('current_page_item', $classes, true)
+            || in_array('current-menu-ancestor', $classes, true);
+
+        $output .= $indent . '<li class="' . esc_attr(implode(' ', array_filter($classes))) . '">';
 
         $atts = array();
         $atts['title'] = !empty($item->attr_title) ? $item->attr_title : '';
         $atts['target'] = !empty($item->target) ? $item->target : '';
         $atts['rel'] = !empty($item->xfn) ? $item->xfn : '';
         $atts['href'] = !empty($item->url) ? $item->url : '';
-
-        // Native List Item Style
-        $atts['class'] = 'flex items-center justify-between w-full p-2.5 rounded-xl transition-all group';
-
-        // Check for children
-        $has_children = in_array('menu-item-has-children', $classes) || !empty($item->has_children);
+        $atts['class'] = 'flex-1 flex items-center gap-3.5 rounded-xl transition-all group';
+        $atts['aria-current'] = $is_current ? 'page' : '';
 
         $attributes = '';
         foreach ($atts as $attr => $value) {
@@ -88,36 +85,35 @@ class MobileNews_Mobile_Walker extends Walker_Nav_Menu
             }
         }
 
-        $title = apply_filters('the_title', $item->title, $item->ID);
-        $icon = $this->get_menu_icon($title, $item->ID);
+        $title = wp_strip_all_tags(apply_filters('the_title', $item->title, $item->ID));
+        $icon = $this->get_menu_icon($title);
+        $has_children = in_array('menu-item-has-children', $classes, true) || !empty($item->has_children);
 
-        // Content
         $item_output = isset($args->before) ? $args->before : '';
 
         $item_output .= '<div class="flex items-center justify-between w-full gap-2">';
-        $item_output .= '<a' . $attributes . ' class="flex-1 flex items-center gap-3.5">';
-        
-        // Icon Container
-        if ($depth === 0) {
-            $item_output .= '<div class="size-10 rounded-xl bg-gray-50 dark:bg-zinc-800/50 flex items-center justify-center text-gray-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">';
-            $item_output .= '<span class="material-symbols-outlined text-[20px]">' . $icon . '</span>';
-            $item_output .= '</div>';
-            $item_output .= '<span class="font-bold text-[15px] text-gray-700 dark:text-gray-200 group-hover:text-primary">' . $title . '</span>';
+        $item_output .= '<a' . $attributes . '>';
+
+        if (0 === $depth) {
+            $item_output .= '<span class="size-10 rounded-xl bg-gray-50 dark:bg-zinc-800/50 flex items-center justify-center text-gray-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">';
+            $item_output .= '<span class="material-symbols-outlined text-[20px]" aria-hidden="true">' . esc_html($icon) . '</span>';
+            $item_output .= '</span>';
+            $item_output .= '<span class="font-bold text-[15px] text-gray-700 dark:text-gray-200 group-hover:text-primary">' . esc_html($title) . '</span>';
         } else {
-            $item_output .= '<span class="font-medium text-[14px] text-gray-600 dark:text-gray-400 group-hover:text-primary py-1.5">' . $title . '</span>';
+            $item_output .= '<span class="font-medium text-[14px] text-gray-600 dark:text-gray-400 group-hover:text-primary py-1.5">' . esc_html($title) . '</span>';
         }
-        
+
         $item_output .= '</a>';
 
         if ($has_children) {
-            // Toggle Button
-            $item_output .= '<button class="mobile-menu-toggle size-10 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors focus:outline-none">';
-            $item_output .= '<span class="material-symbols-outlined text-[20px] transition-transform duration-300">expand_more</span>';
+            $item_output .= '<button type="button" aria-expanded="false" aria-label="' . esc_attr(sprintf('Buka submenu %s', $title)) . '" class="mobile-menu-toggle size-10 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">';
+            $item_output .= '<span class="material-symbols-outlined text-[20px] transition-transform duration-300" aria-hidden="true">expand_more</span>';
             $item_output .= '</button>';
         }
-        $item_output .= '</div>'; // End flex wrapper
+        $item_output .= '</div>';
 
         $item_output .= isset($args->after) ? $args->after : '';
+        $item_output .= isset($args->link_after) ? $args->link_after : '';
 
         $output .= apply_filters('walker_nav_menu_start_el', $item_output, $item, $depth, $args);
     }

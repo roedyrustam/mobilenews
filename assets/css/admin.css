@@ -1,23 +1,21 @@
-/* Mobile News Admin Styles - Refactored for Sidebar Layout */
+/* Mobile News Admin Styles - Theme Options page only */
 
-:root {
+.mobilenews-admin-wrap {
     --admin-bg: #f8fafc;
     --sidebar-bg: #1e293b;
     --sidebar-text: #94a3b8;
     --sidebar-active-bg: #334155;
     --sidebar-active-text: #ffffff;
-    --primary: #2563ea;
-    --primary-hover: #1d4ed8;
-    --accent: #3b82f6;
+    --primary: var(--color-primary, #168098);
+    --primary-hover: #126b7f;
+    --primary-rgb: var(--color-primary-rgb, 22, 128, 152);
     --text-main: #1e293b;
     --text-muted: #64748b;
     --border-color: #e2e8f0;
     --card-bg: #ffffff;
     --card-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
     --card-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.05);
-}
 
-.mobilenews-admin-wrap {
     max-width: 1440px;
     margin: 20px auto;
     padding-right: 20px;
@@ -94,7 +92,7 @@
     background: transparent;
     cursor: pointer;
     text-align: left;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     font-size: 14px;
 }
 
@@ -117,10 +115,15 @@
     color: #fff;
 }
 
+.mobilenews-tab-link:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
 .mobilenews-tab-link.active {
     background: var(--primary);
     color: #fff;
-    box-shadow: 0 4px 12px rgba(37, 99, 234, 0.3);
+    box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.3);
 }
 
 .mobilenews-tab-link.active .dashicons {
@@ -153,22 +156,22 @@
 }
 
 /* Form Styling */
-.form-table {
+.mobilenews-admin-wrap .form-table {
     margin-top: 0;
 }
 
-.form-table th {
+.mobilenews-admin-wrap .form-table th {
     width: 220px;
     padding: 24px 16px 24px 0;
     font-weight: 700;
     color: var(--text-main);
 }
 
-.form-table td {
+.mobilenews-admin-wrap .form-table td {
     padding: 20px 0;
 }
 
-.form-table h2 {
+.mobilenews-admin-wrap .form-table h2 {
     font-size: 20px;
     font-weight: 800;
     margin: 0 0 24px 0;
@@ -177,25 +180,35 @@
     color: var(--text-main);
 }
 
-.regular-text, .large-text, input[type="text"], input[type="password"], input[type="number"], select, textarea {
+.mobilenews-admin-wrap .regular-text,
+.mobilenews-admin-wrap .large-text,
+.mobilenews-admin-wrap input[type="text"],
+.mobilenews-admin-wrap input[type="password"],
+.mobilenews-admin-wrap input[type="number"],
+.mobilenews-admin-wrap select,
+.mobilenews-admin-wrap textarea {
     background: #fdfdfd;
     border: 1.5px solid var(--border-color);
     border-radius: 10px;
     padding: 10px 14px;
     font-size: 14px;
-    transition: all 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s;
     box-shadow: none;
 }
 
-.regular-text:focus, select:focus, textarea:focus {
+.mobilenews-admin-wrap .regular-text:focus,
+.mobilenews-admin-wrap .large-text:focus,
+.mobilenews-admin-wrap input[type="text"]:focus,
+.mobilenews-admin-wrap select:focus,
+.mobilenews-admin-wrap textarea:focus {
     border-color: var(--primary);
     background: #fff;
-    box-shadow: 0 0 0 4px rgba(37, 99, 234, 0.1);
+    box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.1);
     outline: none;
 }
 
-/* Checkbox toggle look */
-input[type="checkbox"] {
+/* Checkbox look */
+.mobilenews-admin-wrap input[type="checkbox"] {
     width: 20px;
     height: 20px;
     border-radius: 6px;
@@ -203,8 +216,14 @@ input[type="checkbox"] {
     margin-right: 10px;
 }
 
+.mobilenews-admin-wrap input[type="checkbox"]:focus-visible,
+.mobilenews-admin-wrap input[type="radio"]:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
 /* Description */
-.description {
+.mobilenews-admin-wrap .description {
     color: var(--text-muted);
     font-size: 13px;
     margin-top: 10px;
@@ -230,6 +249,10 @@ input[type="checkbox"] {
     animation: fadeInUp 0.4s ease;
 }
 
+body.folded .mobilenews-admin-save-bar {
+    left: 76px;
+}
+
 @keyframes fadeInUp {
     from { opacity: 0; transform: translateY(20px); }
     to { opacity: 1; transform: translateY(0); }
@@ -252,7 +275,7 @@ input[type="checkbox"] {
     font-size: 14px;
 }
 
-.button.button-primary {
+.mobilenews-admin-wrap .button.button-primary {
     background: var(--primary) !important;
     border: none !important;
     height: 48px !important;
@@ -260,18 +283,24 @@ input[type="checkbox"] {
     border-radius: 12px !important;
     font-weight: 700 !important;
     font-size: 15px !important;
-    transition: all 0.3s !important;
-    box-shadow: 0 4px 12px rgba(37, 99, 234, 0.2) !important;
+    transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s !important;
+    box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.2) !important;
 }
 
-.button.button-primary:hover {
+.mobilenews-admin-wrap .button.button-primary:hover {
     background: var(--primary-hover) !important;
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(37, 99, 234, 0.3) !important;
+    box-shadow: 0 6px 20px rgba(var(--primary-rgb), 0.3) !important;
+}
+
+.mobilenews-admin-wrap .button.button-primary:focus-visible {
+    outline: 2px solid var(--sidebar-bg);
+    outline-offset: 2px;
 }
 
 /* Notices */
-.notice, #setting-error-settings_updated {
+.mobilenews-admin-wrap .notice,
+.mobilenews-admin-wrap #setting-error-settings_updated {
     margin: 5px 0 20px;
     border-radius: 12px !important;
     border: none !important;
@@ -279,42 +308,109 @@ input[type="checkbox"] {
     padding: 12px 20px !important;
 }
 
+/* Updates tab card */
+.mobilenews-update-card {
+    background: var(--card-bg);
+    padding: 24px;
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--card-shadow);
+    margin-top: 16px;
+}
+
+.mobilenews-update-card p {
+    margin: 0 0 16px;
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+.mobilenews-update-card code {
+    background: var(--admin-bg);
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+.mobilenews-update-card .notice {
+    margin: 20px 0 0 !important;
+}
+
+.mobilenews-subscribers-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.mobilenews-clear-subscribers {
+    color: #b91c1c !important;
+    border-color: #fca5a5 !important;
+}
+
+.mobilenews-clear-subscribers:hover {
+    background: #fef2f2 !important;
+    border-color: #f87171 !important;
+}
+
+.mobilenews-admin-wrap .mobilenews-subscribers-actions .button.button-primary {
+    height: 36px !important;
+    padding: 0 20px !important;
+    font-size: 13px !important;
+    border-radius: 8px !important;
+}
+
+.mobilenews-subscribers-table {
+    margin-top: 4px;
+}
+
+.mobilenews-subscribers-table code {
+    background: transparent;
+}
+
 /* Responsive */
 @media screen and (max-width: 1024px) {
     .mobilenews-admin-main {
         flex-direction: column;
     }
-    
+
     .mobilenews-admin-sidebar {
         width: 100%;
         position: relative;
         top: 0;
         margin-bottom: 24px;
     }
-    
+
     .mobilenews-admin-tabs {
         flex-direction: row;
         flex-wrap: wrap;
         overflow-x: auto;
     }
-    
+
     .mobilenews-tab-link {
         flex: 0 0 auto;
     }
 
-    .mobilenews-admin-save-bar {
+    .mobilenews-admin-save-bar,
+    body.folded .mobilenews-admin-save-bar {
         left: 40px;
     }
 }
 
+@media screen and (max-width: 782px) {
+    .mobilenews-admin-save-bar,
+    body.folded .mobilenews-admin-save-bar {
+        left: 16px;
+        right: 16px;
+    }
+}
+
 @media screen and (max-width: 640px) {
-    .form-table th {
+    .mobilenews-admin-wrap .form-table th {
         width: 100%;
         display: block;
         padding: 10px 0;
     }
-    
-    .form-table td {
+
+    .mobilenews-admin-wrap .form-table td {
         display: block;
         padding: 0 0 20px 0;
     }
@@ -322,7 +418,7 @@ input[type="checkbox"] {
     .save-bar-info {
         display: none;
     }
-    
+
     .mobilenews-admin-save-bar {
         justify-content: center;
     }
@@ -331,6 +427,7 @@ input[type="checkbox"] {
 /* Advertisement Management */
 .mobilenews-radio-group {
     display: flex;
+    flex-wrap: wrap;
     gap: 20px;
     margin-bottom: 5px;
 }
@@ -375,4 +472,17 @@ input[type="checkbox"] {
 
 .mobilenews-media-control .text-red-500:hover {
     color: #dc2626;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mobilenews-tab-content.active,
+    .mobilenews-admin-save-bar {
+        animation: none;
+    }
+
+    .mobilenews-tab-link,
+    .mobilenews-tab-link .dashicons,
+    .mobilenews-admin-wrap .button.button-primary {
+        transition: none !important;
+    }
 }

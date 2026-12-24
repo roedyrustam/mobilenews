@@ -16,7 +16,7 @@
         if ('post' === get_post_type()):
             ?>
             <div class="entry-meta">
-                <?php echo get_the_date(); ?> by
+                <?php echo esc_html(get_the_date()); ?> <?php esc_html_e('oleh', 'mobilenews'); ?>
                 <?php the_author(); ?>
             </div><!-- .entry-meta -->
         <?php endif; ?>

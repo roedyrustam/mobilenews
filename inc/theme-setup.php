@@ -30,9 +30,16 @@ function mobilenews_setup()
 
     // Block Editor Styles
     add_theme_support('align-wide');
+    add_theme_support('wp-block-styles');
     add_theme_support('responsive-embeds');
     add_theme_support('editor-styles');
-    add_editor_style(array('assets/css/main.css', 'assets/css/blocks.css'));
+    add_editor_style(array(
+        'assets/css/tailwind.css',
+        'assets/css/fonts.css',
+        'assets/css/icons.css',
+        'assets/css/main.css',
+        'assets/css/blocks.css',
+    ));
 
     // Modern Design Tools (WP 6.x)
     add_theme_support('appearance-tools');
@@ -64,7 +71,7 @@ function mobilenews_setup()
     ));
 
     // Load text domain for translations
-    load_theme_textdomain('mobilenews', get_template_directory() . '/languages');
+    load_theme_textdomain('mobilenews', get_theme_file_path('/languages'));
 
     // Advanced Gutenberg Support
     add_theme_support('editor-color-palette', array(
@@ -88,7 +95,7 @@ add_action('after_setup_theme', 'mobilenews_setup');
 
 
 // Include Custom Widgets classes
-require_once get_template_directory() . '/inc/widgets.php';
+require_once get_theme_file_path('/inc/widgets.php');
 
 /**
  * Register widget area and custom widgets.
@@ -102,8 +109,8 @@ function mobilenews_widgets_init()
             'description' => esc_html__('Add widgets here.', 'mobilenews'),
             'before_widget' => '<div id="%1$s" class="widget %2$s mb-8 bg-white dark:bg-zinc-900 dark:text-white p-6 rounded-2xl border border-gray-100 dark:border-zinc-800 shadow-sm">',
             'after_widget' => '</div>',
-            'before_title' => '<h2 class="widget-title text-xl font-black mb-6 flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">',
-            'after_title' => '</h2>',
+            'before_title' => '<h3 class="widget-title text-xl font-black mb-6 flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">',
+            'after_title' => '</h3>',
         )
     );
 

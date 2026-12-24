@@ -20,14 +20,14 @@ if (post_password_required()) {
                     printf(
                         /* translators: 1: title. */
                         esc_html__('Satu Komentar di &ldquo;%1$s&rdquo;', 'mobilenews'),
-                        '<span>' . get_the_title() . '</span>'
+                        '<span>' . esc_html(get_the_title()) . '</span>'
                     );
                 } else {
                     printf(
                         /* translators: 1: comment count number, 2: title. */
                         esc_html(_nx('%1$s Komentar', '%1$s Komentar', $mobilenews_comment_count, 'comments title', 'mobilenews')),
-                        number_format_i18n($mobilenews_comment_count),
-                        '<span>' . get_the_title() . '</span>'
+                        esc_html(number_format_i18n($mobilenews_comment_count)),
+                        '<span>' . esc_html(get_the_title()) . '</span>'
                     );
                 }
                 ?>
@@ -69,7 +69,7 @@ if (post_password_required()) {
     <?php
     $commenter = wp_get_current_commenter();
     $req = get_option('require_name_email');
-    $aria_req = ($req ? " aria-required='true'" : '');
+    $aria_req = ($req ? ' aria-required="true"' : '');
 
     $comment_args = array(
         'title_reply_before' => '<div class="flex items-center gap-3 mb-8"><i class="ri-pencil-line text-2xl text-primary"></i><h3 id="reply-title" class="comment-reply-title text-xl font-black">',

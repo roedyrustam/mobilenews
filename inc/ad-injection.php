@@ -15,22 +15,25 @@ function mobilenews_inject_in_feed_ads($content)
         }
 
         $ad_code = mobilenews_render_ad('in_article');
-        $frequency = (int) mobilenews_get_option('ads_in_article_paragraph', 2); // Default to 2
+        $frequency = max(1, (int) mobilenews_get_option('ads_in_article_paragraph', 2));
+        $max_ads = max(1, (int) apply_filters('mobilenews_in_article_max_ads', 3));
 
         if ($ad_code) {
             $paragraphs = explode('</p>', $content);
             $new_content = '';
             $count = 0;
+            $inserted = 0;
 
             foreach ($paragraphs as $index => $paragraph) {
                 if (trim($paragraph)) {
                     $new_content .= $paragraph . '</p>';
                     $count++;
 
-                    if ($count > 0 && $count % $frequency === 0) {
+                    if ($count > 0 && $count % $frequency === 0 && $inserted < $max_ads) {
                         $new_content .= '<div class="mobilenews-in-feed-ad my-8 text-center flex justify-center container mx-auto">';
                         $new_content .= $ad_code;
                         $new_content .= '</div>';
+                        $inserted++;
                     }
                 }
             }

@@ -2,380 +2,198 @@
 /**
  * Template Name: Citizen News Submission
  */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+get_header();
+
+$submission_status = isset($_GET['submission']) ? sanitize_key(wp_unslash($_GET['submission'])) : '';
+$categories = get_categories(array('hide_empty' => false));
+$recaptcha_site_key = function_exists('mobilenews_get_option') ? mobilenews_get_option('recaptcha_site_key') : '';
+$recaptcha_secret_key = function_exists('mobilenews_get_option') ? mobilenews_get_option('recaptcha_secret_key') : '';
+
+if (!empty($recaptcha_site_key) && !empty($recaptcha_secret_key)) {
+    wp_enqueue_script('mobilenews-recaptcha', 'https://www.google.com/recaptcha/api.js', array(), null, true);
+}
 ?>
-<!DOCTYPE html>
-<html class="light" <?php language_attributes(); ?>>
 
-<head>
-    <meta charset="<?php bloginfo('charset'); ?>">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <title>Citizen News Submission Form |
-        <?php bloginfo('name'); ?>
-    </title>
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&amp;display=swap"
-        rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap"
-        rel="stylesheet" />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
-        rel="stylesheet" />
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "#1f8093",
-                        "background-light": "#fafafa",
-                        "background-dark": "#171b1c",
-                        "muted-coral": "#e57373"
-                    },
-                    fontFamily: {
-                        "display": ["Manrope", "sans-serif"]
-                    },
-                    borderRadius: {
-                        "DEFAULT": "0.5rem",
-                        "lg": "1rem",
-                        "xl": "1.5rem",
-                        "full": "9999px"
-                    },
-                },
-            },
-        }
-    </script>
-    <style>
-        body {
-            font-family: 'Manrope', sans-serif;
-        }
-
-        .form-card-shadow {
-            box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.08);
-        }
-
-        .glass-effect {
-            backdrop-filter: blur(8px);
-            background: rgba(255, 255, 255, 0.8);
-        }
-    </style>
-    <?php wp_head(); ?>
-</head>
-
-<body class="bg-background-light dark:bg-background-dark text-[#0f181a] dark:text-gray-100 min-h-screen">
-    <!-- Top Navigation Bar -->
-    <header
-        class="sticky top-0 z-50 border-b border-solid border-[#e9f0f2] dark:border-gray-800 bg-background-light/90 dark:bg-background-dark/90 backdrop-blur-md px-4 md:px-20 py-3">
-        <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-8">
-            <div class="flex items-center gap-8">
-                <a href="<?php echo home_url('/'); ?>" class="flex items-center gap-3 text-primary decoration-0">
-                    <div class="size-8">
-                        <svg class="w-full h-full" fill="none" viewbox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M44 4H30.6666V17.3334H17.3334V30.6666H4V44H44V4Z" fill="currentColor"></path>
-                        </svg>
-                    </div>
-                    <h2 class="text-[#0f181a] dark:text-white text-xl font-extrabold leading-tight tracking-tight">
-                        WartaWarga</h2>
-                </a>
-                <nav class="hidden md:flex items-center gap-8">
-                    <?php
-                    $cats = get_categories(['number' => 3]);
-                    foreach ($cats as $cat) {
-                        echo '<a class="text-sm font-semibold hover:text-primary transition-colors" href="' . get_category_link($cat->term_id) . '">' . $cat->name . '</a>';
-                    }
-                    ?>
-                    <a class="text-sm font-semibold text-primary" href="#">Citizen News</a>
-                </nav>
+<main id="main-content" class="max-w-[960px] mx-auto px-4 py-12">
+    <div class="mb-10">
+        <?php if ('success' === $submission_status): ?>
+            <div class="mb-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-400 rounded-xl flex items-center gap-3" role="status">
+                <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                <span><strong>Terima kasih!</strong> Laporan Anda berhasil dikirim dan sedang ditinjau oleh redaksi.</span>
             </div>
-            <div class="flex flex-1 justify-end items-center gap-4">
-                <form action="<?php echo home_url('/'); ?>" method="get"
-                    class="hidden lg:flex items-stretch min-w-[240px] h-10 rounded-xl bg-[#e9f0f2] dark:bg-gray-800 overflow-hidden">
-                    <div class="flex items-center justify-center pl-4">
-                        <span class="material-symbols-outlined text-[#558791] text-xl">search</span>
-                    </div>
-                    <input name="s"
-                        class="w-full bg-transparent border-none focus:ring-0 text-sm placeholder:text-[#558791]"
-                        placeholder="Search local news..." value="<?php echo get_search_query(); ?>" />
-                </form>
-                <div class="flex items-center gap-3">
-                    <button
-                        class="flex items-center justify-center rounded-xl h-10 px-5 bg-primary text-white text-sm font-bold transition-all hover:opacity-90">
-                        <span>New Report</span>
-                    </button>
-                    <?php if (is_user_logged_in()):
-                        $current_user = wp_get_current_user();
-                        ?>
-                        <div class="size-10 rounded-full bg-cover bg-center border-2 border-primary/20"
-                            title="<?php echo esc_attr($current_user->display_name); ?>"
-                            style='background-image: url("<?php echo get_avatar_url($current_user->ID); ?>");'></div>
-                    <?php else: ?>
-                        <a href="<?php echo esc_url(home_url('/kontak-redaksi')); ?>" class="text-sm font-bold text-primary">Hubungi Redaksi</a>
-                    <?php endif; ?>
-                </div>
+        <?php elseif ('ratelimit' === $submission_status): ?>
+            <div class="mb-6 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 text-yellow-800 dark:text-yellow-400 rounded-xl" role="alert">
+                Anda baru saja mengirim laporan. Silakan tunggu beberapa saat sebelum mengirim lagi.
             </div>
+        <?php elseif ('invalid' === $submission_status): ?>
+            <div class="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-xl" role="alert">
+                Data laporan belum lengkap atau tidak valid. Judul 5–150 karakter dan isi minimal 20 karakter.
+            </div>
+        <?php elseif ('error' === $submission_status): ?>
+            <div class="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-xl" role="alert">
+                Terjadi kesalahan saat mengirim laporan. Silakan coba lagi.
+            </div>
+        <?php endif; ?>
+
+        <div class="flex flex-wrap justify-between items-end gap-6 mb-6">
+            <div class="max-w-2xl">
+                <span class="inline-block bg-primary/10 text-primary text-xs font-bold rounded-full px-3 py-1 mb-4 uppercase tracking-widest">Citizen Journalism</span>
+                <h1 class="text-4xl md:text-5xl font-extrabold tracking-tighter text-gray-900 dark:text-white mb-4">
+                    Bagikan <span class="text-primary">Cerita Anda</span>
+                </h1>
+                <p class="text-lg text-gray-500 dark:text-gray-400 font-medium">
+                    Suara Anda penting. Laporkan kejadian, prestasi, atau keluhan masyarakat langsung ke redaksi kami.
+                </p>
+            </div>
+            <a href="<?php echo esc_url(home_url('/')); ?>" class="h-11 px-6 bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-xl font-bold text-sm flex items-center gap-2 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                <span class="material-symbols-outlined text-lg" aria-hidden="true">newspaper</span>
+                Beranda
+            </a>
         </div>
-    </header>
+    </div>
 
-    <main class="max-w-[960px] mx-auto px-4 py-12">
-        <!-- Page Heading Section -->
-        <div class="mb-10">
-            <?php
-            if (isset($_GET['submission']) && $_GET['submission'] == 'success') {
-                echo '<div class="mb-6 p-4 bg-green-100 border border-green-200 text-green-700 rounded-xl flex items-center gap-3">
-                    <span class="material-symbols-outlined">check_circle</span>
-                    <strong>Terima kasih!</strong> Laporan Anda berhasil dikirim dan sedang ditinjau oleh redaksi.
-                </div>';
-            }
-            ?>
-            <div class="flex flex-wrap justify-between items-end gap-6 mb-6">
-                <div class="max-w-2xl">
-                    <h1
-                        class="text-4xl md:text-5xl font-extrabold tracking-tighter text-[#0f181a] dark:text-white mb-4">
-                        Citizen Journalism: <span class="text-primary">Share Your Story</span>
-                    </h1>
-                    <p class="text-lg text-[#558791] dark:text-gray-400 font-medium">
-                        Your voice matters. Report local incidents, achievements, or community concerns directly to our
-                        newsroom.
-                    </p>
+    <form class="space-y-10" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="action" value="submit_citizen_news">
+        <?php wp_nonce_field('citizen_news_submission', 'citizen_news_nonce'); ?>
+        <div class="hidden" aria-hidden="true">
+            <label for="citizen-website">Website</label>
+            <input id="citizen-website" type="text" name="website" value="" tabindex="-1" autocomplete="off">
+        </div>
+
+        <!-- Section 1: Upload Media -->
+        <section class="bg-white dark:bg-gray-900 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-800">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="size-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
+                    <span class="material-symbols-outlined" aria-hidden="true">add_a_photo</span>
                 </div>
-                <button
-                    class="h-11 px-6 bg-[#e9f0f2] dark:bg-gray-800 text-[#0f181a] dark:text-white rounded-xl font-bold text-sm flex items-center gap-2 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
-                    <span class="material-symbols-outlined text-lg">menu_book</span>
-                    Editorial Guidelines
-                </button>
+                <h2 class="text-2xl font-bold dark:text-white">1. Bukti &amp; Visual</h2>
             </div>
-            <!-- Progress Bar -->
-            <div
-                class="bg-white dark:bg-gray-900 rounded-xl p-5 form-card-shadow border border-gray-100 dark:border-gray-800">
-                <div class="flex justify-between items-center mb-3">
-                    <span class="text-sm font-bold text-primary flex items-center gap-2">
-                        <span class="material-symbols-outlined text-lg">edit_note</span>
-                        Submission Progress
+            <label class="flex flex-col items-center gap-6 rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-700 px-8 py-12 bg-gray-50/50 dark:bg-gray-800/30 hover:border-primary transition-colors cursor-pointer relative">
+                <input id="news_image" type="file" name="news_image" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    accept="image/jpeg,image/png,image/webp,image/gif">
+                <span class="size-16 bg-white dark:bg-gray-800 rounded-full shadow-sm flex items-center justify-center text-primary">
+                    <span class="material-symbols-outlined text-4xl" aria-hidden="true">cloud_upload</span>
+                </span>
+                <span class="text-center max-w-md block">
+                    <span class="text-lg font-bold dark:text-white mb-2 block">Pilih foto sebagai bukti visual</span>
+                    <span class="text-sm text-gray-500 dark:text-gray-400 block">
+                        Format JPG, PNG, WEBP, atau GIF. Maksimal 5MB. Foto berkualitas baik meningkatkan peluang laporan Anda ditayangkan.
                     </span>
-                    <span class="text-sm font-bold text-[#0f181a] dark:text-white">40% Complete</span>
+                </span>
+                <span class="px-8 h-12 inline-flex items-center bg-primary/10 text-primary font-bold rounded-xl">
+                    Pilih File
+                </span>
+            </label>
+        </section>
+
+        <!-- Section 2: Story Details -->
+        <section class="bg-white dark:bg-gray-900 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-800">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="size-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
+                    <span class="material-symbols-outlined" aria-hidden="true">description</span>
                 </div>
-                <div class="h-2 w-full bg-[#d2e1e5] dark:bg-gray-800 rounded-full overflow-hidden">
-                    <div class="h-full bg-primary transition-all duration-500" style="width: 40%;"></div>
-                </div>
-                <p class="mt-3 text-xs font-semibold text-[#558791] uppercase tracking-wider">Step 2: Narrative &amp;
-                    Details</p>
+                <h2 class="text-2xl font-bold dark:text-white">2. Isi Laporan</h2>
             </div>
-        </div>
-
-        <!-- Submission Form Container -->
-        <form class="space-y-10" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post"
-            enctype="multipart/form-data">
-            <input type="hidden" name="action" value="submit_citizen_news">
-            <?php wp_nonce_field('citizen_news_submission', 'citizen_news_nonce'); ?>
-
-            <!-- Section 1: Upload Media -->
-            <section
-                class="bg-white dark:bg-gray-900 rounded-2xl p-8 form-card-shadow border border-gray-100 dark:border-gray-800">
-                <div class="flex items-center gap-3 mb-6">
-                    <div class="size-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
-                        <span class="material-symbols-outlined">add_a_photo</span>
-                    </div>
-                    <h3 class="text-2xl font-bold dark:text-white">1. Evidence &amp; Visuals</h3>
-                </div>
-                <div
-                    class="flex flex-col items-center gap-6 rounded-2xl border-2 border-dashed border-[#d2e1e5] dark:border-gray-700 px-8 py-16 bg-background-light/50 dark:bg-background-dark/30 hover:border-primary transition-colors cursor-pointer relative">
-                    <input type="file" name="news_image" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                        accept="image/*,video/*">
-                    <div
-                        class="size-16 bg-white dark:bg-gray-800 rounded-full shadow-sm flex items-center justify-center text-primary">
-                        <span class="material-symbols-outlined text-4xl">cloud_upload</span>
-                    </div>
-                    <div class="text-center max-w-md">
-                        <p class="text-lg font-bold dark:text-white mb-2">Drag and drop photos or videos</p>
-                        <p class="text-sm text-[#558791] dark:text-gray-400">
-                            Support MP4, MOV, JPG, or PNG up to 100MB. High-quality visuals increase the chance of your
-                            story being featured.
-                        </p>
-                    </div>
-                    <button
-                        class="px-8 h-12 bg-primary/10 text-primary font-bold rounded-xl hover:bg-primary/20 transition-all"
-                        type="button">
-                        Browse Files
-                    </button>
-                </div>
-            </section>
-
-            <!-- Section 2: Story Details -->
-            <section
-                class="bg-white dark:bg-gray-900 rounded-2xl p-8 form-card-shadow border border-gray-100 dark:border-gray-800">
-                <div class="flex items-center gap-3 mb-8">
-                    <div class="size-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
-                        <span class="material-symbols-outlined">description</span>
-                    </div>
-                    <h3 class="text-2xl font-bold dark:text-white">2. The Narrative</h3>
-                </div>
-                <div class="space-y-8">
-                    <!-- Headline -->
-                    <div class="space-y-3">
-                        <div class="flex justify-between">
-                            <label
-                                class="text-sm font-extrabold text-[#0f181a] dark:text-white uppercase tracking-wider">Catchy
-                                Headline <span class="text-muted-coral">*</span></label>
-                            <span class="text-xs text-[#558791]">0 / 100</span>
-                        </div>
-                        <input name="news_title" required
-                            class="w-full h-14 bg-background-light dark:bg-background-dark border-2 border-transparent focus:border-primary focus:ring-0 rounded-xl px-4 text-lg font-bold dark:text-white placeholder:text-gray-400"
-                            placeholder="e.g. Flash Floods in South Jakarta Cause Major Traffic Gridlock" type="text" />
-                    </div>
-                    <!-- Categories -->
-                    <div class="space-y-4">
-                        <label
-                            class="text-sm font-extrabold text-[#0f181a] dark:text-white uppercase tracking-wider">News
-                            Category</label>
-                        <div class="flex flex-wrap gap-3">
-                            <select name="news_category"
-                                class="w-full h-12 bg-background-light dark:bg-background-dark border-none focus:ring-2 focus:ring-primary rounded-xl px-4 text-sm font-bold text-[#558791]">
-                                <option value="Traffic">Traffic</option>
-                                <option value="Weather">Weather</option>
-                                <option value="Environment">Environment</option>
-                                <option value="Public Service">Public Service</option>
-                                <option value="Community Event">Community Event</option>
-                            </select>
-                        </div>
-                    </div>
-                    <!-- Story Content -->
-                    <div class="space-y-3">
-                        <label
-                            class="text-sm font-extrabold text-[#0f181a] dark:text-white uppercase tracking-wider">What's
-                            happening? <span class="text-muted-coral">*</span></label>
-                        <textarea name="news_content" required
-                            class="w-full bg-background-light dark:bg-background-dark border-2 border-transparent focus:border-primary focus:ring-0 rounded-xl px-4 py-4 text-base leading-relaxed dark:text-white placeholder:text-gray-400"
-                            placeholder="Describe the event in detail (Who, What, Where, When, Why)..."
-                            rows="6"></textarea>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 3: Geo-Tagging -->
-            <section
-                class="bg-white dark:bg-gray-900 rounded-2xl p-8 form-card-shadow border border-gray-100 dark:border-gray-800">
-                <div class="flex items-center gap-3 mb-8">
-                    <div class="size-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
-                        <span class="material-symbols-outlined">location_on</span>
-                    </div>
-                    <h3 class="text-2xl font-bold dark:text-white">3. Geo-Targeting</h3>
-                </div>
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <div class="space-y-6">
-                        <div class="space-y-3">
-                            <label
-                                class="text-sm font-extrabold text-[#0f181a] dark:text-white uppercase tracking-wider">Search
-                                Location</label>
-                            <div class="relative">
-                                <span
-                                    class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-primary">search</span>
-                                <input name="news_location"
-                                    class="w-full h-12 pl-12 bg-background-light dark:bg-background-dark border-none focus:ring-2 focus:ring-primary rounded-xl text-sm dark:text-white"
-                                    placeholder="e.g. Sudirman, Jakarta Pusat" type="text" />
-                            </div>
-                        </div>
-                        <div class="p-5 bg-primary/5 rounded-xl border border-primary/10">
-                            <div class="flex gap-4">
-                                <span class="material-symbols-outlined text-primary">info</span>
-                                <p class="text-sm text-primary/80 leading-relaxed font-medium">
-                                    Tagging the precise location helps us notify local authorities and residents in the
-                                    affected area faster.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                    <div
-                        class="relative h-64 lg:h-auto min-h-[250px] rounded-2xl overflow-hidden border border-[#e9f0f2] dark:border-gray-800">
-                        <div class="absolute inset-0 bg-gray-200 dark:bg-gray-800 flex items-center justify-center">
-                            <div class="absolute inset-0 bg-cover bg-center"
-                                data-alt="Stylized map of Jakarta with news markers" data-location="Jakarta"
-                                style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuD0jzVq61OOKRteLkjGHBvVuG9cDKwLJ_zPsmCcI0JCunRv_l_NwnKPT1zzJuLO6qRuwZmrCG7Zo_m2Z4JK2tIs8x1Ny08_z6pLuHpYQnGEEA4p8SBjMW2e6qmrVfGluP7eytSCeAgIWktfa8XyGyKTZqT72yQUveiXCcIqSE7rfQwUIoqIQQBg2H9WimNpwHSCIL5VgONNlzZjVaDehkI80LXhN9QeOpQBbFroxCpL2RMF266U-SBHmwQZpjn9tNBIul291LW0IA4'); opacity: 0.6; filter: grayscale(100%);">
-                            </div>
-                            <div class="relative z-10 flex flex-col items-center">
-                                <span
-                                    class="material-symbols-outlined text-muted-coral text-5xl drop-shadow-lg">location_on</span>
-                                <div
-                                    class="mt-2 px-4 py-1 bg-white dark:bg-gray-900 rounded-full shadow-lg text-xs font-bold dark:text-white">
-                                    Set News Location
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Metadata & SEO -->
-            <section
-                class="bg-white dark:bg-gray-900 rounded-2xl p-8 form-card-shadow border border-gray-100 dark:border-gray-800">
-                <div class="flex items-center gap-3 mb-6">
-                    <div class="size-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
-                        <span class="material-symbols-outlined">tag</span>
-                    </div>
-                    <h3 class="text-2xl font-bold dark:text-white">4. Discovery Tags</h3>
+            <div class="space-y-8">
+                <div class="space-y-3">
+                    <label for="news_title" class="text-sm font-extrabold text-gray-900 dark:text-white uppercase tracking-wider">
+                        Judul Laporan <span class="text-red-500">*</span>
+                    </label>
+                    <input id="news_title" name="news_title" required minlength="5" maxlength="150"
+                        class="w-full h-14 bg-gray-50 dark:bg-gray-800 border-2 border-transparent focus:border-primary focus:ring-0 rounded-xl px-4 text-lg font-bold dark:text-white placeholder:text-gray-400"
+                        placeholder="Contoh: Banjir di Jakarta Selatan Menyebabkan Kemacetan Parah" type="text" />
                 </div>
                 <div class="space-y-4">
-                    <label class="text-sm font-extrabold text-[#0f181a] dark:text-white uppercase tracking-wider">SEO
-                        Keywords</label>
-                    <input name="news_tags"
-                        class="w-full h-12 bg-background-light dark:bg-background-dark border-none focus:ring-2 focus:ring-primary rounded-xl text-sm dark:text-white"
-                        placeholder="Add tags like #BanjirJakarta, #LaluLintas, #HeadlineNews..." type="text" />
-                    <div class="flex items-center gap-4 py-2">
-                        <input name="post_anonymous" value="1"
-                            class="w-5 h-5 rounded border-gray-300 text-primary focus:ring-primary" id="anon"
-                            type="checkbox" />
-                        <label class="text-sm font-semibold text-[#558791] dark:text-gray-400 cursor-pointer"
-                            for="anon">Post this report anonymously</label>
-                    </div>
+                    <label for="news_category" class="text-sm font-extrabold text-gray-900 dark:text-white uppercase tracking-wider">Kategori Berita</label>
+                    <select id="news_category" name="news_category"
+                        class="w-full h-12 bg-gray-50 dark:bg-gray-800 border-none focus:ring-2 focus:ring-primary rounded-xl px-4 text-sm font-bold text-gray-600 dark:text-gray-300">
+                        <?php if (!empty($categories)): ?>
+                            <?php foreach ($categories as $category): ?>
+                                <option value="<?php echo esc_attr($category->term_id); ?>"><?php echo esc_html($category->name); ?></option>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <option value="0">Umum</option>
+                        <?php endif; ?>
+                    </select>
                 </div>
-            </section>
+                <div class="space-y-3">
+                    <label for="news_content" class="text-sm font-extrabold text-gray-900 dark:text-white uppercase tracking-wider">
+                        Apa yang terjadi? <span class="text-red-500">*</span>
+                    </label>
+                    <textarea id="news_content" name="news_content" required minlength="20" maxlength="20000" rows="7"
+                        class="w-full bg-gray-50 dark:bg-gray-800 border-2 border-transparent focus:border-primary focus:ring-0 rounded-xl px-4 py-4 text-base leading-relaxed dark:text-white placeholder:text-gray-400"
+                        placeholder="Jelaskan kejadian secara detail (Siapa, Apa, Di mana, Kapan, Mengapa)..."></textarea>
+                </div>
+            </div>
+        </section>
 
-            <!-- Final Actions -->
-            <div class="flex flex-col md:flex-row items-center justify-between gap-6 py-10">
-                <button
-                    class="text-[#558791] dark:text-gray-400 font-bold hover:text-[#0f181a] dark:hover:text-white transition-colors"
-                    type="button">
-                    Discard Draft
+        <!-- Section 3: Geo-Tagging -->
+        <section class="bg-white dark:bg-gray-900 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-800">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="size-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
+                    <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+                </div>
+                <h2 class="text-2xl font-bold dark:text-white">3. Lokasi Kejadian</h2>
+            </div>
+            <div class="space-y-3">
+                <label for="news_location" class="text-sm font-extrabold text-gray-900 dark:text-white uppercase tracking-wider">Lokasi</label>
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-primary" aria-hidden="true">search</span>
+                    <input id="news_location" name="news_location" maxlength="120"
+                        class="w-full h-12 pl-12 bg-gray-50 dark:bg-gray-800 border-none focus:ring-2 focus:ring-primary rounded-xl text-sm dark:text-white"
+                        placeholder="Contoh: Sudirman, Jakarta Pusat" type="text" />
+                </div>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Menandai lokasi membantu redaksi memverifikasi dan menayangkan laporan ke pembaca di wilayah terkait.</p>
+            </div>
+        </section>
+
+        <!-- Section 4: Metadata & SEO -->
+        <section class="bg-white dark:bg-gray-900 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-800">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="size-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
+                    <span class="material-symbols-outlined" aria-hidden="true">tag</span>
+                </div>
+                <h2 class="text-2xl font-bold dark:text-white">4. Tag &amp; Identitas</h2>
+            </div>
+            <div class="space-y-4">
+                <label for="news_tags" class="text-sm font-extrabold text-gray-900 dark:text-white uppercase tracking-wider">Kata Kunci</label>
+                <input id="news_tags" name="news_tags" maxlength="200"
+                    class="w-full h-12 bg-gray-50 dark:bg-gray-800 border-none focus:ring-2 focus:ring-primary rounded-xl px-4 text-sm dark:text-white"
+                    placeholder="Pisahkan dengan koma, misal: BanjirJakarta, LaluLintas" type="text" />
+                <div class="flex items-center gap-4 py-2">
+                    <input name="post_anonymous" value="1"
+                        class="w-5 h-5 rounded border-gray-300 text-primary focus:ring-primary" id="anon"
+                        type="checkbox" />
+                    <label class="text-sm font-semibold text-gray-500 dark:text-gray-400 cursor-pointer" for="anon">
+                        Kirim laporan ini secara anonim
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <?php if (!empty($recaptcha_site_key) && !empty($recaptcha_secret_key)): ?>
+            <div class="g-recaptcha" data-sitekey="<?php echo esc_attr($recaptcha_site_key); ?>"></div>
+        <?php endif; ?>
+
+        <!-- Final Actions -->
+        <div class="flex flex-col md:flex-row items-center justify-between gap-6 py-6">
+            <a href="<?php echo esc_url(home_url('/')); ?>" class="text-gray-500 dark:text-gray-400 font-bold hover:text-gray-900 dark:hover:text-white transition-colors">
+                Batal
+            </a>
+            <div class="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
+                <p class="text-xs text-gray-500 dark:text-gray-400 order-2 sm:order-1">Laporan disimpan sebagai draft dan ditinjau redaksi.</p>
+                <button type="submit"
+                    class="order-1 sm:order-2 w-full sm:w-auto px-10 h-14 bg-primary text-white font-extrabold text-lg rounded-2xl shadow-lg shadow-primary/20 hover:scale-[1.02] transition-all">
+                    Kirim untuk Ditinjau
                 </button>
-                <div class="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
-                    <button
-                        class="w-full sm:w-auto px-8 h-14 border-2 border-primary text-primary font-bold rounded-2xl hover:bg-primary/5 transition-all"
-                        type="button">
-                        Save Draft
-                    </button>
-                    <button
-                        class="w-full sm:w-auto px-12 h-14 bg-primary text-white font-extrabold text-lg rounded-2xl shadow-lg shadow-primary/20 hover:scale-[1.02] transition-all"
-                        type="submit">
-                        Publish Report
-                    </button>
-                </div>
-            </div>
-        </form>
-    </main>
-
-    <footer class="bg-white dark:bg-gray-900 border-t border-[#e9f0f2] dark:border-gray-800 py-12 px-4">
-        <div class="max-w-[1440px] mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
-            <div class="flex items-center gap-3 text-primary/50 grayscale">
-                <div class="size-6">
-                    <svg class="w-full h-full" fill="none" viewbox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M44 4H30.6666V17.3334H17.3334V30.6666H4V44H44V4Z" fill="currentColor"></path>
-                    </svg>
-                </div>
-                <h2 class="text-[#0f181a] dark:text-white text-base font-bold">WartaWarga</h2>
-            </div>
-            <p class="text-sm text-[#558791] dark:text-gray-400 font-medium">
-                ©
-                <?php echo date('Y'); ?> WartaWarga News Indonesia. Empowering Citizen Voice.
-            </p>
-            <div class="flex gap-6">
-                <a class="text-[#558791] hover:text-primary" href="#"><span
-                        class="material-symbols-outlined">language</span></a>
-                <a class="text-[#558791] hover:text-primary" href="#"><span
-                        class="material-symbols-outlined">share</span></a>
-                <a class="text-[#558791] hover:text-primary" href="#"><span
-                        class="material-symbols-outlined">help</span></a>
             </div>
         </div>
-    </footer>
-    <?php wp_footer(); ?>
-</body>
+    </form>
+</main>
 
-</html>
+<?php get_footer(); ?>

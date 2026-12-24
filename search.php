@@ -8,18 +8,18 @@ get_header();
 
 <main id="main-content" class="max-w-[1440px] mx-auto w-full px-6 py-12">
     <!-- Breadcrumbs -->
-    <nav class="flex items-center gap-2 mb-10 text-sm">
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 mb-10 text-sm">
         <a class="text-gray-500 hover:text-primary transition-colors flex items-center gap-1"
             href="<?php echo esc_url(home_url('/')); ?>">
-            <span class="material-symbols-outlined text-sm">home</span> Beranda
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">home</span> Beranda
         </a>
-        <span class="material-symbols-outlined text-gray-300 text-sm">chevron_right</span>
-        <span class="text-gray-900 dark:text-white font-bold">Hasil Pencarian</span>
+        <span class="material-symbols-outlined text-gray-300 text-sm" aria-hidden="true">chevron_right</span>
+        <span class="text-gray-900 dark:text-white font-bold" aria-current="page">Hasil Pencarian</span>
     </nav>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
         <!-- Left Content Area -->
-        <div class="lg:col-span-8 xl:col-span-9">
+        <div class="<?php echo esc_attr(is_active_sidebar('main-sidebar') ? 'lg:col-span-8 xl:col-span-9' : 'lg:col-span-12'); ?>">
             <header class="mb-12">
                 <span
                     class="inline-block px-3 py-1 bg-primary/10 text-primary text-xs font-bold rounded-full mb-4 uppercase tracking-widest">Pencarian</span>
@@ -33,7 +33,7 @@ get_header();
                     ?>
                 </h1>
                 <p class="text-gray-500 mt-4">
-                    Ditemukan <?php echo $wp_query->found_posts; ?> berita yang relevan.
+                    Ditemukan <?php echo esc_html(number_format_i18n((int) $wp_query->found_posts)); ?> berita yang relevan.
                 </p>
             </header>
 
@@ -101,10 +101,8 @@ get_header();
             <?php endif; ?>
         </div>
 
-        <!-- Sidebar -->
-        <aside class="lg:col-span-4 xl:col-span-3 space-y-10">
-            <?php get_sidebar(); ?>
-        </aside>
+        <!-- Sidebar (aside landmark is rendered by sidebar.php) -->
+        <?php get_sidebar(); ?>
     </div>
 </main>
 

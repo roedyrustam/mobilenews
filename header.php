@@ -6,91 +6,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Performance Hints -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="dns-prefetch" href="https://www.google-analytics.com">
     <link rel="dns-prefetch" href="https://www.googletagmanager.com">
 
+    <!-- Dark Mode Init (Minimize FOUC) -->
     <?php
-    $heading_font = 'Epilogue';
-    $body_font = 'Noto Sans';
-    $primary_color = '#168098';
-
-    if (function_exists('mobilenews_get_option')) {
-        $primary_color = mobilenews_get_option('primary_color', '#168098');
-        $heading_font = mobilenews_get_option('heading_font', 'Epilogue');
-        $body_font = mobilenews_get_option('body_font', 'Noto Sans');
-    }
-    
-    $fonts_to_preload = array_unique([$heading_font, $body_font]);
-    foreach ($fonts_to_preload as $font_name) {
-        echo '<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=' . urlencode($font_name) . ':wght@400;500;700;800&display=swap">' . "\n    ";
+    $dark_mode_default = function_exists('mobilenews_get_option') ? mobilenews_get_option('dark_mode_default', 'auto') : 'auto';
+    if (!in_array($dark_mode_default, array('auto', 'light', 'dark'), true)) {
+        $dark_mode_default = 'auto';
     }
     ?>
-
-    <!-- Dark Mode Init (Minimize FOUC) -->
     <script>
-        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
+        (function () {
+            var root = document.documentElement;
+            var serverDefault = <?php echo wp_json_encode($dark_mode_default); ?>;
+            var prefersDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            var isDark = serverDefault === 'dark' ? true : (serverDefault === 'light' ? false : prefersDark);
+            try {
+                var stored = localStorage.getItem('theme');
+                if (stored === 'dark' || stored === 'light') {
+                    isDark = stored === 'dark';
+                }
+            } catch (e) {
+                /* Storage unavailable: keep server default / OS preference. */
+            }
+            root.classList.toggle('dark', isDark);
+            root.classList.toggle('light', !isDark);
+            root.style.colorScheme = isDark ? 'dark' : 'light';
+        })();
     </script>
-
-    <!-- Tailwind CSS (CDN for development as requested) -->
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-
-    <!-- Tailwind Configuration -->
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "var(--color-primary)",
-                        "secondary": "var(--color-secondary)",
-                        "background-light": "var(--background-body-light)",
-                        "background-dark": "var(--background-body-dark)",
-                        "surface-light": "var(--background-surface-light)",
-                        "surface-dark": "var(--background-surface-dark)",
-                        "accent-yellow": "#FFD600",
-                    },
-
-                    fontFamily: {
-                        "display": ["var(--font-heading)", "sans-serif"],
-                        "body": ["var(--font-body)", "sans-serif"]
-                    },
-                    borderRadius: {
-                        "DEFAULT": "var(--radius-md)",
-                        "lg": "calc(var(--radius-md) * 1.25)",
-                        "xl": "calc(var(--radius-md) * 1.75)",
-                        "2xl": "calc(var(--radius-md) * 2.5)",
-                        "full": "9999px"
-                    },
-                },
-            },
-        }
-    </script>
-
-    <style>
-        .material-symbols-outlined {
-            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-        }
-
-        .line-clamp-2 {
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
-
-        .line-clamp-3 {
-            display: -webkit-box;
-            -webkit-line-clamp: 3;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
-    </style>
 
     <?php
     if (function_exists('mobilenews_get_option')) {
@@ -106,7 +50,7 @@
 </head>
 
 <body <?php
-$body_classes = 'antialiased font-body bg-gray-50 dark:bg-zinc-950 text-gray-900 dark:text-gray-100';
+$body_classes = 'antialiased font-body bg-[var(--bg-light,#f3f4f6)] dark:bg-zinc-950 text-gray-900 dark:text-gray-100';
 if (is_front_page()) {
     $body_classes .= ' boxed-layout';
 }
@@ -136,7 +80,7 @@ body_class($body_classes); ?>>
     </div>
 
     <?php
-    $header_class = 'site-header z-50 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-gray-100 dark:border-white/5 transition-colors duration-300';
+    $header_class = 'site-header z-50 bg-[var(--bg-header,#ffffff)]/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-gray-100 dark:border-white/5 transition-colors duration-300';
     if (function_exists('mobilenews_get_option') && mobilenews_get_option('sticky_header', true)) {
         $header_class .= ' sticky top-0';
     }
@@ -179,21 +123,23 @@ body_class($body_classes); ?>>
             <!-- Right: Actions & Date -->
             <div class="flex flex-col items-end gap-3">
                 <!-- Date -->
-                <div class="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest bg-gray-50 dark:bg-white/5 px-3 py-1 rounded-full border border-gray-100 dark:border-white/5">
-                    <?php echo date_i18n('l, d F Y'); ?>
-                </div>
+                <?php if (mobilenews_get_option('header_show_date', true)): ?>
+                    <time datetime="<?php echo esc_attr(wp_date('c')); ?>" class="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest bg-gray-50 dark:bg-white/5 px-3 py-1 rounded-full border border-gray-100 dark:border-white/5">
+                        <?php echo esc_html(date_i18n('l, d F Y')); ?>
+                    </time>
+                <?php endif; ?>
                 
                 <!-- Buttons -->
                 <div class="flex items-center gap-4">
-                    <button
+                    <button type="button" aria-label="Buka pencarian"
                         class="mobilenews-search-trigger flex items-center bg-gray-100 dark:bg-white/5 border border-transparent dark:border-white/5 rounded-xl px-4 py-2 text-left group transition-all hover:bg-gray-200 dark:hover:bg-white/10">
-                        <span class="material-symbols-outlined text-gray-400 text-lg group-hover:text-primary transition-colors">search</span>
+                        <span class="material-symbols-outlined text-gray-400 text-lg group-hover:text-primary transition-colors" aria-hidden="true">search</span>
                         <span class="ml-2 text-sm text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300 font-medium">Cari Berita...</span>
                     </button>
-                    <button id="theme-toggle" class="p-2.5 text-gray-500 hover:text-primary bg-gray-100 dark:bg-white/5 rounded-xl border border-transparent dark:border-white/5 transition-all"
+                    <button type="button" id="theme-toggle" aria-label="Ganti mode gelap/terang" aria-pressed="false" class="p-2.5 text-gray-500 hover:text-primary bg-gray-100 dark:bg-white/5 rounded-xl border border-transparent dark:border-white/5 transition-all"
                         title="Toggle Dark Mode">
-                        <span class="material-symbols-outlined dark:hidden">dark_mode</span>
-                        <span class="material-symbols-outlined hidden dark:block">light_mode</span>
+                        <span class="material-symbols-outlined dark:hidden" aria-hidden="true" focusable="false">dark_mode</span>
+                        <span class="material-symbols-outlined hidden dark:block" aria-hidden="true" focusable="false">light_mode</span>
                     </button>
                     <?php if (function_exists('mobilenews_get_option')): ?>
                         <?php
@@ -219,10 +165,12 @@ body_class($body_classes); ?>>
                                     <?php echo esc_html($badge_text); ?>
                                 </a>
                             <?php endif; ?>
-                        <a href="<?php echo esc_url(mobilenews_get_option('subscribe_url', '#')); ?>"
-                            class="bg-primary text-white text-[11px] font-bold uppercase tracking-widest px-6 py-3 rounded-xl hover:brightness-110 shadow-lg shadow-primary/20 transition-all">
-                            Langganan
-                        </a>
+                        <?php if (mobilenews_get_option('header_show_subscribe', true)): ?>
+                            <a href="<?php echo esc_url(mobilenews_get_option('subscribe_url', '#')); ?>"
+                                class="bg-primary text-white text-[11px] font-bold uppercase tracking-widest px-6 py-3 rounded-xl hover:brightness-110 shadow-lg shadow-primary/20 transition-all">
+                                <?php echo esc_html(mobilenews_get_option('subscribe_label', 'Langganan')); ?>
+                            </a>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </div>
             </div>
@@ -230,14 +178,13 @@ body_class($body_classes); ?>>
 
         <!-- BOTTOM ROW: Navigation (Desktop only) -->
         <div class="hidden xl:flex items-center justify-center gap-8 px-10 h-11 max-w-[1440px] mx-auto w-full">
-            <nav class="main-navigation flex items-center gap-6 h-full">
+            <nav aria-label="Navigasi utama" class="main-navigation flex items-center gap-6 h-full">
                 <?php
                 if (has_nav_menu('primary')) {
                     wp_nav_menu(array(
                         'theme_location' => 'primary',
                         'container'      => false,
-                        'items_wrap'     => '%3$s',
-                        'menu_class'     => 'flex gap-6 h-full',
+                        'items_wrap'     => '<ul class="flex gap-6 h-full">%3$s</ul>',
                         'walker'         => new MobileNews_Mega_Menu_Walker(),
                         'fallback_cb'    => false
                     ));
@@ -249,8 +196,8 @@ body_class($body_classes); ?>>
         <!-- MOBILE ROW: Single bar with hamburger + logo centered + actions -->
         <div class="relative flex xl:hidden items-center justify-between px-4 h-14">
             <!-- Hamburger -->
-            <button id="mobile-menu-toggle" class="text-gray-700 dark:text-gray-200 p-2 -ml-2 relative z-20">
-                <span class="material-symbols-outlined text-2xl">menu</span>
+            <button type="button" id="mobile-menu-toggle" aria-label="Buka menu navigasi" aria-controls="mobile-menu-container" aria-expanded="false" class="text-gray-700 dark:text-gray-200 p-2 -ml-2 relative z-20">
+                <span class="material-symbols-outlined text-2xl" aria-hidden="true">menu</span>
             </button>
 
             <!-- Logo centered -->
@@ -273,19 +220,19 @@ body_class($body_classes); ?>>
 
             <!-- Right actions -->
             <div class="flex items-center gap-2">
-                <button class="mobilenews-search-trigger p-2 text-gray-500 hover:text-primary transition-colors">
-                    <span class="material-symbols-outlined text-xl">search</span>
+                <button type="button" aria-label="Buka pencarian" class="mobilenews-search-trigger p-2 text-gray-500 hover:text-primary transition-colors">
+                    <span class="material-symbols-outlined text-xl" aria-hidden="true">search</span>
                 </button>
                 <?php if (function_exists('mobilenews_get_option') && mobilenews_get_option('enable_live_streaming', true)): ?>
-                    <a href="<?php echo esc_url(mobilenews_get_option('live_streaming_url', '#')); ?>"
+                    <a href="<?php echo esc_url(mobilenews_get_option('live_streaming_url', '#')); ?>" aria-label="Siaran langsung"
                         class="p-2 text-red-600 hover:text-red-700 transition-colors relative">
-                        <span class="material-symbols-outlined text-xl">live_tv</span>
+                        <span class="material-symbols-outlined text-xl" aria-hidden="true">live_tv</span>
                         <span class="absolute top-2 right-2 size-1.5 bg-red-600 rounded-full animate-ping"></span>
                     </a>
                 <?php endif; ?>
-                <button id="theme-toggle-mobile" class="p-2 text-gray-500 hover:text-primary transition-colors">
-                    <span class="material-symbols-outlined text-xl dark:hidden">dark_mode</span>
-                    <span class="material-symbols-outlined text-xl hidden dark:block">light_mode</span>
+                <button type="button" id="theme-toggle-mobile" aria-label="Ganti mode gelap/terang" aria-pressed="false" class="p-2 text-gray-500 hover:text-primary transition-colors">
+                    <span class="material-symbols-outlined text-xl dark:hidden" aria-hidden="true" focusable="false">dark_mode</span>
+                    <span class="material-symbols-outlined text-xl hidden dark:block" aria-hidden="true" focusable="false">light_mode</span>
                 </button>
             </div>
         </div>
@@ -293,7 +240,7 @@ body_class($body_classes); ?>>
     </header>
 
     <!-- Mobile Sidebar Drawer (Full content) -->
-    <div id="mobile-menu-container"
+    <div id="mobile-menu-container" inert role="dialog" aria-modal="true" aria-label="Menu navigasi"
         class="hidden xl:hidden bg-white dark:bg-zinc-900 fixed top-0 left-0 w-80 max-w-[85vw] h-full z-[70] shadow-2xl -translate-x-full border-r border-gray-100 dark:border-white/10 flex flex-col transition-transform duration-300">
 
         <!-- Drawer Header -->
@@ -311,9 +258,9 @@ body_class($body_classes); ?>>
                             </div>
                         <?php endif; ?>
                     </div>
-                    <button id="mobile-menu-close"
+                    <button type="button" id="mobile-menu-close" aria-label="Tutup menu"
                         class="size-10 flex items-center justify-center bg-white/10 backdrop-blur-md rounded-xl text-white hover:bg-white/20 active:scale-90 transition-all">
-                        <span class="material-symbols-outlined text-2xl">close</span>
+                        <span class="material-symbols-outlined text-2xl" aria-hidden="true">close</span>
                     </button>
                 </div>
                 <div class="text-white">
@@ -327,22 +274,26 @@ body_class($body_classes); ?>>
                         <p class="text-xs text-white/70 mt-1">Langganan untuk akses penuh</p>
                         <?php
                         $sub_url = function_exists('mobilenews_get_option') ? mobilenews_get_option('subscribe_url', '#') : '#';
+                        /* translators: %s: subscribe button label (e.g. Langganan). */
+                        $sub_cta = sprintf(__('%s Sekarang', 'mobilenews'), mobilenews_get_option('subscribe_label', 'Langganan'));
                         ?>
                         <a href="<?php echo esc_url($sub_url); ?>"
-                            class="inline-flex mt-3 text-xs font-bold bg-white text-primary px-4 py-2 rounded-xl">Langganan Sekarang</a>
+                            class="inline-flex mt-3 text-xs font-bold bg-white text-primary px-4 py-2 rounded-xl"><?php echo esc_html($sub_cta); ?></a>
                     <?php endif; ?>
                 </div>
             </div>
         </div>
 
         <!-- Drawer Navigation -->
-        <nav class="w-full flex-1 overflow-y-auto overscroll-contain bg-white dark:bg-zinc-900/50">
+        <nav aria-label="Navigasi mobile" class="w-full flex-1 overflow-y-auto overscroll-contain bg-white dark:bg-zinc-900/50">
             <div class="p-4 space-y-5">
                 <!-- Search inside drawer -->
-                <form action="<?php echo esc_url(home_url('/')); ?>" method="get" class="relative">
-                    <span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-gray-400 text-[18px]">search</span>
-                    <input type="search" name="s" placeholder="Cari berita..."
+                <form role="search" action="<?php echo esc_url(home_url('/')); ?>" method="get" class="relative">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-gray-400 text-[18px]" aria-hidden="true">search</span>
+                    <label for="drawer-search-input" class="sr-only">Cari berita</label>
+                    <input id="drawer-search-input" type="search" name="s" placeholder="Cari berita..."
                         class="w-full bg-gray-50 dark:bg-zinc-800 border-none rounded-xl py-3 pl-10 pr-4 text-sm font-medium focus:ring-2 focus:ring-primary/20 dark:text-white">
+                    <button type="submit" class="sr-only">Cari</button>
                 </form>
 
                 <!-- Menu Links -->
@@ -382,9 +333,8 @@ body_class($body_classes); ?>>
                     <span class="material-symbols-outlined text-gray-400 text-lg">dark_mode</span>
                     <span class="text-xs font-bold text-gray-500">Mode Gelap</span>
                 </div>
-                <button id="drawer-theme-toggle"
-                    class="relative inline-flex h-6 w-11 items-center rounded-full bg-gray-200 dark:bg-primary transition-colors focus:outline-none">
-                    <span class="sr-only">Toggle Dark Mode</span>
+                <button type="button" id="drawer-theme-toggle" role="switch" aria-checked="false" aria-label="Mode gelap"
+                    class="relative inline-flex h-6 w-11 items-center rounded-full bg-gray-200 dark:bg-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span class="translate-x-1 inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 dark:translate-x-6"></span>
                 </button>
             </div>

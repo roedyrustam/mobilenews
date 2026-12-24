@@ -1,0 +1,500 @@
+# Copyright (C) 2026 Roedy Rustam
+# This file is distributed under the same license as the Mobile News theme.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-24T09:55:46+00:00\n"
+"Project-Id-Version: Mobile News 2.11.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/theme/mobilenews-main\n"
+"X-Domain: mobilenews\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Theme Name of the theme
+#: style.css:2
+#: inc/block-patterns.php:44
+msgid "Mobile News"
+msgstr ""
+
+#. Theme URI of the theme
+#. Author URI of the theme
+#: style.css:3
+#: style.css:5
+msgid "https://github.com/roedyrustam/mobilenews"
+msgstr ""
+
+#. Description of the theme
+#: style.css:6
+msgid "A dynamic, modern, and SEO-optimized news theme with Geo-targeting."
+msgstr ""
+
+#. Author of the theme
+#: style.css:4
+msgid "Roedy Rustam"
+msgstr ""
+
+#. translators: 1: title.
+#: comments.php:22
+#, php-format
+msgid "Satu Komentar di &ldquo;%1$s&rdquo;"
+msgstr ""
+
+#. translators: 1: comment count number, 2: title.
+#: comments.php:28
+#, php-format
+msgctxt "comments title"
+msgid "%1$s Komentar"
+msgid_plural "%1$s Komentar"
+msgstr[0] ""
+msgstr[1] ""
+
+#: comments.php:52
+msgid "Komentar Lama"
+msgstr ""
+
+#: comments.php:53
+msgid "Komentar Baru"
+msgstr ""
+
+#: comments.php:61
+msgid "Kolom komentar telah ditutup."
+msgstr ""
+
+#: footer.php:127
+msgid "Newsletter"
+msgstr ""
+
+#: footer.php:128
+msgid "Dapatkan berita terbaru langsung di email Anda setiap hari."
+msgstr ""
+
+#: footer.php:159
+msgid "All rights reserved."
+msgstr ""
+
+#: footer.php:167
+msgid "Privacy Policy"
+msgstr ""
+
+#: footer.php:168
+msgid "Terms of Service"
+msgstr ""
+
+#. translators: %s: subscribe button label (e.g. Langganan).
+#: header.php:278
+#, php-format
+msgid "%s Sekarang"
+msgstr ""
+
+#: inc/block-patterns.php:48
+msgid "Newsletter CTA"
+msgstr ""
+
+#: inc/block-patterns.php:49
+msgid "Kotak ajakan berlangganan newsletter dengan form yang sudah terhubung ke handler tema."
+msgstr ""
+
+#: inc/block-patterns.php:70
+msgid "Poin Penting Artikel"
+msgstr ""
+
+#: inc/block-patterns.php:71
+msgid "Kotak ringkasan poin-poin penting untuk pembaca yang memindai cepat."
+msgstr ""
+
+#: inc/block-patterns.php:98
+msgid "Kutipan Redaksi"
+msgstr ""
+
+#: inc/block-patterns.php:99
+msgid "Blok kutipan menonjol dengan garis aksen warna primer."
+msgstr ""
+
+#: inc/block-styles.php:16
+msgid "Highlight Box"
+msgstr ""
+
+#: inc/block-styles.php:24
+msgid "News Quote"
+msgstr ""
+
+#: inc/newsletter-admin.php:122
+msgid "Newsletter Subscribers"
+msgstr ""
+
+#: inc/newsletter-admin.php:142
+msgid "Export CSV"
+msgstr ""
+
+#: inc/newsletter-admin.php:151
+msgid "Hapus Semua"
+msgstr ""
+
+#: inc/paywall.php:80
+msgid "Premium Content"
+msgstr ""
+
+#: inc/paywall.php:96
+msgid "Mark as Premium (Subscribers Only)"
+msgstr ""
+
+#: inc/paywall.php:138
+msgid "Konten Premium"
+msgstr ""
+
+#: inc/paywall.php:139
+msgid "Artikel ini khusus untuk pelanggan premium. Silakan berlangganan untuk membaca selengkapnya."
+msgstr ""
+
+#: inc/paywall.php:145
+msgid "Berlangganan Sekarang"
+msgstr ""
+
+#: inc/rss-import.php:152
+msgid "RSS Import"
+msgstr ""
+
+#. translators: %s: human-readable time difference.
+#: inc/template-tags.php:78
+#, php-format
+msgid "%s lalu"
+msgstr ""
+
+#: inc/theme-options.php:603
+msgid "Mobile News Settings"
+msgstr ""
+
+#: inc/theme-options.php:733
+msgid "Theme Updates"
+msgstr ""
+
+#: inc/theme-options.php:736
+msgid "Check for new versions of the Mobile News theme directly from the GitHub repository."
+msgstr ""
+
+#: inc/theme-options.php:739
+msgid "Current Repository:"
+msgstr ""
+
+#: inc/theme-options.php:748
+msgid "Check for Updates Now"
+msgstr ""
+
+#: inc/theme-options.php:754
+msgid "Update check completed. If a new version is available, you will see a notice in the standard WordPress updates area (Dashboard > Updates)."
+msgstr ""
+
+#: inc/theme-options.php:767
+msgid "Remember to save your changes after modifying settings."
+msgstr ""
+
+#: inc/theme-options.php:771
+msgid "Save Theme Settings"
+msgstr ""
+
+#: inc/theme-setup.php:68
+msgid "Primary Menu"
+msgstr ""
+
+#: inc/theme-setup.php:69
+msgid "Footer Menu"
+msgstr ""
+
+#: inc/theme-setup.php:70
+msgid "Mobile Menu"
+msgstr ""
+
+#: inc/theme-setup.php:107
+msgid "Main Sidebar"
+msgstr ""
+
+#: inc/theme-setup.php:109
+msgid "Add widgets here."
+msgstr ""
+
+#: inc/theme-setup.php:118
+msgid "Footer Column 1"
+msgstr ""
+
+#: inc/theme-setup.php:120
+msgid "Widgets for the first footer column (Branding/About)."
+msgstr ""
+
+#: inc/theme-setup.php:128
+msgid "Footer Column 2"
+msgstr ""
+
+#: inc/theme-setup.php:130
+msgid "Widgets for the second footer column (Categories)."
+msgstr ""
+
+#: inc/theme-setup.php:138
+msgid "Footer Column 3"
+msgstr ""
+
+#: inc/theme-setup.php:140
+msgid "Widgets for the third footer column (Company/Info)."
+msgstr ""
+
+#: inc/widgets.php:23
+msgid "Mobile News: Weather"
+msgstr ""
+
+#: inc/widgets.php:24
+msgid "Displays current weather information based on user location or default city."
+msgstr ""
+
+#: inc/widgets.php:40
+msgid "Menghitung Cuaca..."
+msgstr ""
+
+#: inc/widgets.php:50
+msgid "Weather"
+msgstr ""
+
+#: inc/widgets.php:54
+#: inc/widgets.php:149
+#: inc/widgets.php:268
+msgid "Title:"
+msgstr ""
+
+#: inc/widgets.php:61
+msgid "Configurations like API Key and Default Location are managed in Theme Options."
+msgstr ""
+
+#: inc/widgets.php:84
+msgid "Mobile News: Trending Posts"
+msgstr ""
+
+#: inc/widgets.php:85
+msgid "Displays most commented posts with a numbered list design."
+msgstr ""
+
+#: inc/widgets.php:93
+#: inc/widgets.php:144
+msgid "Trending"
+msgstr ""
+
+#: inc/widgets.php:136
+msgid "No trending posts found."
+msgstr ""
+
+#: inc/widgets.php:157
+msgid "Number of posts to show:"
+msgstr ""
+
+#: inc/widgets.php:185
+msgid "Mobile News: Post List"
+msgstr ""
+
+#: inc/widgets.php:186
+msgid "Displays a list of posts with thumbnails. Useful for Recent News or Category specific lists."
+msgstr ""
+
+#: inc/widgets.php:194
+#: inc/widgets.php:262
+msgid "Recent News"
+msgstr ""
+
+#: inc/widgets.php:254
+msgid "No posts found."
+msgstr ""
+
+#: inc/widgets.php:276
+msgid "Number of posts:"
+msgstr ""
+
+#: inc/widgets.php:284
+msgid "Filter by Category (Optional):"
+msgstr ""
+
+#: inc/widgets.php:288
+msgid "All Categories"
+msgstr ""
+
+#: inc/widgets.php:319
+msgid "Mobile News: Author Bio"
+msgstr ""
+
+#: inc/widgets.php:320
+msgid "Displays the post author bio with social links."
+msgstr ""
+
+#: inc/widgets.php:348
+msgid "Verified Author"
+msgstr ""
+
+#: inc/widgets.php:354
+msgid "Penulis ini belum menambahkan biografi."
+msgstr ""
+
+#: inc/widgets.php:385
+msgid "Mobile News: Newsletter"
+msgstr ""
+
+#: inc/widgets.php:386
+msgid "Premium newsletter sign-up form."
+msgstr ""
+
+#: inc/widgets.php:433
+msgid "Mobile News: Social Follow"
+msgstr ""
+
+#: inc/widgets.php:434
+msgid "Elegant social media follow buttons."
+msgstr ""
+
+#. Template Name of the theme
+#: page-author-dashboard.php:3
+msgid "Author Dashboard"
+msgstr ""
+
+#. Template Name of the theme
+#: page-live-streaming.php:3
+msgid "Live Streaming (Theme Integrated)"
+msgstr ""
+
+#. Template Name of the theme
+#: page-regional.php:3
+msgid "Regional News"
+msgstr ""
+
+#. Template Name of the theme
+#: page-submit-news.php:3
+msgid "Citizen News Submission"
+msgstr ""
+
+#. translators: %s: search query.
+#: search.php:30
+#, php-format
+msgid "Hasil untuk: %s"
+msgstr ""
+
+#: searchform.php:15
+msgctxt "label"
+msgid "Search for:"
+msgstr ""
+
+#: searchform.php:18
+msgctxt "placeholder"
+msgid "Cari berita..."
+msgstr ""
+
+#: searchform.php:20
+msgctxt "aria label"
+msgid "Search terms"
+msgstr ""
+
+#: searchform.php:21
+msgctxt "aria label"
+msgid "Submit Search"
+msgstr ""
+
+#. Template Name of the theme
+#: template-fullwidth.php:3
+msgid "Full-Width (Modern News)"
+msgstr ""
+
+#. Template Name of the theme
+#: template-livestream.php:3
+msgid "Live Stream (Modern News)"
+msgstr ""
+
+#. Template Name of the theme
+#: template-narrow.php:3
+msgid "Narrow Reading (Modern News)"
+msgstr ""
+
+#: template-parts/content-none.php:14
+msgid "Tidak ada artikel yang cocok di sini. Coba cari dengan kata kunci lain."
+msgstr ""
+
+#: template-parts/content.php:19
+msgid "oleh"
+msgstr ""
+
+#: template-parts/social-share.php:21
+msgid "Facebook"
+msgstr ""
+
+#: template-parts/social-share.php:28
+msgid "X"
+msgstr ""
+
+#: template-parts/social-share.php:35
+msgid "WhatsApp"
+msgstr ""
+
+#: template-parts/social-share.php:42
+msgid "LinkedIn"
+msgstr ""
+
+#. translators: %s: social network name (e.g. Facebook).
+#: template-parts/social-share.php:66
+#: template-parts/social-share.php:82
+#, php-format
+msgid "Bagikan ke %s"
+msgstr ""
+
+#: template-parts/social-share.php:79
+msgid "Bagikan artikel ini"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Primary"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Secondary"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Dark"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Light"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Accent"
+msgstr ""
+
+#: theme.json
+msgctxt "Font family name"
+msgid "Epilogue (Modern)"
+msgstr ""
+
+#: theme.json
+msgctxt "Font family name"
+msgid "Noto Sans"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Small"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Normal"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Large"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Huge"
+msgstr ""

@@ -18,7 +18,7 @@ get_header();
                 </h1>
                 <?php if (has_excerpt()): ?>
                     <p class="text-xl text-gray-500 max-w-3xl mx-auto leading-relaxed">
-                        <?php echo get_the_excerpt(); ?>
+                        <?php echo esc_html(wp_trim_words(wp_strip_all_tags(get_the_excerpt()), 40)); ?>
                     </p>
                 <?php endif; ?>
             </header>
@@ -37,8 +37,11 @@ get_header();
 
             <?php if (has_post_thumbnail()): ?>
                 <figure class="mb-10 rounded-3xl overflow-hidden aspect-video shadow-lg">
-                    <img src="<?php the_post_thumbnail_url('large'); ?>" alt="<?php the_title_attribute(); ?>"
-                        class="w-full h-full object-cover">
+                    <?php the_post_thumbnail('large', array(
+                        'class' => 'w-full h-full object-cover',
+                        'sizes' => '(max-width: 1024px) 100vw, 960px',
+                        'fetchpriority' => 'high',
+                    )); ?>
                 </figure>
             <?php endif; ?>
 

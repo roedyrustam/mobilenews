@@ -49,29 +49,23 @@ get_header();
                         <span class="material-symbols-outlined text-[20px]">filter_list</span>
                         Filter Wilayah
                     </button>
-                    <button type="button" onclick="if(typeof getUserLocation === 'function') getUserLocation();"
+                    <button type="button" id="regional-detect-location" aria-label="Deteksi lokasi saya"
                         class="bg-gray-100 dark:bg-gray-800 text-text-dark dark:text-white h-[50px] px-6 rounded-xl font-bold flex items-center gap-2 hover:opacity-90 transition-opacity">
-                        <span class="material-symbols-outlined text-[20px]">near_me</span>
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">near_me</span>
                     </button>
                 </form>
             </div>
 
-            <!-- Interactive Map Placeholder -->
+            <!-- Region Info Panel -->
             <div class="flex-1 w-full max-w-[500px]">
-                <div class="relative group cursor-crosshair">
-                    <div
-                        class="w-full aspect-square bg-white dark:bg-regional-bg-dark rounded-2xl border border-gray-200 dark:border-gray-700 p-4 shadow-xl overflow-hidden">
-                        <!-- Map Image Placeholder -->
-                        <div class="w-full h-full bg-cover bg-center rounded-lg grayscale group-hover:grayscale-0 transition-all duration-700 opacity-80 group-hover:opacity-100"
-                            style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBgN97GBSMb7HDFnwokVpdwSvuMTo9NwixsvmnGK0Y9OULO-eFblZ-bym3VsF4FMBRaw7SFGYVa_2Fig7fFH2v1oW8Z-QeWmgAyOC0CRbTTtF4DbWUbczwJDAyM6Hyzw_6E7rqxZ8h4-4-5VCJwBK4SLcnLCcRcUBT9AWn3jZqOdHD90IgvbT3lRmWbiYxX7rbVotDv8sQy3ZmmC6v-3WgIogsLCDzm98E3CF9XAXGWObHFvM5IY8uxJygOSwLF6kux-_GSXiwBWe8');">
+                <div class="relative">
+                    <div class="w-full aspect-square bg-gradient-to-br from-primary/10 via-white to-gray-50 dark:from-primary/20 dark:via-regional-bg-dark dark:to-regional-surface-dark rounded-2xl border border-gray-200 dark:border-gray-700 p-8 shadow-xl overflow-hidden flex flex-col items-center justify-center text-center gap-4">
+                        <span class="material-symbols-outlined text-primary text-6xl" aria-hidden="true">public</span>
+                        <div>
+                            <p class="text-xs font-black uppercase tracking-widest text-primary mb-1">Wilayah Terpilih</p>
+                            <p class="text-2xl font-black dark:text-white"><?php echo $selected_region ? esc_html($selected_region) : 'Semua Indonesia'; ?></p>
                         </div>
-                        <!-- Overlay Pin (Static for visual) -->
-                        <div
-                            class="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
-                            <div class="bg-primary text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-lg mb-1">
-                                INDONESIA</div>
-                            <div class="w-3 h-3 bg-primary border-2 border-white rounded-full animate-bounce"></div>
-                        </div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 max-w-xs">Gunakan pemilih provinsi atau tombol deteksi lokasi untuk melihat berita dari wilayah Anda.</p>
                     </div>
                 </div>
             </div>
@@ -82,7 +76,7 @@ get_header();
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
         <!-- News Feed -->
-        <div class="lg:col-span-8 xl:col-span-9 space-y-10">
+        <div class="<?php echo esc_attr(is_active_sidebar('main-sidebar') ? 'lg:col-span-8 xl:col-span-9' : 'lg:col-span-12'); ?> space-y-10">
             <!-- Region Headline -->
             <div class="flex flex-wrap items-center justify-between border-b-4 border-primary pb-4">
                 <div class="flex items-center gap-3">
@@ -91,17 +85,23 @@ get_header();
                         <?php echo $selected_region ? 'Berita: ' . esc_html($selected_region) : 'Berita Regional Terkini'; ?>
                     </h2>
                 </div>
-                <a href="<?php echo esc_url(home_url('/category/regional')); ?>"
+                <?php
+                $regional_cat = get_category_by_slug('regional');
+                $regional_link = $regional_cat ? get_category_link($regional_cat->term_id) : home_url('/');
+                ?>
+                <a href="<?php echo esc_url($regional_link); ?>"
                     class="text-sm font-bold text-primary flex items-center gap-1 hover:underline">
-                    Lihat Semua <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                    Lihat Semua <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
                 </a>
             </div>
 
             <?php
             // Custom Query for Regional News
             $args = array(
-                'posts_per_page' => 10, // Increased to 10 for better listing
-                'post_status' => 'publish'
+                'posts_per_page' => 10,
+                'post_status' => 'publish',
+                'no_found_rows' => true,
+                'ignore_sticky_posts' => true,
             );
 
             if (!empty($selected_region)) {
@@ -128,7 +128,11 @@ get_header();
                 }
 
                 // Fallback Query
-                $args = array('posts_per_page' => 10);
+                $args = array(
+                    'posts_per_page' => 10,
+                    'no_found_rows' => true,
+                    'ignore_sticky_posts' => true,
+                );
                 unset($args['tag']);
                 unset($args['category_name']);
                 $regional_query = new WP_Query($args);
@@ -147,9 +151,10 @@ get_header();
                         <article class="relative group overflow-hidden rounded-3xl">
                             <div class="aspect-[16/9] w-full bg-gray-200 overflow-hidden">
                                 <?php if (has_post_thumbnail()): ?>
-                                    <img src="<?php the_post_thumbnail_url('large'); ?>"
-                                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                                        alt="<?php the_title_attribute(); ?>" />
+                                    <?php the_post_thumbnail('large', array(
+                                        'class' => 'w-full h-full object-cover group-hover:scale-105 transition-transform duration-700',
+                                        'sizes' => '(max-width: 1024px) 100vw, 800px',
+                                    )); ?>
                                 <?php else: ?>
                                     <div class="w-full h-full bg-gray-300"></div>
                                 <?php endif; ?>
@@ -160,14 +165,14 @@ get_header();
                                     <span
                                         class="bg-primary px-3 py-1 rounded text-[10px] font-black tracking-widest uppercase">TERKINI</span>
                                     <span
-                                        class="bg-white/20 backdrop-blur-md px-3 py-1 rounded text-[10px] font-bold"><?php echo human_time_diff(get_the_time('U'), current_time('timestamp')) . ' lalu'; ?></span>
+                                        class="bg-white/20 backdrop-blur-md px-3 py-1 rounded text-[10px] font-bold"><?php mobilenews_the_time('human'); ?></span>
                                 </div>
                                 <h3
                                     class="text-3xl md:text-4xl font-black mb-4 leading-tight group-hover:text-accent-yellow transition-colors">
                                     <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
                                 </h3>
                                 <p class="text-gray-200 line-clamp-2 max-w-2xl mb-6 font-medium">
-                                    <?php echo get_the_excerpt(); ?>
+                                    <?php echo esc_html(wp_trim_words(wp_strip_all_tags(get_the_excerpt()), 28)); ?>
                                 </p>
                                 <div class="flex items-center gap-3">
                                     <div class="w-8 h-8 rounded-full border border-white/20 overflow-hidden">
@@ -187,9 +192,10 @@ get_header();
                             <article class="space-y-4 group">
                                 <div class="aspect-video rounded-2xl overflow-hidden bg-gray-100">
                                     <?php if (has_post_thumbnail()): ?>
-                                        <img src="<?php the_post_thumbnail_url('medium_large'); ?>"
-                                            class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                            alt="<?php the_title_attribute(); ?>" />
+                                        <?php the_post_thumbnail('medium_large', array(
+                                            'class' => 'w-full h-full object-cover group-hover:scale-110 transition-transform duration-500',
+                                            'sizes' => '(max-width: 768px) 100vw, 400px',
+                                        )); ?>
                                     <?php else: ?>
                                         <div class="w-full h-full bg-gray-200"></div>
                                     <?php endif; ?>
@@ -200,13 +206,13 @@ get_header();
                                         echo !empty($cat) ? esc_html($cat[0]->name) : 'News'; ?></span>
                                         <span class="text-gray-300 dark:text-gray-600">&bull;</span>
                                         <span
-                                            class="text-gray-500"><?php echo human_time_diff(get_the_time('U'), current_time('timestamp')) . ' lalu'; ?></span>
+                                            class="text-gray-500"><?php mobilenews_the_time('human'); ?></span>
                                     </div>
                                     <h4 class="text-xl font-bold leading-snug group-hover:text-primary transition-colors">
                                         <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
                                     </h4>
                                     <p class="text-gray-500 dark:text-gray-400 text-sm line-clamp-2">
-                                        <?php echo get_the_excerpt(); ?>
+                                        <?php echo esc_html(wp_trim_words(wp_strip_all_tags(get_the_excerpt()), 22)); ?>
                                     </p>
                                 </div>
                             </article>
@@ -226,13 +232,17 @@ get_header();
                     <h4 class="text-2xl font-black">Ikuti Berita Regional</h4>
                     <p class="text-gray-600 dark:text-gray-300">Dapatkan update mingguan langsung ke email Anda.</p>
                 </div>
-                <div class="flex w-full md:w-auto gap-2">
-                    <input
+                <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post" class="flex w-full md:w-auto gap-2">
+                    <input type="hidden" name="action" value="mobilenews_subscribe">
+                    <?php mobilenews_newsletter_nonce_field(); ?>
+                    <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
+                    <label class="sr-only" for="regional-newsletter-email">Email Anda</label>
+                    <input id="regional-newsletter-email" name="newsletter_email" required
                         class="flex-1 md:w-64 bg-white dark:bg-regional-bg-dark border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3 focus:ring-primary focus:border-primary outline-none"
                         placeholder="Email Anda" type="email" />
-                    <button
+                    <button type="submit"
                         class="bg-primary text-white px-6 py-3 rounded-xl font-bold hover:bg-primary/90 transition-colors">Langganan</button>
-                </div>
+                </form>
             </div>
 
         </div>

@@ -11,6 +11,12 @@ get_header();
     <?php
     while (have_posts()):
         the_post();
+
+        $share_variant = mobilenews_share_variant();
+        $share_position = mobilenews_share_position();
+        $show_share = mobilenews_show_social_share();
+        $share_top = $show_share && in_array($share_position, array('top', 'both'), true);
+        $share_bottom = $show_share && in_array($share_position, array('bottom', 'both'), true);
         ?>
         <article id="post-<?php the_ID(); ?>" <?php post_class('max-w-4xl mx-auto'); ?>>
 
@@ -31,18 +37,29 @@ get_header();
                 </h1>
 
                 <?php if (is_singular('post')): ?>
-                    <div class="flex items-center justify-center gap-4 text-sm text-gray-500 font-medium">
-                        <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[18px]">person</span> <?php the_author(); ?></span>
-                        <span class="w-1 h-1 bg-gray-300 rounded-full"></span>
-                        <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[18px]">schedule</span> <?php echo get_the_date(); ?></span>
+                    <div class="flex flex-wrap items-center justify-center gap-4 text-sm text-gray-500 font-medium">
+                        <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">person</span> <?php the_author(); ?></span>
+                        <span class="w-1 h-1 bg-gray-300 rounded-full" aria-hidden="true"></span>
+                        <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span> <?php mobilenews_the_time('date'); ?></span>
+                        <?php if ($share_top && 'compact' === $share_variant): ?>
+                            <span class="w-px h-5 bg-gray-200 dark:bg-zinc-700" aria-hidden="true"></span>
+                            <?php get_template_part('template-parts/social-share', null, array('variant' => 'compact')); ?>
+                        <?php endif; ?>
                     </div>
+                    <?php if ($share_top && 'full' === $share_variant): ?>
+                        <?php get_template_part('template-parts/social-share', null, array('variant' => 'full', 'class' => 'mt-8 mb-6 text-left')); ?>
+                    <?php endif; ?>
                 <?php endif; ?>
             </header>
 
             <!-- Featured Image (Cinema Wide) -->
             <?php if (has_post_thumbnail()): ?>
                 <figure class="mb-16 rounded-[2rem] overflow-hidden aspect-[21/9] shadow-2xl">
-                    <?php the_post_thumbnail('full', ['class' => 'w-full h-full object-cover']); ?>
+                    <?php the_post_thumbnail('large', array(
+                        'class' => 'w-full h-full object-cover',
+                        'sizes' => '(max-width: 1024px) 100vw, 900px',
+                        'fetchpriority' => 'high',
+                    )); ?>
                 </figure>
             <?php endif; ?>
 
@@ -50,12 +67,18 @@ get_header();
             <div class="prose prose-xl dark:prose-invert max-w-4xl mx-auto leading-relaxed">
                 <?php the_content(); ?>
             </div>
+            <?php
+            wp_link_pages(array(
+                'before' => '<nav class="page-links flex flex-wrap gap-2 mt-8 text-sm font-bold" aria-label="Halaman artikel">',
+                'after' => '</nav>',
+            ));
+            ?>
 
-            <!-- Footer Meta for Posts -->
-            <?php if (is_singular('post')): ?>
-                <footer class="mt-16 pt-8 border-t border-gray-100 dark:border-white/5 mx-auto">
-                    <?php get_template_part('template-parts/social-share'); ?>
-                </footer>
+            <?php if (is_singular('post') && $share_bottom): ?>
+                <?php get_template_part('template-parts/social-share', null, array(
+                    'variant' => $share_variant,
+                    'class' => 'full' === $share_variant ? 'mt-10' : 'mt-8',
+                )); ?>
             <?php endif; ?>
 
             <!-- Comments -->

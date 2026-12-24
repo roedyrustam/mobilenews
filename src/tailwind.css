@@ -1,0 +1,34 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source "../*.php";
+@source "../inc/*.php";
+@source "../template-parts/**/*.php";
+@source "../assets/js/*.js";
+
+@theme {
+    --color-primary: #168098;
+    --color-secondary: #1e293b;
+    --color-accent-yellow: #ffd600;
+    --color-background-light: var(--background-body-light);
+    --color-background-dark: var(--background-body-dark);
+    --color-surface-light: var(--background-surface-light);
+    --color-surface-dark: var(--background-surface-dark);
+    --color-soft-gray: #f3f4f6;
+    --color-text-dark: #111827;
+    --color-regional-surface-dark: #18181b;
+    --color-regional-bg-dark: #27272a;
+
+    --font-display: "Epilogue", sans-serif;
+    --font-body: "Noto Sans", sans-serif;
+
+    --radius-DEFAULT: var(--radius-md, 0.4rem);
+    --radius-lg: calc(var(--radius-md, 0.4rem) * 1.25);
+    --radius-xl: calc(var(--radius-md, 0.4rem) * 1.75);
+    --radius-2xl: calc(var(--radius-md, 0.4rem) * 2.5);
+    --radius-3xl: calc(var(--radius-md, 0.4rem) * 3.25);
+    --radius-4xl: calc(var(--radius-md, 0.4rem) * 4);
+}

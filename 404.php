@@ -37,9 +37,9 @@ get_header();
                     <span class="material-symbols-outlined">home</span>
                     Kembali ke Beranda
                 </a>
-                <button onclick="history.back()"
+                <button type="button" data-history-back
                     class="inline-flex items-center gap-2 bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white font-bold py-4 px-8 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-all">
-                    <span class="material-symbols-outlined">arrow_back</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
                     Halaman Sebelumnya
                 </button>
             </div>
@@ -49,9 +49,13 @@ get_header();
         <div class="mt-24">
             <div class="flex items-center justify-between mb-8">
                 <h2 class="text-2xl font-black">Berita Terkini Untuk Anda</h2>
-                <a href="<?php echo esc_url(get_permalink(get_option('page_for_posts'))); ?>"
+                <?php
+                $posts_page_id = (int) get_option('page_for_posts');
+                $posts_page_url = $posts_page_id ? get_permalink($posts_page_id) : home_url('/');
+                ?>
+                <a href="<?php echo esc_url($posts_page_url); ?>"
                     class="text-primary font-bold hover:underline flex items-center gap-1">
-                    Lihat Semua <span class="material-symbols-outlined text-sm">chevron_right</span>
+                    Lihat Semua <span class="material-symbols-outlined text-sm" aria-hidden="true">chevron_right</span>
                 </a>
             </div>
 
@@ -59,7 +63,9 @@ get_header();
                 <?php
                 $latest_posts = new WP_Query(array(
                     'posts_per_page' => 3,
-                    'post_status' => 'publish'
+                    'post_status' => 'publish',
+                    'no_found_rows' => true,
+                    'ignore_sticky_posts' => true,
                 ));
 
                 if ($latest_posts->have_posts()):

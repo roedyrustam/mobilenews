@@ -31,11 +31,13 @@ function mobilenews_theme_settings_init()
 
     // --- Section: Feature Management ---
     add_settings_section('mobilenews_theme_section_features', 'Feature Management', 'mobilenews_theme_section_features_cb', 'mobilenews_theme_options');
-    add_settings_field('enable_live_streaming', 'Enable Live Streaming Button', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_features', ['label_for' => 'enable_live_streaming']);
+    add_settings_field('enable_live_streaming', 'Enable Live Streaming Button', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_features', ['label_for' => 'enable_live_streaming', 'default' => true]);
     add_settings_field('live_streaming_url', 'Live Streaming Page URL', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_features', ['label_for' => 'live_streaming_url']);
-    add_settings_field('enable_citizen_news', 'Enable Citizen News Button', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_features', ['label_for' => 'enable_citizen_news']);
+    add_settings_field('enable_citizen_news', 'Enable Citizen News Button', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_features', ['label_for' => 'enable_citizen_news', 'default' => false]);
     add_settings_field('citizen_news_url', 'Citizen News Page URL', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_features', ['label_for' => 'citizen_news_url']);
+    add_settings_field('header_show_subscribe', 'Show Subscribe Button in Header', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_features', ['label_for' => 'header_show_subscribe', 'default' => true]);
     add_settings_field('subscribe_url', 'Subscribe Button URL', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_features', ['label_for' => 'subscribe_url']);
+    add_settings_field('subscribe_label', 'Subscribe Button Label', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_features', ['label_for' => 'subscribe_label']);
 
     // --- Section: Social Media ---
     add_settings_section('mobilenews_theme_section_social', 'Social Media Links', 'mobilenews_theme_section_social_cb', 'mobilenews_theme_options');
@@ -54,6 +56,7 @@ function mobilenews_theme_settings_init()
     add_settings_section('mobilenews_theme_section_footer', 'Footer & Legal Settings', 'mobilenews_theme_section_footer_cb', 'mobilenews_theme_options');
 
     add_settings_field('footer_about', 'About Us Text', 'mobilenews_theme_field_textarea_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_footer', ['label_for' => 'footer_about']);
+    add_settings_field('footer_show_newsletter', 'Show Footer Newsletter Form', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_footer', ['label_for' => 'footer_show_newsletter', 'default' => true]);
     add_settings_field('footer_copyright', 'Copyright Text', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_footer', ['label_for' => 'footer_copyright']);
     add_settings_field('privacy_policy_url', 'Privacy Policy URL', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_footer', ['label_for' => 'privacy_policy_url']);
     add_settings_field('terms_url', 'Terms of Service URL', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_footer', ['label_for' => 'terms_url']);
@@ -61,28 +64,36 @@ function mobilenews_theme_settings_init()
     // --- Section: General ---
     add_settings_section('mobilenews_theme_section_general', 'General Settings', 'mobilenews_theme_section_general_cb', 'mobilenews_theme_options');
 
-    add_settings_field('sticky_header', 'Enable Sticky Header', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_general', ['label_for' => 'sticky_header']);
+    add_settings_field('sticky_header', 'Enable Sticky Header', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_general', ['label_for' => 'sticky_header', 'default' => true]);
+    add_settings_field('enable_pwa', 'Enable PWA (Manifest & Service Worker)', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_general', ['label_for' => 'enable_pwa', 'default' => true]);
+    add_settings_field('header_show_date', 'Show Today\'s Date in Header', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_general', ['label_for' => 'header_show_date', 'default' => true]);
+    add_settings_field('dark_mode_default', 'Default Color Scheme', 'mobilenews_theme_field_select_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_general', [
+        'label_for' => 'dark_mode_default',
+        'default' => 'auto',
+        'options' => ['auto' => 'Follow system preference', 'light' => 'Light mode', 'dark' => 'Dark mode'],
+    ]);
 
     // --- Section: Visual Style ---
     add_settings_section('mobilenews_theme_section_style', 'Visual Style', 'mobilenews_theme_section_style_cb', 'mobilenews_theme_options');
-    add_settings_field('primary_color', 'Primary Color', 'mobilenews_theme_field_color_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_style', ['label_for' => 'primary_color']);
-    add_settings_field('heading_font', 'Heading Font', 'mobilenews_theme_field_font_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_style', ['label_for' => 'heading_font']);
-    add_settings_field('body_font', 'Body Font', 'mobilenews_theme_field_font_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_style', ['label_for' => 'body_font']);
+    add_settings_field('primary_color', 'Primary Color', 'mobilenews_theme_field_color_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_style', ['label_for' => 'primary_color', 'default_color' => '#168098']);
+    add_settings_field('secondary_color', 'Secondary Color', 'mobilenews_theme_field_color_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_style', ['label_for' => 'secondary_color', 'default_color' => '#1e293b']);
+    add_settings_field('header_bg', 'Header Background', 'mobilenews_theme_field_color_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_style', ['label_for' => 'header_bg', 'default_color' => '#ffffff']);
+    add_settings_field('body_bg', 'Body Background', 'mobilenews_theme_field_color_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_style', ['label_for' => 'body_bg', 'default_color' => '#f3f4f6']);
+    add_settings_field('border_radius', 'Border Radius (rem)', 'mobilenews_theme_field_numeric_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_style', ['label_for' => 'border_radius', 'min' => '0', 'max' => '2', 'step' => '0.05', 'default' => '0.4']);
+    add_settings_field('site_width', 'Site Max Width (px)', 'mobilenews_theme_field_numeric_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_style', ['label_for' => 'site_width', 'min' => '960', 'max' => '1920', 'step' => '10', 'default' => '1280']);
+    add_settings_field('heading_font', 'Heading Font', 'mobilenews_theme_field_font_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_style', ['label_for' => 'heading_font', 'default' => 'Epilogue']);
+    add_settings_field('body_font', 'Body Font', 'mobilenews_theme_field_font_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_style', ['label_for' => 'body_font', 'default' => 'Noto Sans']);
 
     // --- Section: News Ticker ---
     add_settings_section('mobilenews_theme_section_ticker', 'Breaking News Ticker', 'mobilenews_theme_section_ticker_cb', 'mobilenews_theme_options');
-    add_settings_field('ticker_enable', 'Enable Ticker', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_ticker', ['label_for' => 'ticker_enable']);
+    add_settings_field('ticker_enable', 'Enable Ticker', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_ticker', ['label_for' => 'ticker_enable', 'default' => false]);
     add_settings_field('ticker_title', 'Ticker Title', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_ticker', ['label_for' => 'ticker_title']);
     add_settings_field('ticker_category', 'Filter by Category', 'mobilenews_theme_field_category_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_ticker', ['label_for' => 'ticker_category']);
-    add_settings_field('ticker_count', 'Number of Posts', 'mobilenews_theme_field_number_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_ticker', ['label_for' => 'ticker_count']);
+    add_settings_field('ticker_count', 'Number of Posts', 'mobilenews_theme_field_number_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_ticker', ['label_for' => 'ticker_count', 'default' => 5]);
 
     // --- Section: SEO Settings ---
     add_settings_section('mobilenews_theme_section_seo', 'SEO & OpenGraph', 'mobilenews_theme_section_seo_cb', 'mobilenews_theme_options');
     add_settings_field('default_og_image', 'Default OG Image (URL)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_seo', ['label_for' => 'default_og_image']);
-
-    // --- Section: Mobile Layout ---
-    add_settings_section('mobilenews_theme_section_mobile', 'Mobile Layout Settings', 'mobilenews_theme_section_mobile_cb', 'mobilenews_theme_options');
-    add_settings_field('mobile_compact_mode', 'Enable Compact Header & Nav', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_mobile', ['label_for' => 'mobile_compact_mode']);
 
     // --- Section: Trending Settings ---
     add_settings_section('mobilenews_theme_section_trending', 'Trending Settings', 'mobilenews_theme_section_trending_cb', 'mobilenews_theme_options');
@@ -90,26 +101,44 @@ function mobilenews_theme_settings_init()
 
     // --- Section: Single Post Settings ---
     add_settings_section('mobilenews_theme_section_single', 'Single Post Settings', 'mobilenews_theme_section_single_cb', 'mobilenews_theme_options');
-    add_settings_field('single_show_progress_bar', 'Show Reading Progress Bar', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_progress_bar']);
-    add_settings_field('single_show_author_meta', 'Show Author Meta', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_author_meta']);
-    add_settings_field('single_show_reading_time', 'Show Estimated Reading Time', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_reading_time']);
-    add_settings_field('single_show_related_posts', 'Show Related Posts', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_related_posts']);
-    add_settings_field('single_related_posts_count', 'Related Posts Count', 'mobilenews_theme_field_number_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_related_posts_count']);
+    add_settings_field('single_show_progress_bar', 'Show Reading Progress Bar', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_progress_bar', 'default' => true]);
+    add_settings_field('single_show_author_meta', 'Show Author Meta', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_author_meta', 'default' => true]);
+    add_settings_field('single_show_reading_time', 'Show Estimated Reading Time', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_reading_time', 'default' => true]);
+    add_settings_field('single_show_views', 'Show View Count in Meta Row', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_views', 'default' => false]);
+    add_settings_field('enable_views', 'Enable View Tracking (Popular Sort & Trending)', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'enable_views', 'default' => true]);
+    add_settings_field('single_show_related_posts', 'Show Related Posts', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_related_posts', 'default' => true]);
+    add_settings_field('single_related_posts_count', 'Related Posts Count', 'mobilenews_theme_field_number_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_related_posts_count', 'default' => 3]);
+    add_settings_field('single_related_title', 'Related Posts Title', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_related_title']);
+    add_settings_field('single_show_share', 'Show Social Share Buttons', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_share', 'default' => true]);
+    add_settings_field('single_share_variant', 'Social Share Style', 'mobilenews_theme_field_select_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', [
+        'label_for' => 'single_share_variant',
+        'default' => 'compact',
+        'options' => ['compact' => 'Compact (icon buttons)', 'full' => 'Full (labelled box)'],
+    ]);
+    add_settings_field('single_share_position', 'Social Share Position', 'mobilenews_theme_field_select_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', [
+        'label_for' => 'single_share_position',
+        'default' => 'top',
+        'options' => ['top' => 'Top (after title/meta)', 'bottom' => 'Bottom (after article)', 'both' => 'Both top and bottom'],
+    ]);
+    add_settings_field('single_show_tags', 'Show Post Tags', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_tags', 'default' => true]);
+    add_settings_field('single_show_author_bio', 'Show Author Bio Box', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_author_bio', 'default' => true]);
+    add_settings_field('single_show_newsletter', 'Show Newsletter CTA Box', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_show_newsletter', 'default' => true]);
+    add_settings_field('single_newsletter_title', 'Newsletter CTA Title', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_newsletter_title']);
+    add_settings_field('single_newsletter_text', 'Newsletter CTA Text', 'mobilenews_theme_field_textarea_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_single', ['label_for' => 'single_newsletter_text']);
 
     // --- Section: Archive Settings ---
     add_settings_section('mobilenews_theme_section_archive', 'Archive Settings', 'mobilenews_theme_section_archive_cb', 'mobilenews_theme_options');
-    add_settings_field('archive_layout', 'Default Archive Layout', 'mobilenews_theme_field_select_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_archive', ['label_for' => 'archive_layout', 'options' => ['list' => 'List View (Standard)', 'grid' => 'Grid View (Modern)']]);
-
     // --- Section: Livestream Settings ---
     add_settings_section('mobilenews_theme_section_livestream', 'Livestream & Real-time Settings', 'mobilenews_theme_section_livestream_cb', 'mobilenews_theme_options');
-    add_settings_field('livestream_is_active', 'Status Live Global', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_livestream', ['label_for' => 'livestream_is_active']);
+    add_settings_field('livestream_is_active', 'Status Live Global', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_livestream', ['label_for' => 'livestream_is_active', 'default' => false]);
     add_settings_field('livestream_badge_text', 'Teks Badge Live', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_livestream', ['label_for' => 'livestream_badge_text']);
     add_settings_field('livestream_embed', 'Video Embed Code (Youtube/Twitch)', 'mobilenews_theme_field_textarea_code_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_livestream', ['label_for' => 'livestream_embed']);
     add_settings_field('livestream_chat_embed', 'Chat Embed Code / Iframe', 'mobilenews_theme_field_textarea_code_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_livestream', ['label_for' => 'livestream_chat_embed']);
     add_settings_field('youtube_api_key', 'YouTube API Key', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_livestream', ['label_for' => 'youtube_api_key', 'description' => 'Gunakan untuk otomasi fitur YouTube.']);
     add_settings_field('youtube_channel_id', 'YouTube Channel ID', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_livestream', ['label_for' => 'youtube_channel_id', 'description' => 'ID Channel Anda (misal: UC...).']);
     add_settings_field('archive_layout', 'Archive Layout', 'mobilenews_theme_field_select_layout_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_archive', ['label_for' => 'archive_layout']);
-    add_settings_field('archive_show_excerpt', 'Show Post Excerpt', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_archive', ['label_for' => 'archive_show_excerpt']);
+    add_settings_field('archive_show_excerpt', 'Show Post Excerpt', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_archive', ['label_for' => 'archive_show_excerpt', 'default' => true]);
+    add_settings_field('archive_posts_per_page', 'Posts Per Page (Archives)', 'mobilenews_theme_field_numeric_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_archive', ['label_for' => 'archive_posts_per_page', 'min' => '1', 'max' => '50', 'step' => '1', 'default' => '10']);
 
     // --- Section: GitHub Update ---
     add_settings_section('mobilenews_theme_section_update', 'GitHub Update Settings', 'mobilenews_theme_section_update_cb', 'mobilenews_theme_options');
@@ -118,12 +147,28 @@ function mobilenews_theme_settings_init()
 
     // --- Section: Homepage Settings ---
     add_settings_section('mobilenews_theme_section_homepage', 'Homepage Customization', 'mobilenews_theme_section_homepage_cb', 'mobilenews_theme_options');
-    add_settings_field('homepage_hero_enable', 'Enable Hero Grid', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_hero_enable']);
+    add_settings_field('homepage_hero_enable', 'Enable Hero Grid', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_hero_enable', 'default' => true]);
     add_settings_field('homepage_hero_category', 'Hero Grid Category', 'mobilenews_theme_field_category_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_hero_category']);
-    add_settings_field('homepage_spotlight_enable', 'Enable Category Spotlight', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_spotlight_enable']);
+    add_settings_field('homepage_spotlight_enable', 'Enable Category Spotlight', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_spotlight_enable', 'default' => true]);
     add_settings_field('homepage_spotlight_cat1', 'Spotlight Category 1', 'mobilenews_theme_field_category_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_spotlight_cat1']);
     add_settings_field('homepage_spotlight_cat2', 'Spotlight Category 2', 'mobilenews_theme_field_category_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_spotlight_cat2']);
-    add_settings_field('homepage_local_news_enable', 'Enable Local News (Sekitarmu)', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_local_news_enable']);
+    add_settings_field('homepage_local_news_enable', 'Enable Local News (Sekitarmu)', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_local_news_enable', 'default' => true]);
+    add_settings_field('homepage_local_news_title', 'Local News Title Prefix', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_local_news_title']);
+    add_settings_field('homepage_editors_pick_enable', 'Enable Editor\'s Picks', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_editors_pick_enable', 'default' => true]);
+    add_settings_field('homepage_editors_pick_title', 'Editor\'s Picks Title', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_editors_pick_title']);
+    add_settings_field('homepage_editors_pick_category', 'Editor\'s Picks Category', 'mobilenews_theme_field_category_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_editors_pick_category']);
+    add_settings_field('homepage_editors_pick_count', 'Editor\'s Picks Count', 'mobilenews_theme_field_numeric_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_editors_pick_count', 'min' => '1', 'max' => '12', 'step' => '1', 'default' => '4']);
+    add_settings_field('homepage_quick_read_enable', 'Enable Quick Read (Sekilas Info)', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_quick_read_enable', 'default' => true]);
+    add_settings_field('homepage_quick_read_title', 'Quick Read Title', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_quick_read_title']);
+    add_settings_field('homepage_quick_read_count', 'Quick Read Count', 'mobilenews_theme_field_numeric_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_quick_read_count', 'min' => '1', 'max' => '12', 'step' => '1', 'default' => '6']);
+    add_settings_field('homepage_quick_read_offset', 'Quick Read Offset (skip posts)', 'mobilenews_theme_field_numeric_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_quick_read_offset', 'min' => '0', 'max' => '100', 'step' => '1', 'default' => '9']);
+    add_settings_field('homepage_latest_enable', 'Enable Latest News Stream', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_latest_enable', 'default' => true]);
+    add_settings_field('homepage_latest_title', 'Latest News Stream Title', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_latest_title']);
+    add_settings_field('homepage_latest_count', 'Latest News Stream Count', 'mobilenews_theme_field_numeric_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_latest_count', 'min' => '1', 'max' => '20', 'step' => '1', 'default' => '5']);
+    add_settings_field('homepage_latest_offset', 'Latest News Stream Offset (skip posts)', 'mobilenews_theme_field_numeric_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_latest_offset', 'min' => '0', 'max' => '100', 'step' => '1', 'default' => '15']);
+    add_settings_field('homepage_newsletter_enable', 'Enable Homepage Newsletter Box', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_newsletter_enable', 'default' => true]);
+    add_settings_field('homepage_newsletter_title', 'Homepage Newsletter Title', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_newsletter_title']);
+    add_settings_field('homepage_newsletter_text', 'Homepage Newsletter Text', 'mobilenews_theme_field_textarea_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_homepage', ['label_for' => 'homepage_newsletter_text']);
 
     // --- Section: Ads Management ---
     add_settings_section('mobilenews_theme_section_ads', 'Advertisement Management', 'mobilenews_theme_section_ads_cb', 'mobilenews_theme_options');
@@ -144,10 +189,10 @@ function mobilenews_theme_settings_init()
     ];
 
     foreach ($ad_slots as $slot => $label) {
-        // 1. Ad Type (Code vs Image)
+        // 1. Ad Type (Code / Image / Google AdSense)
         add_settings_field("ads_{$slot}_type", "{$label} Type", 'mobilenews_theme_field_radio_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_ads', [
             'label_for' => "ads_{$slot}_type",
-            'options' => ['code' => 'HTML/JS Code', 'image' => 'Banner Image']
+            'options' => ['code' => 'HTML/JS Code', 'image' => 'Banner Image', 'adsense' => 'Google AdSense']
         ]);
 
         // 2. Ad Code
@@ -167,6 +212,19 @@ function mobilenews_theme_settings_init()
             'label_for' => "ads_{$slot}_url",
             'class' => "ad-url-field ad-slot-{$slot}"
         ]);
+
+        // 5. Google AdSense Slot ID (digits only, from AdSense > Ads > By ad unit)
+        add_settings_field("ads_{$slot}_adsense_slot", "{$label} AdSense Slot ID", 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_ads', [
+            'label_for' => "ads_{$slot}_adsense_slot",
+            'class' => "ad-adsense-field ad-slot-{$slot}"
+        ]);
+
+        // 6. Google AdSense Format
+        add_settings_field("ads_{$slot}_adsense_format", "{$label} AdSense Format", 'mobilenews_theme_field_select_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_ads', [
+            'label_for' => "ads_{$slot}_adsense_format",
+            'class' => "ad-adsense-field ad-slot-{$slot}",
+            'options' => ['auto' => 'Responsive (Auto)', 'horizontal' => 'Horizontal', 'rectangle' => 'Rectangle', 'vertical' => 'Vertical']
+        ]);
     }
 
     add_settings_field("ads_in_article_paragraph", "In-Article Ad Paragraph Frequency", 'mobilenews_theme_field_number_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_ads', [
@@ -174,14 +232,40 @@ function mobilenews_theme_settings_init()
         'class' => "ad-frequency-field ad-slot-in_article"
     ]);
 
+    // --- Section: Google AdSense / Google Ads ---
+    add_settings_section('mobilenews_theme_section_google_ads', 'Google AdSense / Google Ads', 'mobilenews_theme_section_google_ads_cb', 'mobilenews_theme_options');
+
+    add_settings_field('google_ads_client_id', 'AdSense Publisher ID', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_google_ads', [
+        'label_for' => 'google_ads_client_id',
+    ]);
+    add_settings_field('google_ads_auto_ads', 'Enable Auto Ads (page-level)', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_google_ads', [
+        'label_for' => 'google_ads_auto_ads',
+        'default' => false,
+    ]);
+    add_settings_field('google_ads_ads_txt', 'Serve virtual ads.txt', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_google_ads', [
+        'label_for' => 'google_ads_ads_txt',
+        'default' => true,
+    ]);
+
     // --- Section: Bottom Navigation ---
     add_settings_section('mobilenews_theme_section_bottomnav', 'Bottom Navigation', 'mobilenews_theme_section_bottomnav_cb', 'mobilenews_theme_options');
 
     add_settings_field('bottomnav_enable', 'Enable Bottom Navigation', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_bottomnav', [
-        'label_for' => 'bottomnav_enable'
+        'label_for' => 'bottomnav_enable',
+        'default' => true,
+    ]);
+    add_settings_field('bottom_nav_autohide', 'Hide Bottom Navigation on Scroll', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_bottomnav', [
+        'label_for' => 'bottom_nav_autohide',
+        'default' => true,
+    ]);
+    add_settings_field('bottomnav_item1_label', 'Item 1 Label (Home)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_bottomnav', [
+        'label_for' => 'bottomnav_item1_label'
     ]);
     add_settings_field('bottomnav_item2_label', 'Item 2 Label (Explore)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_bottomnav', [
         'label_for' => 'bottomnav_item2_label'
+    ]);
+    add_settings_field('bottomnav_item2_icon', 'Item 2 Icon (Material Symbol name)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_bottomnav', [
+        'label_for' => 'bottomnav_item2_icon'
     ]);
     add_settings_field('bottomnav_item2_url', 'Item 2 URL (Explore)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_bottomnav', [
         'label_for' => 'bottomnav_item2_url'
@@ -198,8 +282,14 @@ function mobilenews_theme_settings_init()
     add_settings_field('bottomnav_item4_label', 'Item 4 Label (Trending)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_bottomnav', [
         'label_for' => 'bottomnav_item4_label'
     ]);
+    add_settings_field('bottomnav_item4_icon', 'Item 4 Icon (Material Symbol name)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_bottomnav', [
+        'label_for' => 'bottomnav_item4_icon'
+    ]);
     add_settings_field('bottomnav_item4_url', 'Item 4 URL (Trending)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_bottomnav', [
         'label_for' => 'bottomnav_item4_url'
+    ]);
+    add_settings_field('bottomnav_item5_label', 'Item 5 Label (Account)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_bottomnav', [
+        'label_for' => 'bottomnav_item5_label'
     ]);
 
 }
@@ -210,7 +300,8 @@ add_action('admin_init', 'mobilenews_theme_settings_init');
  */
 function mobilenews_admin_scripts($hook)
 {
-    if ($hook != 'toplevel_page_mobilenews_theme_options') {
+    // Load on all Mobile News admin screens (theme options, RSS import, newsletter).
+    if (false === strpos((string) $hook, 'mobilenews')) {
         return;
     }
 
@@ -221,8 +312,8 @@ function mobilenews_admin_scripts($hook)
     wp_enqueue_style('wp-color-picker');
 
     // Enqueue Admin CSS & JS
-    wp_enqueue_style('mobilenews-admin-css', get_template_directory_uri() . '/assets/css/admin.css', array(), '2.3.0');
-    wp_enqueue_script('mobilenews-admin-js', get_template_directory_uri() . '/assets/js/admin.js', array('jquery', 'wp-color-picker'), '2.3.0', true);
+    wp_enqueue_style('mobilenews-admin-css', get_theme_file_uri('/assets/css/admin.css'), array(), filemtime(get_theme_file_path('/assets/css/admin.css')));
+    wp_enqueue_script('mobilenews-admin-js', get_theme_file_uri('/assets/js/admin.js'), array('jquery', 'wp-color-picker'), filemtime(get_theme_file_path('/assets/js/admin.js')), true);
 
     // WordPress Media Uploader
     wp_enqueue_media();
@@ -270,10 +361,6 @@ function mobilenews_theme_section_seo_cb()
 {
     echo '<p class="description">Global settings for SEO and social sharing fallbacks.</p>';
 }
-function mobilenews_theme_section_mobile_cb()
-{
-    echo '<p class="description">Manage how the site appears on mobile devices.</p>';
-}
 function mobilenews_theme_section_trending_cb()
 {
     echo '<p class="description">Select the category to use for trending links.</p>';
@@ -292,7 +379,28 @@ function mobilenews_theme_section_homepage_cb()
 {
     echo '<p class="description">Manage sections and categories displayed on your homepage.</p>';
 }
-function mobilenews_theme_section_ads_cb() { echo '<p>Manage advertisement slots across the theme.</p>'; }
+function mobilenews_theme_section_ads_cb() { echo '<p>Manage advertisement slots across the theme. Each slot can show <strong>HTML/JS Code</strong> (paste any ad network snippet), a <strong>Banner Image</strong>, or a native <strong>Google AdSense</strong> unit (requires Publisher ID in the Google Ads tab).</p>'; }
+function mobilenews_theme_section_google_ads_cb()
+{
+    echo '<p>Enter your AdSense publisher ID (format <code>ca-pub-XXXXXXXXXXXXXXXX</code>). The AdSense loader script is added automatically on the frontend when the ID is valid.</p>';
+    echo '<p>To show AdSense units in ad slots: open the <strong>Ads</strong> tab, set a slot type to <strong>Google AdSense</strong>, paste the numeric <em>data-ad-slot</em> ID from AdSense → Ads → By ad unit, and choose a format.</p>';
+    echo '<p><strong>Auto Ads</strong> adds the page-level Auto Ads tag (enable Auto Ads in your AdSense dashboard too). <strong>Virtual ads.txt</strong> serves <code>/ads.txt</code> with your publisher ID unless a physical ads.txt file exists at the site root.</p>';
+}
+function mobilenews_theme_field_select_cb($args)
+{
+    if (!function_exists('get_option')) {
+        return;
+    }
+    $options = get_option('mobilenews_theme_options');
+    $default = isset($args['default']) ? $args['default'] : '';
+    $val = (is_array($options) && isset($options[$args['label_for']]) && '' !== $options[$args['label_for']]) ? $options[$args['label_for']] : $default;
+    $choices = isset($args['options']) && is_array($args['options']) ? $args['options'] : array();
+    echo '<select name="mobilenews_theme_options[' . esc_attr($args['label_for']) . ']">';
+    foreach ($choices as $key => $label) {
+        echo '<option value="' . esc_attr($key) . '" ' . selected($val, $key, false) . '>' . esc_html($label) . '</option>';
+    }
+    echo '</select>';
+}
 function mobilenews_theme_section_bottomnav_cb() { echo '<p>Configure the mobile bottom navigation bar displayed on small screens. Item 1 (Beranda) always links to home. Item 5 (Akun) always links to the user profile/login.</p>'; }
 
 
@@ -340,9 +448,11 @@ function mobilenews_theme_field_checkbox_cb($args)
         return;
     }
     $options = get_option('mobilenews_theme_options');
-    $val = isset($options[$args['label_for']]) ? $options[$args['label_for']] : false;
-    echo '<input type="hidden" name="mobilenews_theme_options[' . esc_attr($args['label_for']) . ']" value="0">';
-    echo '<input type="checkbox" name="mobilenews_theme_options[' . esc_attr($args['label_for']) . ']" value="1" ' . checked(1, $val, false) . '>';
+    $key = $args['label_for'];
+    $default = isset($args['default']) ? (bool) $args['default'] : false;
+    $val = (is_array($options) && array_key_exists($key, $options)) ? (bool) $options[$key] : $default;
+    echo '<input type="hidden" name="mobilenews_theme_options[' . esc_attr($key) . ']" value="0">';
+    echo '<input type="checkbox" name="mobilenews_theme_options[' . esc_attr($key) . ']" value="1" ' . checked(true, $val, false) . '>';
 }
 function mobilenews_theme_field_number_cb($args)
 {
@@ -350,8 +460,24 @@ function mobilenews_theme_field_number_cb($args)
         return;
     }
     $options = get_option('mobilenews_theme_options');
-    $val = isset($options[$args['label_for']]) ? $options[$args['label_for']] : '5';
-    echo '<input type="number" name="mobilenews_theme_options[' . esc_attr($args['label_for']) . ']" value="' . esc_attr($val) . '" class="small-text" min="1" max="20">';
+    $key = $args['label_for'];
+    $default = isset($args['default']) ? $args['default'] : '5';
+    $val = (is_array($options) && isset($options[$key]) && '' !== $options[$key]) ? $options[$key] : $default;
+    echo '<input type="number" name="mobilenews_theme_options[' . esc_attr($key) . ']" value="' . esc_attr($val) . '" class="small-text" min="1" max="20">';
+}
+function mobilenews_theme_field_numeric_cb($args)
+{
+    if (!function_exists('get_option')) {
+        return;
+    }
+    $options = get_option('mobilenews_theme_options');
+    $key = $args['label_for'];
+    $default = isset($args['default']) ? $args['default'] : '';
+    $val = (is_array($options) && isset($options[$key]) && $options[$key] !== '') ? $options[$key] : $default;
+    $min = isset($args['min']) ? $args['min'] : '0';
+    $max = isset($args['max']) ? $args['max'] : '100';
+    $step = isset($args['step']) ? $args['step'] : '1';
+    echo '<input type="number" name="mobilenews_theme_options[' . esc_attr($key) . ']" value="' . esc_attr($val) . '" class="small-text" min="' . esc_attr($min) . '" max="' . esc_attr($max) . '" step="' . esc_attr($step) . '">';
 }
 function mobilenews_theme_field_category_cb($args)
 {
@@ -374,8 +500,12 @@ function mobilenews_theme_field_color_cb($args)
         return;
     }
     $options = get_option('mobilenews_theme_options');
-    $val = isset($options[$args['label_for']]) ? $options[$args['label_for']] : '#168098';
-    echo '<input type="text" name="mobilenews_theme_options[' . esc_attr($args['label_for']) . ']" value="' . esc_attr($val) . '" class="mobilenews-color-picker" data-default-color="#168098">';
+    $default = isset($args['default_color']) ? $args['default_color'] : '#168098';
+    $val = isset($options[$args['label_for']]) ? $options[$args['label_for']] : $default;
+    if ('' === $val) {
+        $val = $default;
+    }
+    echo '<input type="text" name="mobilenews_theme_options[' . esc_attr($args['label_for']) . ']" value="' . esc_attr($val) . '" class="mobilenews-color-picker" data-default-color="' . esc_attr($default) . '">';
 }
 function mobilenews_theme_field_font_cb($args)
 {
@@ -383,7 +513,8 @@ function mobilenews_theme_field_font_cb($args)
         return;
     }
     $options = get_option('mobilenews_theme_options');
-    $val = isset($options[$args['label_for']]) ? $options[$args['label_for']] : 'Epilogue';
+    $default = isset($args['default']) ? $args['default'] : 'Epilogue';
+    $val = (is_array($options) && isset($options[$args['label_for']]) && '' !== $options[$args['label_for']]) ? $options[$args['label_for']] : $default;
     $fonts = ['Epilogue', 'Inter', 'Noto Sans', 'Lora', 'Roboto', 'Open Sans', 'Merriweather'];
     echo '<select name="mobilenews_theme_options[' . esc_attr($args['label_for']) . ']">';
     foreach ($fonts as $font) {
@@ -470,7 +601,7 @@ function mobilenews_theme_options_page_html()
         <?php settings_errors(); ?>
         <div class="mobilenews-admin-header">
             <h1><?php echo esc_html__('Mobile News Settings', 'mobilenews'); ?></h1>
-            <span class="version">v2.3.0</span>
+            <span class="version">v2.11.0</span>
         </div>
 
 
@@ -484,15 +615,17 @@ function mobilenews_theme_options_page_html()
                     <button type="button" class="mobilenews-tab-link" data-tab="seo"><span class="dashicons dashicons-search"></span> SEO</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="single"><span class="dashicons dashicons-media-text"></span> Single Post</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="archive"><span class="dashicons dashicons-layout"></span> Archive</button>
-                    <button type="button" class="mobilenews-tab-link" data-tab="mobile"><span class="dashicons dashicons-smartphone"></span> Mobile</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="trending"><span class="dashicons dashicons-chart-line"></span> Trending</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="ads"><span class="dashicons dashicons-megaphone"></span> Ads</button>
+                    <button type="button" class="mobilenews-tab-link" data-tab="googleads"><span class="dashicons dashicons-google"></span> Google Ads</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="ticker"><span class="dashicons dashicons-sos"></span> Ticker</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="features"><span class="dashicons dashicons-star-filled"></span> Features</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="social"><span class="dashicons dashicons-share"></span> Social</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="contact"><span class="dashicons dashicons-email"></span> Contact</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="footer"><span class="dashicons dashicons-editor-insertmore"></span> Footer</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="livestream"><span class="dashicons dashicons-video-alt3"></span> Livestream</button>
+                    <button type="button" class="mobilenews-tab-link" data-tab="api"><span class="dashicons dashicons-admin-network"></span> API</button>
+                    <button type="button" class="mobilenews-tab-link" data-tab="analytics"><span class="dashicons dashicons-chart-bar"></span> Analytics</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="updates"><span class="dashicons dashicons-update"></span> Updates</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="bottomnav"><span class="dashicons dashicons-menu-alt"></span> Bottom Nav</button>
                 </div>
@@ -537,11 +670,6 @@ function mobilenews_theme_options_page_html()
                     <!-- Livestream Tab -->
                     <div id="livestream" class="mobilenews-tab-content">
                         <?php mobilenews_do_settings_section('mobilenews_theme_options', 'mobilenews_theme_section_livestream'); ?>
-                    </div>
-
-                    <!-- Mobile Layout Tab -->
-                    <div id="mobile" class="mobilenews-tab-content">
-                        <?php mobilenews_do_settings_section('mobilenews_theme_options', 'mobilenews_theme_section_mobile'); ?>
                     </div>
 
                     <!-- Trending Tab -->
@@ -589,6 +717,11 @@ function mobilenews_theme_options_page_html()
                         <?php mobilenews_do_settings_section('mobilenews_theme_options', 'mobilenews_theme_section_ads'); ?>
                     </div>
 
+                    <!-- Google Ads Tab -->
+                    <div id="googleads" class="mobilenews-tab-content">
+                        <?php mobilenews_do_settings_section('mobilenews_theme_options', 'mobilenews_theme_section_google_ads'); ?>
+                    </div>
+
                     <!-- Bottom Navigation Tab -->
                     <div id="bottomnav" class="mobilenews-tab-content">
                         <?php mobilenews_do_settings_section('mobilenews_theme_options', 'mobilenews_theme_section_bottomnav'); ?>
@@ -598,12 +731,12 @@ function mobilenews_theme_options_page_html()
                 <!-- Updates Tab (Separate action for checking updates) -->
                 <div id="updates" class="mobilenews-tab-content">
                     <h2><?php echo esc_html__('Theme Updates', 'mobilenews'); ?></h2>
-                    <div class="mobilenews-update-card bg-white dark:bg-zinc-800 p-6 rounded-xl border border-gray-100 dark:border-zinc-700 shadow-sm mt-4">
-                        <p class="mb-4 text-gray-600 dark:text-gray-400">
+                    <div class="mobilenews-update-card">
+                        <p>
                             <?php echo esc_html__('Check for new versions of the Mobile News theme directly from the GitHub repository.', 'mobilenews'); ?>
                         </p>
-                        <p class="mb-6">
-                            <strong><?php echo esc_html__('Current Repository:', 'mobilenews'); ?></strong> 
+                        <p>
+                            <strong><?php echo esc_html__('Current Repository:', 'mobilenews'); ?></strong>
                             <code>https://github.com/roedyrustam/mobilenews</code>
                         </p>
                         
@@ -616,8 +749,8 @@ function mobilenews_theme_options_page_html()
                             </button>
                         </form>
 
-                        <?php if (isset($_GET['update_check']) && $_GET['update_check'] === 'done'): ?>
-                            <div class="updated notice is-dismissible mt-4" style="margin-left:0; margin-top:20px;">
+                        <?php if (isset($_GET['update_check']) && sanitize_key(wp_unslash($_GET['update_check'])) === 'done'): ?>
+                            <div class="notice notice-success is-dismissible">
                                 <p><?php echo esc_html__('Update check completed. If a new version is available, you will see a notice in the standard WordPress updates area (Dashboard > Updates).', 'mobilenews'); ?></p>
                             </div>
                         <?php endif; ?>
@@ -678,22 +811,80 @@ function mobilenews_theme_options_sanitize($input)
         return $output;
     }
 
+    // Keys whose values are raw HTML/JS code (trusted admins only).
+    $code_keys = array(
+        'header_scripts',
+        'footer_scripts',
+        'livestream_embed',
+        'livestream_chat_embed',
+    );
+
     foreach ($input as $key => $value) {
-        // Handle different field types based on key
-        if (strpos($key, 'scripts') !== false || strpos($key, 'ads') !== false || strpos($key, 'embed') !== false) {
-            // Allow code in scripts, ads, and embed sections
-            $output[$key] = $value; // We trust the admin for these
-        } elseif (is_numeric($value)) {
-            $output[$key] = intval($value);
+        $key = sanitize_key($key);
+        if (empty($key)) {
+            continue;
+        }
+
+        $is_ad_code = (0 === strpos($key, 'ads_'))
+            && !in_array($key, array('ads_enable_mock', 'ads_in_article_paragraph'), true)
+            && !preg_match('/_(type|image|url|adsense_slot|adsense_format)$/', $key);
+
+        if ('google_ads_client_id' === $key) {
+            $output[$key] = function_exists('mobilenews_normalize_adsense_client')
+                ? mobilenews_normalize_adsense_client($value)
+                : sanitize_text_field($value);
+        } elseif (preg_match('/^ads_.+_adsense_slot$/', $key)) {
+            $output[$key] = preg_replace('/\D+/', '', (string) $value);
+        } elseif (preg_match('/^ads_.+_adsense_format$/', $key)) {
+            $allowed_formats = array('auto', 'horizontal', 'rectangle', 'vertical');
+            $output[$key] = in_array($value, $allowed_formats, true) ? $value : 'auto';
+        } elseif (in_array($key, $code_keys, true) || $is_ad_code) {
+            // Only users allowed to post unfiltered HTML may store raw scripts.
+            $output[$key] = current_user_can('unfiltered_html') ? $value : wp_kses_post($value);
+        } elseif (in_array($key, array('ads_enable_mock', 'google_ads_auto_ads', 'google_ads_ads_txt', 'sticky_header', 'enable_pwa', 'header_show_date', 'header_show_subscribe', 'enable_live_streaming', 'enable_citizen_news', 'livestream_is_active', 'ticker_enable', 'enable_views', 'single_show_progress_bar', 'single_show_author_meta', 'single_show_reading_time', 'single_show_related_posts', 'single_show_share', 'single_show_tags', 'single_show_author_bio', 'single_show_views', 'single_show_newsletter', 'archive_show_excerpt', 'homepage_hero_enable', 'homepage_spotlight_enable', 'homepage_local_news_enable', 'homepage_editors_pick_enable', 'homepage_quick_read_enable', 'homepage_latest_enable', 'homepage_newsletter_enable', 'footer_show_newsletter', 'bottomnav_enable', 'bottom_nav_autohide'), true)) {
+            $output[$key] = empty($value) ? 0 : 1;
+        } elseif ('border_radius' === $key) {
+            $output[$key] = number_format(max(0, min(2, (float) $value)), 2, '.', '');
+        } elseif ('archive_posts_per_page' === $key) {
+            $output[$key] = max(1, min(50, absint($value)));
+        } elseif ('site_width' === $key) {
+            $output[$key] = max(960, min(1920, absint($value)));
+        } elseif (in_array($key, array('ticker_count', 'single_related_posts_count', 'ads_in_article_paragraph', 'ticker_category', 'trending_category_id', 'homepage_hero_category', 'homepage_spotlight_cat1', 'homepage_spotlight_cat2', 'homepage_editors_pick_category', 'homepage_editors_pick_count', 'homepage_quick_read_count', 'homepage_quick_read_offset', 'homepage_latest_count', 'homepage_latest_offset'), true)) {
+            $output[$key] = absint($value);
+        } elseif ('dark_mode_default' === $key) {
+            $output[$key] = in_array($value, array('auto', 'light', 'dark'), true) ? $value : 'auto';
+        } elseif ('single_share_variant' === $key) {
+            $output[$key] = in_array($value, array('compact', 'full'), true) ? $value : 'compact';
+        } elseif ('single_share_position' === $key) {
+            $output[$key] = in_array($value, array('top', 'bottom', 'both'), true) ? $value : 'top';
+        } elseif (strpos($key, 'color') !== false || in_array($key, array('header_bg', 'body_bg'), true)) {
+            $color = sanitize_hex_color($value);
+            $output[$key] = $color ? $color : '';
+        } elseif (in_array($key, array('single_newsletter_text', 'homepage_newsletter_text', 'footer_about', 'contact_address'), true)) {
+            $output[$key] = sanitize_textarea_field($value);
         } elseif (strpos($key, 'url') !== false) {
             $output[$key] = esc_url_raw($value);
-        } elseif (strpos($key, 'color') !== false) {
-            $output[$key] = sanitize_hex_color($value);
+        } elseif (in_array($key, array('heading_font', 'body_font'), true)) {
+            $allowed_fonts = array('Epilogue', 'Inter', 'Noto Sans', 'Lora', 'Roboto', 'Open Sans', 'Merriweather');
+            $output[$key] = in_array($value, $allowed_fonts, true) ? $value : 'Epilogue';
         } else {
             $output[$key] = sanitize_text_field($value);
         }
     }
     return $output;
+}
+
+/**
+ * Detect whether a dedicated SEO plugin is active so the theme can avoid
+ * emitting duplicate meta tags and JSON-LD.
+ */
+function mobilenews_seo_plugin_active()
+{
+    return defined('WPSEO_VERSION')
+        || defined('RANK_MATH_VERSION')
+        || defined('AIOSEO_VERSION')
+        || defined('SEOPRESS_VERSION')
+        || class_exists('The_SEO_Framework\\Load');
 }
 
 // 5. Helper Function

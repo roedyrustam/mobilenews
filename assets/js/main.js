@@ -1,111 +1,155 @@
-jQuery(document).ready(function ($) {
-    const weatherWidget = $('#weather-widget');
-    const localNewsContainer = $('#local-news-container');
-    const scrollToTopBtn = $('#scroll-to-top');
-    const bottomNav = $('#mobile-bottom-nav');
+(function () {
+    'use strict';
 
-    // --- Dark Mode Logic ---
-    const html = document.documentElement;
-    const themeToggles = document.querySelectorAll(
-        '#theme-toggle, #theme-toggle-mobile, #drawer-theme-toggle'
-    );
+    var config = window.mobilenews_ajax || {};
+    var html = document.documentElement;
 
-    // Apply saved preference immediately on load
-    if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        html.classList.add('dark');
-    } else {
-        html.classList.remove('dark');
-    }
-
-    themeToggles.forEach(toggle => {
-        toggle.addEventListener('click', (e) => {
-            e.preventDefault();
-            if (html.classList.contains('dark')) {
-                html.classList.remove('dark');
-                localStorage.theme = 'light';
-            } else {
-                html.classList.add('dark');
-                localStorage.theme = 'dark';
-            }
-        });
-    });
-
-    // 1. Get User Location
-    function getUserLocation() {
-        fetch('https://ipapi.co/json/')
-            .then(response => response.json())
-            .then(data => {
-                const city = data.city;
-                console.log('Detected Location:', city);
-                getWeather(city);
-                getLocalNews(city);
-            })
-            .catch(error => {
-                console.error('Error fetching location:', error);
-                weatherWidget.html('<span class="weather-error">Weather unavailable</span>');
-                getLocalNews('Jakarta');
-            });
-    }
-
-    // 2. Fetch Weather
-    function getWeather(city) {
-        const apiKey = mobilenews_ajax.weather_api_key;
-        if (apiKey) {
-            const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${apiKey}`;
-            fetch(weatherUrl)
-                .then(res => res.json())
-                .then(data => {
-                    const temp = Math.round(data.main.temp);
-                    const weatherMain = data.weather[0].main.toLowerCase();
-                    let icon = '☀️';
-                    if (weatherMain.includes('cloud')) icon = '☁️';
-                    if (weatherMain.includes('rain')) icon = '🌧️';
-                    if (weatherMain.includes('drizzle')) icon = '🌦️';
-                    if (weatherMain.includes('thunder')) icon = '⚡';
-                    if (weatherMain.includes('snow')) icon = '❄️';
-                    if (weatherMain.includes('clear')) icon = '☀️';
-                    if (weatherMain.includes('mist') || weatherMain.includes('fog')) icon = '🌫️';
-                    renderWeatherWidget(city, temp, icon);
-                })
-                .catch(() => getWeatherOpenMeteo(city));
+    function ready(fn) {
+        if (document.readyState !== 'loading') {
+            fn();
         } else {
-            getWeatherOpenMeteo(city);
+            document.addEventListener('DOMContentLoaded', fn);
         }
     }
 
-    function renderWeatherWidget(city, temp, icon) {
-        const accuLink = `https://www.accuweather.com/id/search-locations?query=${encodeURIComponent(city)}`;
-        const html = `
-            <a href="${accuLink}" target="_blank" rel="noopener" class="weather-link" style="text-decoration:none; display:flex; align-items:center; color:inherit;">
-                <div class="weather-info">
-                    <span class="weather-icon" style="font-size:1.2rem; margin-right:5px;">${icon}</span>
-                    <span class="weather-city" style="font-size:14px; font-weight:600;">${city}</span>
-                    <span class="weather-temp" style="font-size:14px; margin-left:4px;">${temp}°C</span>
-                </div>
-            </a>
-        `;
-        weatherWidget.html(html);
+    /* Keep keyboard focus inside an open dialog/drawer while Tab is pressed. */
+    function trapFocus(container, e) {
+        if (e.key !== 'Tab') return;
+
+        var focusables = Array.prototype.filter.call(
+            container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+            function (el) {
+                return el.offsetParent !== null || el === document.activeElement;
+            }
+        );
+
+        if (!focusables.length) return;
+
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
     }
 
-    function getWeatherOpenMeteo(city) {
-        fetch('https://ipapi.co/json/')
-            .then(res => res.json())
-            .then(locData => {
-                const lat = locData.latitude;
-                const lon = locData.longitude;
-                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`;
-                fetch(weatherUrl)
-                    .then(res => res.json())
-                    .then(weatherData => {
-                        const temp = Math.round(weatherData.current_weather.temperature);
-                        const wcode = weatherData.current_weather.weathercode;
-                        const icon = getWeatherIcon(wcode);
-                        renderWeatherWidget(city, temp, icon);
-                    });
+    /* ---------------------------------------------------------------
+     * Dark mode
+     * ------------------------------------------------------------- */
+    function initDarkMode() {
+        var toggles = document.querySelectorAll('#theme-toggle, #theme-toggle-mobile, #drawer-theme-toggle');
+        var themeColorMeta = document.querySelector('meta[name="theme-color"]');
+        var defaultThemeColor = themeColorMeta ? themeColorMeta.getAttribute('content') : '';
+        var mediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+        function applyTheme(isDark) {
+            html.classList.toggle('dark', isDark);
+            html.classList.toggle('light', !isDark);
+            html.style.colorScheme = isDark ? 'dark' : 'light';
+
+            toggles.forEach(function (toggle) {
+                if (toggle.id === 'drawer-theme-toggle') {
+                    toggle.setAttribute('aria-checked', isDark ? 'true' : 'false');
+                } else {
+                    toggle.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+                }
             });
+
+            if (themeColorMeta) {
+                themeColorMeta.setAttribute('content', isDark ? '#09090b' : (defaultThemeColor || '#168098'));
+            }
+
+            document.dispatchEvent(new CustomEvent('mobilenews:themechange', { detail: { dark: isDark } }));
+        }
+
+        function getStoredTheme() {
+            try {
+                var value = localStorage.getItem('theme');
+                return (value === 'dark' || value === 'light') ? value : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        toggles.forEach(function (toggle) {
+            toggle.addEventListener('click', function (e) {
+                e.preventDefault();
+                var next = !html.classList.contains('dark');
+                try {
+                    localStorage.setItem('theme', next ? 'dark' : 'light');
+                } catch (err) { /* ignore */ }
+                applyTheme(next);
+            });
+        });
+
+        // Follow OS preference changes while the visitor has not chosen manually
+        // and the site's default color scheme follows the system.
+        if (mediaQuery && typeof mediaQuery.addEventListener === 'function') {
+            mediaQuery.addEventListener('change', function (event) {
+                if (getStoredTheme() === null && (!config.dark_mode_default || config.dark_mode_default === 'auto')) {
+                    applyTheme(event.matches);
+                }
+            });
+        }
+
+        // Keep multiple tabs in sync.
+        window.addEventListener('storage', function (event) {
+            if (event.key === 'theme') {
+                var stored = getStoredTheme();
+                if (stored !== null) {
+                    applyTheme(stored === 'dark');
+                }
+            }
+        });
+
+        applyTheme(html.classList.contains('dark'));
     }
 
-    function getWeatherIcon(code) {
+    /* ---------------------------------------------------------------
+     * Location, weather & local news (only fetched when needed)
+     * ------------------------------------------------------------- */
+    var locationPromise = null;
+
+    function fetchLocation() {
+        if (locationPromise) {
+            return locationPromise;
+        }
+
+        try {
+            var cached = sessionStorage.getItem('mobilenews_location');
+            if (cached) {
+                locationPromise = Promise.resolve(JSON.parse(cached));
+                return locationPromise;
+            }
+        } catch (err) { /* ignore */ }
+
+        locationPromise = fetch('https://ipapi.co/json/')
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('Location lookup failed');
+                }
+                return response.json();
+            })
+            .then(function (data) {
+                var location = {
+                    city: typeof data.city === 'string' ? data.city : '',
+                    latitude: data.latitude,
+                    longitude: data.longitude
+                };
+                try {
+                    sessionStorage.setItem('mobilenews_location', JSON.stringify(location));
+                } catch (err) { /* ignore */ }
+                return location;
+            });
+
+        return locationPromise;
+    }
+
+    function weatherIconFromCode(code) {
         if (code === 0) return '☀️';
         if (code >= 1 && code <= 3) return '⛅';
         if (code >= 45 && code <= 48) return '🌫️';
@@ -116,260 +160,593 @@ jQuery(document).ready(function ($) {
         return '🌡️';
     }
 
-    // 3. Fetch Local News via AJAX
-    function getLocalNews(city) {
-        if ($('body').hasClass('home')) {
-            const newsGrid = $('#local-news-grid');
-            let skeletonHtml = '';
-            for (let i = 0; i < 4; i++) {
-                skeletonHtml += `
-                    <div class="skeleton-card">
-                        <div class="skeleton-image"></div>
-                        <div class="skeleton-content">
-                            <div class="skeleton-line"></div>
-                            <div class="skeleton-line short"></div>
-                        </div>
-                    </div>
-                `;
-            }
-            newsGrid.html(skeletonHtml);
+    function renderWeatherWidget(widget, city, temp, icon) {
+        if (!widget) return;
 
-            $.ajax({
-                url: mobilenews_ajax.ajax_url,
-                type: 'POST',
-                data: {
-                    action: 'get_local_news',
-                    nonce: mobilenews_ajax.nonce,
-                    city: city
-                },
-                success: function (response) {
-                    newsGrid.html(response);
-                    $('.local-news-title span').text(city);
+        var link = document.createElement('a');
+        link.href = 'https://www.accuweather.com/id/search-locations?query=' + encodeURIComponent(city);
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.className = 'weather-link';
+        link.style.cssText = 'text-decoration:none; display:flex; align-items:center; color:inherit;';
+
+        var info = document.createElement('div');
+        info.className = 'weather-info';
+
+        var iconEl = document.createElement('span');
+        iconEl.className = 'weather-icon';
+        iconEl.style.cssText = 'font-size:1.2rem; margin-right:5px;';
+        iconEl.textContent = icon;
+
+        var cityEl = document.createElement('span');
+        cityEl.className = 'weather-city';
+        cityEl.style.cssText = 'font-size:14px; font-weight:600;';
+        cityEl.textContent = city;
+
+        var tempEl = document.createElement('span');
+        tempEl.className = 'weather-temp';
+        tempEl.style.cssText = 'font-size:14px; margin-left:4px;';
+        tempEl.textContent = temp + '°C';
+
+        info.appendChild(iconEl);
+        info.appendChild(cityEl);
+        info.appendChild(tempEl);
+        link.appendChild(info);
+
+        widget.textContent = '';
+        widget.appendChild(link);
+    }
+
+    function getWeatherOpenMeteo(widget, location) {
+        if (!location || typeof location.latitude === 'undefined' || typeof location.longitude === 'undefined') {
+            widget.textContent = 'Cuaca tidak tersedia';
+            return;
+        }
+
+        var url = 'https://api.open-meteo.com/v1/forecast?latitude=' +
+            encodeURIComponent(location.latitude) + '&longitude=' +
+            encodeURIComponent(location.longitude) + '&current_weather=true';
+
+        fetch(url)
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                if (!data || !data.current_weather) {
+                    throw new Error('Weather data unavailable');
                 }
+                var temp = Math.round(data.current_weather.temperature);
+                renderWeatherWidget(widget, location.city || 'Lokasi Anda', temp, weatherIconFromCode(data.current_weather.weathercode));
+            })
+            .catch(function () {
+                widget.textContent = 'Cuaca tidak tersedia';
+            });
+    }
+
+    function getWeather(widget, location) {
+        var city = location.city || '';
+        if (!city) {
+            getWeatherOpenMeteo(widget, location);
+            return;
+        }
+
+        var apiKey = config.weather_api_key;
+        if (!apiKey) {
+            getWeatherOpenMeteo(widget, location);
+            return;
+        }
+
+        var url = 'https://api.openweathermap.org/data/2.5/weather?q=' +
+            encodeURIComponent(city) + '&units=metric&appid=' + encodeURIComponent(apiKey);
+
+        fetch(url)
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                if (!data || !data.main || !data.weather || !data.weather.length) {
+                    throw new Error('Weather data unavailable');
+                }
+                var temp = Math.round(data.main.temp);
+                var weatherMain = String(data.weather[0].main || '').toLowerCase();
+                var icon = '☀️';
+                if (weatherMain.indexOf('cloud') !== -1) icon = '☁️';
+                if (weatherMain.indexOf('rain') !== -1) icon = '🌧️';
+                if (weatherMain.indexOf('drizzle') !== -1) icon = '🌦️';
+                if (weatherMain.indexOf('thunder') !== -1) icon = '⚡';
+                if (weatherMain.indexOf('snow') !== -1) icon = '❄️';
+                if (weatherMain.indexOf('clear') !== -1) icon = '☀️';
+                if (weatherMain.indexOf('mist') !== -1 || weatherMain.indexOf('fog') !== -1) icon = '🌫️';
+                renderWeatherWidget(widget, city, temp, icon);
+            })
+            .catch(function () {
+                getWeatherOpenMeteo(widget, location);
+            });
+    }
+
+    function getLocalNews(city) {
+        var grid = document.getElementById('local-news-grid');
+        if (!grid || !city) return;
+
+        var skeletons = '';
+        for (var i = 0; i < 4; i++) {
+            skeletons += '<div class="skeleton-card"><div class="skeleton-image"></div><div class="skeleton-content"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>';
+        }
+        grid.innerHTML = skeletons;
+
+        var body = new FormData();
+        body.append('action', 'get_local_news');
+        body.append('nonce', config.nonce || '');
+        body.append('city', city);
+
+        fetch(config.ajax_url, { method: 'POST', body: body, credentials: 'same-origin' })
+            .then(function (res) { return res.text(); })
+            .then(function (response) {
+                grid.innerHTML = response;
+                var label = document.querySelector('.local-news-title span');
+                if (label) {
+                    label.textContent = city;
+                }
+            })
+            .catch(function () {
+                grid.textContent = 'Gagal memuat berita lokal.';
+            });
+    }
+
+    window.mobilenewsLocate = function () {
+        return fetchLocation()
+            .then(function (location) {
+                var city = location.city || '';
+                return city;
+            })
+            .catch(function () {
+                return '';
+            });
+    };
+
+    function initGeoFeatures() {
+        var weatherWidget = document.getElementById('weather-widget');
+        var localNewsGrid = document.getElementById('local-news-grid');
+
+        if (!weatherWidget && !localNewsGrid) {
+            return;
+        }
+
+        fetchLocation()
+            .then(function (location) {
+                if (weatherWidget) {
+                    getWeather(weatherWidget, location);
+                }
+                if (localNewsGrid) {
+                    getLocalNews(location.city || 'Jakarta');
+                }
+            })
+            .catch(function () {
+                if (weatherWidget) {
+                    weatherWidget.textContent = 'Cuaca tidak tersedia';
+                }
+                if (localNewsGrid) {
+                    getLocalNews('Jakarta');
+                }
+            });
+    }
+
+    function initRegionalLocate() {
+        var btn = document.getElementById('regional-detect-location');
+        if (!btn) return;
+
+        btn.addEventListener('click', function () {
+            btn.disabled = true;
+            window.mobilenewsLocate().then(function (city) {
+                var form = btn.closest('form');
+                var select = form ? form.querySelector('select[name="region"]') : null;
+                if (city && select) {
+                    var cityLower = city.toLowerCase();
+                    var match = null;
+                    Array.prototype.forEach.call(select.options, function (option) {
+                        if (!option.value) return;
+                        var valueLower = option.value.toLowerCase();
+                        if (cityLower.indexOf(valueLower) !== -1 || valueLower.indexOf(cityLower) !== -1) {
+                            match = option;
+                        }
+                    });
+                    if (match) {
+                        select.value = match.value;
+                        form.submit();
+                        return;
+                    }
+                }
+                btn.disabled = false;
+            });
+        });
+    }
+
+    /* ---------------------------------------------------------------
+     * Archive filter chips & load more
+     * ------------------------------------------------------------- */
+    function initArchive() {
+        var container = document.getElementById('mobilenews-archive-posts-container');
+        var chips = document.querySelectorAll('.filter-chip');
+        var loadMore = document.getElementById('mobilenews-load-more');
+        var spinner = document.getElementById('load-more-spinner');
+        var postList = document.getElementById('mobilenews-post-list');
+
+        function archiveRequest(params) {
+            var body = new FormData();
+            body.append('action', 'mobilenews_filter_archive');
+            body.append('nonce', config.nonce || '');
+            Object.keys(params).forEach(function (key) {
+                body.append(key, params[key]);
+            });
+            return fetch(config.ajax_url, { method: 'POST', body: body, credentials: 'same-origin' })
+                .then(function (res) { return res.text(); });
+        }
+
+        chips.forEach(function (chip) {
+            chip.addEventListener('click', function (e) {
+                e.preventDefault();
+                if (!container) return;
+
+                var activeClasses = ['active', 'bg-primary', 'text-white'];
+                var idleClasses = ['bg-soft-gray', 'text-text-dark', 'dark:bg-zinc-800', 'dark:text-white'];
+
+                chips.forEach(function (c) {
+                    c.classList.remove.apply(c.classList, activeClasses);
+                    c.classList.add.apply(c.classList, idleClasses);
+                });
+                chip.classList.remove.apply(chip.classList, idleClasses);
+                chip.classList.add.apply(chip.classList, activeClasses);
+
+                var catField = document.getElementById('current-archive-cat');
+                container.style.opacity = '0.5';
+
+                archiveRequest({
+                    category_id: catField ? catField.value : 0,
+                    tag_id: chip.dataset.tagId || 'all',
+                    paged: 1
+                }).then(function (response) {
+                    container.innerHTML = response;
+                    container.style.opacity = '1';
+                    if (loadMore) {
+                        loadMore.dataset.page = '1';
+                        loadMore.style.display = '';
+                    }
+                }).catch(function () {
+                    container.style.opacity = '1';
+                });
+            });
+        });
+
+        if (loadMore) {
+            loadMore.addEventListener('click', function () {
+                var currentPage = parseInt(loadMore.dataset.page || '1', 10);
+                var maxPage = parseInt(loadMore.dataset.maxPage || '1', 10);
+                var catField = document.getElementById('current-archive-cat');
+                var activeChip = document.querySelector('.filter-chip.active');
+                var activeTag = activeChip ? (activeChip.dataset.tagId || 'all') : 'all';
+                var isHome = loadMore.dataset.isHome === 'true';
+
+                if (currentPage >= maxPage) {
+                    loadMore.style.display = 'none';
+                    return;
+                }
+
+                loadMore.disabled = true;
+                if (spinner) spinner.classList.remove('hidden');
+
+                archiveRequest({
+                    category_id: catField ? catField.value : 0,
+                    tag_id: activeTag,
+                    paged: currentPage + 1,
+                    is_home: isHome ? 'true' : 'false'
+                }).then(function (response) {
+                    if (response.trim() !== '') {
+                        if (isHome && postList) {
+                            postList.insertAdjacentHTML('beforeend', response);
+                        } else if (container) {
+                            container.insertAdjacentHTML('beforeend', response);
+                        }
+                        loadMore.dataset.page = String(currentPage + 1);
+                        if (currentPage + 1 >= maxPage) {
+                            loadMore.style.display = 'none';
+                        }
+                    } else {
+                        loadMore.style.display = 'none';
+                    }
+                    loadMore.disabled = false;
+                    if (spinner) spinner.classList.add('hidden');
+                }).catch(function () {
+                    loadMore.disabled = false;
+                    if (spinner) spinner.classList.add('hidden');
+                });
             });
         }
     }
 
-    // 4. Scroll to Top
-    $(window).scroll(function () {
-        if ($(this).scrollTop() > 300) {
-            scrollToTopBtn.removeClass('opacity-0 invisible translate-y-10').addClass('opacity-100 visible translate-y-0');
-        } else {
-            scrollToTopBtn.addClass('opacity-0 invisible translate-y-10').removeClass('opacity-100 visible translate-y-0');
+    /* ---------------------------------------------------------------
+     * Reading progress bar
+     * ------------------------------------------------------------- */
+    function initReadingProgress() {
+        var progressBar = document.getElementById('reading-progress-bar');
+        if (!progressBar) return;
+
+        var update = function () {
+            var scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            var percent = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+            progressBar.style.width = Math.max(0, Math.min(100, percent)) + '%';
+        };
+
+        window.addEventListener('scroll', update, { passive: true });
+        update();
+    }
+
+    /* ---------------------------------------------------------------
+     * Search overlay
+     * ------------------------------------------------------------- */
+    function initSearchOverlay() {
+        var overlay = document.getElementById('mobilenews-search-overlay');
+        var input = document.getElementById('mobilenews-search-input');
+        var closeBtn = document.getElementById('mobilenews-search-close');
+        var triggers = document.querySelectorAll('.mobilenews-search-trigger, .search-toggle-btn');
+        if (!overlay) return;
+
+        var lastFocused = null;
+
+        function openSearch(e) {
+            if (e) e.preventDefault();
+            lastFocused = document.activeElement;
+            overlay.inert = false;
+            overlay.removeAttribute('inert');
+            overlay.classList.add('active');
+            overlay.classList.remove('hidden');
+            overlay.style.display = 'flex';
+            overlay.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('overflow-hidden');
+            if (input) setTimeout(function () { input.focus(); }, 50);
         }
-    });
 
-    scrollToTopBtn.on('click', function (e) {
-        e.preventDefault();
-        $('html, body').animate({ scrollTop: 0 }, 600);
-        return false;
-    });
+        function closeSearch() {
+            if (!overlay.classList.contains('active')) return;
+            overlay.classList.remove('active');
+            overlay.setAttribute('aria-hidden', 'true');
+            overlay.setAttribute('inert', '');
+            setTimeout(function () {
+                overlay.classList.add('hidden');
+                overlay.style.display = 'none';
+                document.body.classList.remove('overflow-hidden');
+                if (lastFocused && typeof lastFocused.focus === 'function') {
+                    lastFocused.focus();
+                }
+            }, 250);
+        }
 
+        triggers.forEach(function (trigger) {
+            trigger.addEventListener('click', openSearch);
+        });
+        if (closeBtn) closeBtn.addEventListener('click', closeSearch);
 
-    // 5. Archive Page Filtering
-    $('.filter-chip').on('click', function (e) {
-        e.preventDefault();
-        const button = $(this);
-        const tagId = button.data('tag-id');
-        const catId = $('#current-archive-cat').val();
+        document.addEventListener('keydown', function (e) {
+            if (!overlay.classList.contains('active')) return;
+            if (e.key === 'Escape') {
+                closeSearch();
+                return;
+            }
+            trapFocus(overlay, e);
+        });
+    }
 
-        $('.filter-chip').removeClass('active bg-primary text-white').addClass('bg-soft-gray text-text-dark dark:bg-zinc-800 dark:text-white');
-        button.removeClass('bg-soft-gray text-text-dark dark:bg-zinc-800 dark:text-white').addClass('active bg-primary text-white');
+    /* ---------------------------------------------------------------
+     * Mobile drawer menu
+     * ------------------------------------------------------------- */
+    function initMobileMenu() {
+        var toggle = document.getElementById('mobile-menu-toggle');
+        var closeBtn = document.getElementById('mobile-menu-close');
+        var bottomBtn = document.getElementById('mobile-menu-trigger-bottom');
+        var overlay = document.getElementById('mobile-menu-overlay');
+        var menu = document.getElementById('mobile-menu-container');
+        if (!menu) return;
 
-        const container = $('#mobilenews-archive-posts-container');
-        container.css('opacity', '0.5');
+        function openMenu(e) {
+            if (e) e.preventDefault();
+            overlay.classList.remove('hidden', 'pointer-events-none', 'opacity-0');
+            overlay.classList.add('opacity-100', 'pointer-events-auto');
+            menu.classList.remove('hidden');
+            setTimeout(function () {
+                menu.classList.remove('-translate-x-full');
+                menu.classList.add('translate-x-0');
+            }, 10);
+            document.body.classList.add('overflow-hidden');
+            menu.removeAttribute('inert');
+            menu.inert = false;
+            menu.setAttribute('aria-hidden', 'false');
+            if (toggle) toggle.setAttribute('aria-expanded', 'true');
+            setTimeout(function () {
+                if (closeBtn) closeBtn.focus();
+            }, 60);
+        }
 
-        $.ajax({
-            url: mobilenews_ajax.ajax_url,
-            type: 'POST',
-            data: {
-                action: 'mobilenews_filter_archive',
-                category_id: catId,
-                tag_id: tagId,
-                nonce: mobilenews_ajax.nonce
-            },
-            success: function (response) {
-                container.html(response);
-                container.css('opacity', '1');
-            },
-            error: function () {
-                container.css('opacity', '1');
-                alert('Gagal memuat berita.');
+        function closeMenu() {
+            overlay.classList.remove('opacity-100', 'pointer-events-auto');
+            overlay.classList.add('opacity-0', 'pointer-events-none');
+            menu.classList.remove('translate-x-0');
+            menu.classList.add('-translate-x-full');
+            document.body.classList.remove('overflow-hidden');
+            menu.setAttribute('aria-hidden', 'true');
+            menu.setAttribute('inert', '');
+            menu.inert = true;
+            if (toggle) {
+                toggle.setAttribute('aria-expanded', 'false');
+                if (document.activeElement && menu.contains(document.activeElement)) {
+                    toggle.focus();
+                }
+            }
+            setTimeout(function () {
+                overlay.classList.add('hidden');
+                menu.classList.add('hidden');
+            }, 300);
+        }
+
+        if (toggle) toggle.addEventListener('click', openMenu);
+        if (bottomBtn) bottomBtn.addEventListener('click', openMenu);
+        if (closeBtn) closeBtn.addEventListener('click', closeMenu);
+        if (overlay) overlay.addEventListener('click', closeMenu);
+
+        menu.querySelectorAll('a').forEach(function (link) {
+            link.addEventListener('click', function () {
+                if (!link.classList.contains('mobile-menu-toggle')) {
+                    closeMenu();
+                }
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            var submenuToggle = e.target.closest('.mobile-menu-toggle');
+            if (!submenuToggle) return;
+            e.preventDefault();
+            var parent = submenuToggle.parentElement;
+            var submenu = parent ? parent.nextElementSibling : null;
+            if (submenu && submenu.tagName === 'UL') {
+                submenu.classList.toggle('hidden');
+                var isExpanded = !submenu.classList.contains('hidden');
+                submenuToggle.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+                var icon = submenuToggle.querySelector('span');
+                if (icon) icon.classList.toggle('rotate-180');
+                submenuToggle.classList.toggle('text-primary');
             }
         });
-    });
 
-    // 6. Load More Button
-    $('#mobilenews-load-more').on('click', function () {
-        const button = $(this);
-        const spinner = $('#load-more-spinner');
-        const catId = $('#current-archive-cat').val();
-        const activeTag = $('.filter-chip.active').data('tag-id') || 'all';
+        var touchStartX = 0;
+        menu.addEventListener('touchstart', function (e) {
+            touchStartX = e.changedTouches[0].clientX;
+        }, { passive: true });
 
-        let currentPage = parseInt(button.data('page'));
-        const maxPage = parseInt(button.data('max-page'));
-        const isHome = button.data('is-home') || false;
+        menu.addEventListener('touchend', function (e) {
+            var touchEndX = e.changedTouches[0].clientX;
+            if (touchEndX - touchStartX < -100) {
+                closeMenu();
+            }
+        }, { passive: true });
 
-        if (currentPage >= maxPage) {
-            button.hide();
+        document.addEventListener('keydown', function (e) {
+            if (!toggle || toggle.getAttribute('aria-expanded') !== 'true') return;
+            if (e.key === 'Escape') {
+                closeMenu();
+                return;
+            }
+            trapFocus(menu, e);
+        });
+
+        var exploreTrigger = document.getElementById('mobile-explore-trigger');
+        if (exploreTrigger) {
+            exploreTrigger.addEventListener('click', function (e) {
+                e.preventDefault();
+                var searchTrigger = document.querySelector('.mobilenews-search-trigger');
+                if (searchTrigger) searchTrigger.click();
+            });
+        }
+    }
+
+    /* ---------------------------------------------------------------
+     * Scroll to top & bottom nav autohide & sticky ad
+     * ------------------------------------------------------------- */
+    function initScrollUi() {
+        var scrollToTopBtn = document.getElementById('scroll-to-top');
+        var bottomNav = document.getElementById('mobile-bottom-nav');
+
+        if (scrollToTopBtn) {
+            window.addEventListener('scroll', function () {
+                if ((window.pageYOffset || document.documentElement.scrollTop) > 300) {
+                    scrollToTopBtn.classList.remove('opacity-0', 'invisible', 'translate-y-10');
+                    scrollToTopBtn.classList.add('opacity-100', 'visible', 'translate-y-0');
+                } else {
+                    scrollToTopBtn.classList.add('opacity-0', 'invisible', 'translate-y-10');
+                    scrollToTopBtn.classList.remove('opacity-100', 'visible', 'translate-y-0');
+                }
+            }, { passive: true });
+
+            scrollToTopBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        }
+
+        if (bottomNav && config.bottom_nav_autohide) {
+            var lastScrollTop = 0;
+            window.addEventListener('scroll', function () {
+                var st = window.pageYOffset || document.documentElement.scrollTop;
+                if (st > lastScrollTop && st > 100) {
+                    bottomNav.style.transform = 'translateY(100%)';
+                } else {
+                    bottomNav.style.transform = 'translateY(0)';
+                }
+                lastScrollTop = st;
+            }, { passive: true });
+        }
+
+        var stickyAd = document.getElementById('mobilenews-sticky-ad');
+        var closeStickyAd = document.getElementById('close-sticky-ad');
+        if (stickyAd) {
+            try {
+                if (sessionStorage.getItem('mobilenews_sticky_ad_closed') === '1') {
+                    stickyAd.style.display = 'none';
+                }
+            } catch (err) { /* ignore */ }
+
+            if (closeStickyAd) {
+                closeStickyAd.addEventListener('click', function () {
+                    stickyAd.style.transform = 'translateY(150%)';
+                    try {
+                        sessionStorage.setItem('mobilenews_sticky_ad_closed', '1');
+                    } catch (err) { /* ignore */ }
+                    setTimeout(function () {
+                        stickyAd.style.display = 'none';
+                    }, 300);
+                });
+            }
+        }
+    }
+
+    /* ---------------------------------------------------------------
+     * PWA service worker (manifest link is printed by inc/pwa.php)
+     * ------------------------------------------------------------- */
+    function initPWA() {
+        if (!config.sw_url || !('serviceWorker' in navigator) || !window.isSecureContext) {
             return;
         }
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register(config.sw_url).catch(function () { /* ignore */ });
+        });
+    }
 
-        button.attr('disabled', true);
-        spinner.removeClass('hidden');
+    /* Icon fonts render ligature text; hide decorative icons from assistive tech. */
+    function initDecorativeIcons() {
+        var icons = document.querySelectorAll('.material-symbols-outlined, i[class^="ri-"], i[class*=" ri-"]');
+        icons.forEach(function (icon) {
+            icon.setAttribute('aria-hidden', 'true');
+            icon.setAttribute('focusable', 'false');
+        });
+    }
 
-        $.ajax({
-            url: mobilenews_ajax.ajax_url,
-            type: 'POST',
-            data: {
-                action: 'mobilenews_filter_archive',
-                category_id: catId,
-                tag_id: activeTag,
-                paged: currentPage + 1,
-                is_home: isHome,
-                nonce: mobilenews_ajax.nonce
-            },
-            success: function (response) {
-                if (response.trim() !== '') {
-                    $('#mobilenews-post-list').append(response);
-                    button.data('page', currentPage + 1);
-                    if ((currentPage + 1) >= maxPage) button.hide();
+    function initHistoryBack() {
+        document.querySelectorAll('[data-history-back]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                if (window.history.length > 1) {
+                    window.history.back();
                 } else {
-                    button.hide();
+                    window.location.href = '/';
                 }
-                button.attr('disabled', false);
-                spinner.addClass('hidden');
-            },
-            error: function () {
-                button.attr('disabled', false);
-                spinner.addClass('hidden');
-                alert('Gagal memuat berita.');
-            }
-        });
-    });
-
-    // 7. Reading Progress Bar
-    const progressBar = $('#reading-progress-bar');
-    if (progressBar.length) {
-        $(window).scroll(function () {
-            const scrollTop = $(window).scrollTop();
-            const docHeight = $(document).height() - $(window).height();
-            const scrollPercent = (scrollTop / docHeight) * 100;
-            progressBar.css('width', scrollPercent + '%');
+            });
         });
     }
 
-    // 8. Search Overlay
-    const searchOverlay = $('#mobilenews-search-overlay');
-    const searchInput = $('#mobilenews-search-input');
-    const searchClose = $('#mobilenews-search-close');
-
-    function openSearch() {
-        searchOverlay.addClass('active').removeClass('hidden').css('display', 'flex');
-        setTimeout(() => searchInput.focus(), 300);
-        $('body').addClass('overflow-hidden');
-    }
-
-    function closeSearch() {
-        searchOverlay.removeClass('active');
-        setTimeout(() => {
-            searchOverlay.addClass('hidden').css('display', 'none');
-            $('body').removeClass('overflow-hidden');
-        }, 500);
-    }
-
-    $(document).on('click', '.mobilenews-search-trigger, .search-toggle-btn', function (e) {
-        e.preventDefault();
-        openSearch();
+    ready(function () {
+        initDarkMode();
+        initGeoFeatures();
+        initRegionalLocate();
+        initArchive();
+        initReadingProgress();
+        initSearchOverlay();
+        initMobileMenu();
+        initScrollUi();
+        initPWA();
+        initHistoryBack();
+        initDecorativeIcons();
     });
-
-    searchClose.on('click', closeSearch);
-
-    $(document).on('keydown', function (e) {
-        if (e.key === "Escape") closeSearch();
-    });
-
-    // 9. Mobile Menu & Drawer
-    const mobileMenuBtn = $('#mobile-menu-toggle');
-    const mobileMenuCloseBtn = $('#mobile-menu-close');
-    const mobileMenuBottomBtn = $('#mobile-menu-trigger-bottom');
-    const mobileMenuOverlay = $('#mobile-menu-overlay');
-    const mobileMenu = $('#mobile-menu-container');
-
-    function openMobileMenu() {
-        mobileMenuOverlay.removeClass('hidden pointer-events-none opacity-0').addClass('opacity-100 pointer-events-auto');
-        mobileMenu.removeClass('hidden');
-        setTimeout(() => mobileMenu.removeClass('-translate-x-full').addClass('translate-x-0'), 10);
-        $('body').addClass('overflow-hidden');
-    }
-
-    function closeMobileMenu() {
-        mobileMenuOverlay.removeClass('opacity-100 pointer-events-auto').addClass('opacity-0 pointer-events-none');
-        mobileMenu.removeClass('translate-x-0').addClass('-translate-x-full');
-        $('body').removeClass('overflow-hidden');
-        setTimeout(() => {
-            mobileMenuOverlay.addClass('hidden');
-            mobileMenu.addClass('hidden');
-        }, 300);
-    }
-
-    mobileMenuBtn.on('click', function (e) {
-        e.preventDefault();
-        openMobileMenu();
-    });
-
-    mobileMenuCloseBtn.on('click', closeMobileMenu);
-    mobileMenuOverlay.on('click', closeMobileMenu);
-    mobileMenuBottomBtn.on('click', function (e) {
-        e.preventDefault();
-        openMobileMenu();
-    });
-
-    mobileMenu.find('a').on('click', function () {
-        if (!$(this).hasClass('mobile-menu-toggle')) {
-            closeMobileMenu();
-        }
-    });
-
-    // Submenu Toggle
-    $(document).on('click', '.mobile-menu-toggle', function (e) {
-        e.preventDefault();
-        const btn = $(this);
-        const submenu = btn.parent().next('ul');
-        if (submenu.length) {
-            submenu.slideToggle(300);
-            btn.find('span').toggleClass('rotate-180');
-            btn.toggleClass('text-primary');
-        }
-    });
-
-    // Swipe to Close
-    let touchStartX = 0;
-    mobileMenu.on('touchstart', function (e) {
-        touchStartX = e.originalEvent.touches[0].clientX;
-    });
-
-    mobileMenu.on('touchend', function (e) {
-        const touchEndX = e.originalEvent.changedTouches[0].clientX;
-        if (touchEndX - touchStartX < -100) {
-            closeMobileMenu();
-        }
-    });
-
-    // 10. Auto-Hide Bottom Nav
-    let lastScrollTop = 0;
-    if (mobilenews_ajax.bottom_nav_autohide) {
-        $(window).scroll(function () {
-            let st = $(this).scrollTop();
-            if (st > lastScrollTop && st > 100) {
-                bottomNav.css('transform', 'translateY(100%)');
-            } else {
-                bottomNav.css('transform', 'translateY(0)');
-            }
-            lastScrollTop = st;
-        });
-    }
-
-    // Init
-    getUserLocation();
-});
+})();

@@ -13,71 +13,6 @@ $live_chat_embed = mobilenews_get_option('livestream_chat_embed', '');
 
 ?>
 
-<style>
-    /* Livestream Specific Styles */
-    .livestream-bg {
-        background-color: #0c0c0c;
-    }
-    .live-indicator {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: rgba(220, 38, 38, 0.1);
-        color: #ef4444;
-        padding: 4px 10px;
-        border-radius: 6px;
-        font-weight: 800;
-        text-transform: uppercase;
-        font-size: 11px;
-        letter-spacing: 0.05em;
-        border: 1px solid rgba(239, 68, 68, 0.2);
-    }
-    .live-dot {
-        width: 8px;
-        height: 8px;
-        background-color: #ef4444;
-        border-radius: 50%;
-        animation: blink 1.2s infinite;
-    }
-    @keyframes blink {
-        0% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.4; transform: scale(0.8); }
-        100% { opacity: 1; transform: scale(1); }
-    }
-    .video-container {
-        position: relative;
-        padding-bottom: 56.25%; /* 16:9 */
-        height: 0;
-        overflow: hidden;
-        background: #000;
-        border-radius: 1.5rem;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-    }
-    .video-container iframe,
-    .video-container object,
-    .video-container embed {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        border: 0;
-    }
-    .chat-container {
-        flex: 1;
-        min-height: 400px;
-        background: #111;
-        position: relative;
-    }
-    .chat-container iframe {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        border: 0;
-    }
-</style>
 
 <div class="livestream-bg text-white pb-20">
     <main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-10 relative z-10">
@@ -133,7 +68,9 @@ $live_chat_embed = mobilenews_get_option('livestream_chat_embed', '');
                         Informasi Tayangan
                     </h2>
                     <div class="prose prose-invert max-w-none text-gray-400">
-                        <?php if (has_excerpt()) echo '<p class="text-lg text-white mb-6">' . get_the_excerpt() . '</p>'; ?>
+                        <?php if (has_excerpt()) : ?>
+                            <p class="text-lg text-white mb-6"><?php echo esc_html(wp_strip_all_tags(get_the_excerpt())); ?></p>
+                        <?php endif; ?>
                         <div class="bg-black/20 p-6 rounded-2xl border border-white/5 italic">
                             Selamat datang di siaran langsung kami. Pastikan koneksi internet Anda stabil untuk pengalaman menonton terbaik. Jika video tidak muncul, silakan segarkan halaman ini.
                         </div>
@@ -157,13 +94,17 @@ $live_chat_embed = mobilenews_get_option('livestream_chat_embed', '');
                             <!-- Live Updates Fallback -->
                             <div class="p-6 space-y-6">
                                 <?php
-                                $updates = new WP_Query(array('posts_per_page' => 5));
+                                $updates = new WP_Query(array(
+                                    'posts_per_page' => 5,
+                                    'no_found_rows' => true,
+                                    'ignore_sticky_posts' => true,
+                                ));
                                 if ($updates->have_posts()) :
                                     while ($updates->have_posts()) : $updates->the_post(); ?>
                                         <div class="flex gap-4 group">
                                             <div class="w-1 h-auto bg-primary/20 group-hover:bg-primary transition-colors rounded-full"></div>
                                             <div>
-                                                <p class="text-[10px] font-bold text-gray-500 uppercase mb-1"><?php echo get_the_time('H:i'); ?> WIB</p>
+                                                <time datetime="<?php echo esc_attr(get_the_date('c')); ?>" class="text-[10px] font-bold text-gray-500 uppercase mb-1 block"><?php echo esc_html(get_the_time('H:i')); ?> WIB</time>
                                                 <a href="<?php the_permalink(); ?>" class="text-sm font-bold text-gray-200 hover:text-primary transition-colors line-clamp-2"><?php the_title(); ?></a>
                                             </div>
                                         </div>
@@ -186,7 +127,7 @@ $live_chat_embed = mobilenews_get_option('livestream_chat_embed', '');
                 <?php if (function_exists('mobilenews_render_ad')) echo mobilenews_render_ad('sidebar'); ?>
             </div>
         </div>
-    </div>
+    </main>
 </div>
 
 <?php get_footer(); ?>

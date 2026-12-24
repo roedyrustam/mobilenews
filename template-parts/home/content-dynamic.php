@@ -25,7 +25,9 @@
 
 
     <!-- Editor's Picks Section -->
-    <?php get_template_part('template-parts/home/editors-picks'); ?>
+    <?php if (mobilenews_get_option('homepage_editors_pick_enable', true)): ?>
+        <?php get_template_part('template-parts/home/editors-picks'); ?>
+    <?php endif; ?>
 
     <!-- Homepage Mid Ad -->
     <?php
@@ -50,8 +52,8 @@
                 class="mb-12 bg-gray-50 dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
                 <div class="flex items-center justify-between mb-6">
                     <div class="flex items-center gap-3">
-                        <span class="material-symbols-outlined text-primary">location_on</span>
-                        <h2 class="text-xl font-extrabold tracking-tight local-news-title">Kabar dari <span>...</span>
+                        <span class="material-symbols-outlined text-primary" aria-hidden="true">location_on</span>
+                        <h2 class="text-xl font-extrabold tracking-tight local-news-title"><?php echo esc_html(mobilenews_get_option('homepage_local_news_title', 'Kabar dari')); ?> <span>...</span>
                             (Sekitarmu)</h2>
                     </div>
                 </div>
@@ -66,7 +68,9 @@
 
 
             <!-- Section: Quick Read (Sekilas Info) -->
-            <?php get_template_part('template-parts/home/quick-read'); ?>
+            <?php if (mobilenews_get_option('homepage_quick_read_enable', true)): ?>
+                <?php get_template_part('template-parts/home/quick-read'); ?>
+            <?php endif; ?>
 
             <!-- Section: Category Spotlight (Teknologi & Gaya Hidup) -->
             <?php if (mobilenews_get_option('homepage_spotlight_enable', true)): ?>
@@ -75,7 +79,9 @@
 
 
             <!-- Latest News Stream -->
-            <?php get_template_part('template-parts/home/latest-stream'); ?>
+            <?php if (mobilenews_get_option('homepage_latest_enable', true)): ?>
+                <?php get_template_part('template-parts/home/latest-stream'); ?>
+            <?php endif; ?>
 
             <!-- Newsletter / Ad Slot -->
             <?php
@@ -89,20 +95,26 @@
             }
             ?>
             
+            <?php if (mobilenews_get_option('homepage_newsletter_enable', true)): ?>
             <div
                 class="mb-12 bg-primary/10 border border-primary/20 rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6">
                 <div class="text-center md:text-left">
-                    <h3 class="text-2xl font-extrabold mb-2">Morning Briefing</h3>
-                    <p class="text-gray-600 dark:text-gray-400 font-medium">Dapatkan ringkasan berita terpenting setiap
-                        pagi langsung di email Anda.</p>
+                    <h3 class="text-2xl font-extrabold mb-2"><?php echo esc_html(mobilenews_get_option('homepage_newsletter_title', 'Morning Briefing')); ?></h3>
+                    <p class="text-gray-600 dark:text-gray-400 font-medium"><?php echo nl2br(esc_html(mobilenews_get_option('homepage_newsletter_text', 'Dapatkan ringkasan berita terpenting setiap pagi langsung di email Anda.'))); ?></p>
                 </div>
-                <div class="flex w-full md:w-auto gap-2">
-                    <input class="rounded-lg border-gray-200 dark:bg-gray-800 dark:border-gray-700 flex-1 md:w-64"
+                <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post" class="flex w-full md:w-auto gap-2">
+                    <input type="hidden" name="action" value="mobilenews_subscribe">
+                    <?php mobilenews_newsletter_nonce_field(); ?>
+                    <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
+                    <label class="sr-only" for="home-newsletter-email">Email Anda</label>
+                    <input id="home-newsletter-email" name="newsletter_email" required
+                        class="rounded-lg border-gray-200 dark:bg-gray-800 dark:border-gray-700 flex-1 md:w-64"
                         placeholder="Email Anda" type="email" />
-                    <button
+                    <button type="submit"
                         class="bg-primary text-white font-bold px-6 py-2 rounded-lg hover:brightness-110">Daftar</button>
-                </div>
+                </form>
             </div>
+            <?php endif; ?>
         </div>
 
         <!-- Sidebar (Custom for Homepage) -->
@@ -118,43 +130,28 @@
                 </h3>
                 <div class="flex flex-col gap-6">
                     <?php
-                    $trending = new WP_Query(array(
-                        'posts_per_page' => 5,
-                        'ignore_sticky_posts' => 1,
-                        'orderby' => 'comment_count',
-                        'order' => 'DESC'
-                    ));
-
-                    if (!$trending->have_posts()) {
-                        // Fallback to random or latest if no comments
-                        $trending = new WP_Query(array(
-                            'posts_per_page' => 5,
-                            'ignore_sticky_posts' => 1,
-                            'orderby' => 'rand'
-                        ));
-                    }
-
+                    $trending = mobilenews_trending_query(5);
                     $t_count = 1;
                     if ($trending->have_posts()):
                         while ($trending->have_posts()):
                             $trending->the_post();
                             ?>
-                            <div class="flex gap-4 items-start group cursor-pointer">
-                                <span
+                            <article class="flex gap-4 items-start group">
+                                <span aria-hidden="true"
                                     class="text-4xl font-black text-gray-200 dark:text-gray-700 leading-[0.8] group-hover:text-primary transition-colors -mt-1 select-none">
-                                    <?php echo str_pad($t_count, 2, '0', STR_PAD_LEFT); ?>
+                                    <?php echo esc_html(str_pad((string) $t_count, 2, '0', STR_PAD_LEFT)); ?>
                                 </span>
                                 <div>
-                                    <h4
+                                    <h3
                                         class="font-bold text-sm leading-snug mb-1 group-hover:text-primary transition-colors line-clamp-2">
                                         <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
-                                    </h4>
+                                    </h3>
                                     <span class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                                        <?php $cat = get_the_category();
-                                        echo !empty($cat) ? esc_html($cat[0]->name) : 'News'; ?>
+                                        <?php $cat = mobilenews_get_primary_category(); ?>
+                                        <?php echo esc_html($cat ? $cat->name : 'News'); ?>
                                     </span>
                                 </div>
-                            </div>
+                            </article>
                             <?php
                             $t_count++;
                         endwhile;

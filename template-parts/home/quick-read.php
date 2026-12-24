@@ -2,18 +2,22 @@
 /**
  * Template part for displaying Quick Read section on the homepage
  */
+$quick_title = mobilenews_get_option('homepage_quick_read_title', 'Sekilas Info');
+$quick_count = max(1, absint(mobilenews_get_option('homepage_quick_read_count', 6)));
+$quick_offset = max(0, absint(mobilenews_get_option('homepage_quick_read_offset', 9)));
 ?>
 <div class="mb-12 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-6">
     <h2 class="text-xl font-extrabold mb-6 flex items-center gap-2">
-        <span class="material-symbols-outlined text-accent-yellow">flash_on</span>
-        Sekilas Info
+        <span class="material-symbols-outlined text-accent-yellow" aria-hidden="true">flash_on</span>
+        <?php echo esc_html($quick_title); ?>
     </h2>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
         <?php
         $quick_query = new WP_Query(array(
-            'posts_per_page' => 6,
+            'posts_per_page' => $quick_count,
             'ignore_sticky_posts' => 1,
-            'offset' => 10
+            'offset' => $quick_offset,
+            'no_found_rows' => true,
         ));
 
         if ($quick_query->have_posts()):
@@ -30,7 +34,7 @@
                             </a>
                         </h3>
                         <span class="text-[10px] text-gray-400">
-                            <?php echo human_time_diff(get_the_time('U'), current_time('timestamp')) . ' yang lalu'; ?>
+                            <?php mobilenews_the_time('human'); ?>
                         </span>
                     </div>
                 </article>

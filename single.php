@@ -6,18 +6,16 @@
 get_header();
 ?>
 
-<!-- Reading Progress Bar (Sticky Top) -->
-<?php if (mobilenews_get_option('single_show_progress_bar', true)): ?>
-<div id="reading-progress-container"
-    class="fixed top-0 left-0 w-full h-1 z-[60] bg-[#d1e2e6] dark:bg-gray-800 transition-all duration-300">
-    <div id="reading-progress-bar" class="h-full bg-primary" style="width: 0%;"></div>
-</div>
-<?php endif; ?>
-
 <main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-8">
 
     <?php while (have_posts()):
         the_post();
+
+        $share_variant = mobilenews_share_variant();
+        $share_position = mobilenews_share_position();
+        $show_share = mobilenews_show_social_share();
+        $share_top = $show_share && in_array($share_position, array('top', 'both'), true);
+        $share_bottom = $show_share && in_array($share_position, array('bottom', 'both'), true);
         ?>
 
         <!-- Breadcrumbs -->
@@ -25,7 +23,8 @@ get_header();
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
             <!-- Main Content -->
-            <article id="post-<?php the_ID(); ?>" <?php post_class('lg:col-span-8 xl:col-span-9'); ?>>
+            <?php $article_cols = is_active_sidebar('main-sidebar') ? 'lg:col-span-8 xl:col-span-9' : 'lg:col-span-12'; ?>
+            <article id="post-<?php the_ID(); ?>" <?php post_class($article_cols); ?>>
 
 
                 <!-- Category Label -->
@@ -39,8 +38,8 @@ get_header();
                     <?php the_title(); ?>
                 </h1>
 
-                <!-- Author & Meta -->
-                <div class="flex items-center justify-between border-y border-gray-100 dark:border-white/5 py-6 mb-8">
+                <!-- Author & Meta (share buttons aligned with the author row) -->
+                <div class="flex flex-wrap items-center justify-between gap-4 border-y border-gray-100 dark:border-white/5 py-6 mb-8">
 
                     <div class="flex items-center gap-4">
                         <?php if (mobilenews_get_option('single_show_author_meta', true)): ?>
@@ -54,34 +53,52 @@ get_header();
                             <p class="font-bold text-base"><?php the_author(); ?></p>
                             <?php endif; ?>
                             <div class="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-2">
-                                <span><?php echo get_the_date(); ?></span>
+                                <?php mobilenews_the_time('date'); ?>
                                 <?php if (get_the_modified_time('U') > get_the_time('U') + 86400): ?>
                                     <span class="text-xs text-gray-400">• Diperbarui:
-                                        <?php echo get_the_modified_date(); ?></span>
+                                        <time datetime="<?php echo esc_attr(get_the_modified_date('c')); ?>"><?php echo esc_html(get_the_modified_date()); ?></time></span>
                                 <?php endif; ?>
                                 <?php if (mobilenews_get_option('single_show_reading_time', true)): ?>
-                                <span>•</span>
+                                <span aria-hidden="true">•</span>
                                 <?php if (function_exists('mobilenews_estimated_reading_time')) {
-                                    echo mobilenews_estimated_reading_time();
+                                    echo esc_html(mobilenews_estimated_reading_time());
                                 } ?>
+                                <?php endif; ?>
+                                <?php if (mobilenews_show_post_views() && function_exists('mobilenews_get_post_views')): ?>
+                                <span aria-hidden="true">•</span>
+                                <span class="flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">visibility</span>
+                                    <?php echo esc_html(number_format_i18n(mobilenews_get_post_views(get_the_ID()))); ?>
+                                </span>
                                 <?php endif; ?>
                             </div>
                         </div>
                     </div>
-                    <button
-                        class="border border-primary text-primary px-4 py-1.5 rounded-lg text-sm font-bold hover:bg-primary hover:text-white transition-all">
-                        Ikuti
-                    </button>
+                    <div class="flex items-center gap-3">
+                        <?php if ($share_top && 'compact' === $share_variant): ?>
+                            <?php get_template_part('template-parts/social-share', null, array('variant' => 'compact')); ?>
+                        <?php endif; ?>
+                        <a href="<?php echo esc_url(get_author_posts_url(get_the_author_meta('ID'))); ?>"
+                            class="border border-primary text-primary px-4 py-1.5 rounded-lg text-sm font-bold hover:bg-primary hover:text-white transition-all">
+                            Ikuti
+                        </a>
+                    </div>
                 </div>
+
+                <?php if ($share_top && 'full' === $share_variant): ?>
+                    <?php get_template_part('template-parts/social-share', null, array('variant' => 'full', 'class' => 'mt-2 mb-10')); ?>
+                <?php endif; ?>
 
                 <!-- Hero Image -->
                 <?php if (has_post_thumbnail()): ?>
                     <figure class="mb-10">
                         <div class="aspect-[16/9] w-full bg-gray-100 dark:bg-gray-800 rounded-xl overflow-hidden mb-3">
-                            <?php the_post_thumbnail('full', array(
+                            <?php the_post_thumbnail('large', array(
                                 'class' => 'w-full h-full object-cover',
                                 'fetchpriority' => 'high',
-                                'loading' => 'eager'
+                                'loading' => 'eager',
+                                'decoding' => 'async',
+                                'sizes' => '(max-width: 1024px) 100vw, 900px'
                             )); ?>
                         </div>
                         <?php if (get_the_post_thumbnail_caption()): ?>
@@ -112,6 +129,13 @@ get_header();
                     <?php the_content(); ?>
 
                     <?php
+                    wp_link_pages(array(
+                        'before' => '<nav class="page-links flex flex-wrap gap-2 mt-8 text-sm font-bold" aria-label="Halaman artikel">',
+                        'after' => '</nav>',
+                    ));
+                    ?>
+
+                    <?php
                     // Bottom Ad (After Content)
                     if (function_exists('mobilenews_render_ad')) {
                         $ad_bottom = mobilenews_render_ad('after_content');
@@ -124,6 +148,7 @@ get_header();
                     ?>
 
                     <!-- Tags & Engagement -->
+                    <?php if (mobilenews_get_option('single_show_tags', true)): ?>
                     <div class="flex flex-wrap gap-2 mt-12 pt-8 border-t border-gray-100 dark:border-gray-800">
                         <?php
                         $tags = get_the_tags();
@@ -134,31 +159,32 @@ get_header();
                         }
                         ?>
                     </div>
-
-                    <!-- Post Social Share (Static) -->
-                    <?php if (get_theme_mod('mobilenews_show_social_share_bottom', true)): ?>
-                        <?php get_template_part('template-parts/social-share'); ?>
                     <?php endif; ?>
 
-
                     <!-- Newsletter -->
+                    <?php if (mobilenews_get_option('single_show_newsletter', true)): ?>
                     <div class="mt-12 bg-primary p-8 rounded-2xl text-white flex flex-col md:flex-row items-center gap-8">
                         <div class="flex-1 text-center md:text-left">
-                            <h3 class="text-2xl font-bold mb-2">Jangan Lewatkan Berita Penting</h3>
-                            <p class="text-white/80">Dapatkan ringkasan berita terbaik langsung di inbox Anda setiap pagi.
+                            <h3 class="text-2xl font-bold mb-2"><?php echo esc_html(mobilenews_get_option('single_newsletter_title', 'Jangan Lewatkan Berita Penting')); ?></h3>
+                            <p class="text-white/80"><?php echo esc_html(mobilenews_get_option('single_newsletter_text', 'Dapatkan ringkasan berita terbaik langsung di inbox Anda setiap pagi.')); ?>
                             </p>
                         </div>
-                        <div class="w-full md:w-auto flex gap-2">
-                            <input
+                        <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post" class="w-full md:w-auto flex gap-2">
+                            <input type="hidden" name="action" value="mobilenews_subscribe">
+                            <?php mobilenews_newsletter_nonce_field(); ?>
+                            <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
+                            <label class="sr-only" for="article-newsletter-email">Email Anda</label>
+                            <input id="article-newsletter-email" name="newsletter_email" required
                                 class="rounded-lg border-none text-black px-4 py-2.5 w-full md:w-64 focus:ring-2 focus:ring-accent-yellow"
                                 placeholder="Email Anda" type="email" />
-                            <button
+                            <button type="submit"
                                 class="bg-accent-yellow text-black font-bold px-6 py-2.5 rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap">Daftar</button>
-                        </div>
+                        </form>
                     </div>
+                    <?php endif; ?>
 
                     <!-- Author Bio Box -->
-                    <?php if (mobilenews_get_option('single_show_author_meta', true) && get_the_author_meta('description')): ?>
+                    <?php if (mobilenews_get_option('single_show_author_meta', true) && mobilenews_get_option('single_show_author_bio', true) && get_the_author_meta('description')): ?>
                     <div class="mt-12 p-8 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-2xl flex flex-col md:flex-row gap-6 items-center md:items-start text-center md:text-left">
                         <div class="size-24 shrink-0 rounded-full overflow-hidden bg-gray-200 dark:bg-zinc-800 border-4 border-white dark:border-zinc-900 shadow-sm">
                             <?php echo get_avatar(get_the_author_meta('ID'), 192, '', '', array('class' => 'w-full h-full object-cover')); ?>
@@ -178,12 +204,21 @@ get_header();
                     </div>
                     <?php endif; ?>
 
+                    <!-- Article Footer Share -->
+                    <?php if ($share_bottom): ?>
+                        <?php get_template_part('template-parts/social-share', null, array(
+                            'variant' => $share_variant,
+                            'class' => 'full' === $share_variant ? 'mt-8 mb-4' : 'mt-10 mb-4',
+                        )); ?>
+                    <?php endif; ?>
+
                     <!-- Comments Section -->
                     <?php
                     if (comments_open() || get_comments_number()):
                         comments_template();
                     endif;
                     ?>
+                </div><!-- .entry-content -->
 
 
             </article>
@@ -194,12 +229,12 @@ get_header();
 
         <!-- Related News Section -->
         <?php if (mobilenews_get_option('single_show_related_posts', true)): 
-            $related_count = (int) mobilenews_get_option('single_related_posts_count', 3);
+            $related_count = max(1, absint(mobilenews_get_option('single_related_posts_count', 3)));
             ?>
         <section class="mt-20 border-t border-gray-100 dark:border-gray-800 pt-16 pb-20">
             <h3 class="text-2xl font-black mb-10 flex items-center gap-3">
                 <span class="w-8 h-1 bg-primary rounded-full"></span>
-                Berita Terkait
+                <?php echo esc_html(mobilenews_get_option('single_related_title', 'Berita Terkait')); ?>
             </h3>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <?php
@@ -216,7 +251,8 @@ get_header();
                         'tag__in' => $tag_ids,
                         'post__not_in' => array(get_the_ID()),
                         'posts_per_page' => $related_count,
-                        'ignore_sticky_posts' => 1
+                        'ignore_sticky_posts' => 1,
+                        'no_found_rows' => true,
                     );
                     $rel_query = new WP_Query($args);
                 }
@@ -233,7 +269,8 @@ get_header();
                             'category__in' => $c_ids,
                             'post__not_in' => array(get_the_ID()),
                             'posts_per_page' => $related_count,
-                            'ignore_sticky_posts' => 1
+                            'ignore_sticky_posts' => 1,
+                            'no_found_rows' => true,
                         );
                         $rel_query = new WP_Query($args);
                     }
@@ -257,36 +294,5 @@ get_header();
     <?php endwhile; // End of the loop. ?>
 
 </main>
-
-<?php
-// JSON-LD Schema for NewsArticle
-if (is_single() && have_posts()):
-    while (have_posts()):
-        the_post();
-        $schema = [
-            '@context' => 'https://schema.org',
-            '@type' => 'NewsArticle',
-            'headline' => get_the_title(),
-            'image' => has_post_thumbnail() ? [get_the_post_thumbnail_url(null, 'full')] : [],
-            'datePublished' => get_the_date('c'),
-            'dateModified' => get_the_modified_date('c'),
-            'author' => [
-                '@type' => 'Person',
-                'name' => get_the_author()
-            ],
-            'publisher' => [
-                '@type' => 'Organization',
-                'name' => get_bloginfo('name'),
-                'logo' => [
-                    '@type' => 'ImageObject',
-                    'url' => get_template_directory_uri() . '/assets/images/logo.png' // Placeholder or dynamic if option exists
-                ]
-            ],
-            'description' => get_the_excerpt()
-        ];
-        echo '<script type="application/ld+json">' . json_encode($schema) . '</script>';
-    endwhile;
-endif;
-?>
 
 <?php get_footer(); ?>

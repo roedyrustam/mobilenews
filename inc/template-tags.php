@@ -16,7 +16,7 @@ if (!function_exists('mobilenews_breadcrumbs')) {
             return;
         }
 
-        echo '<nav class="flex items-center gap-2 mb-6 text-sm overflow-hidden whitespace-nowrap overflow-ellipsis">';
+        echo '<nav aria-label="Breadcrumb" class="flex items-center gap-2 mb-6 text-sm overflow-hidden whitespace-nowrap overflow-ellipsis">';
         echo '<a class="text-primary font-medium hover:underline shrink-0" href="' . esc_url(home_url('/')) . '">Beranda</a>';
         echo '<span class="text-gray-400 material-symbols-outlined text-xs shrink-0">chevron_right</span>';
 
@@ -26,18 +26,129 @@ if (!function_exists('mobilenews_breadcrumbs')) {
                 echo '<a class="text-primary font-medium hover:underline shrink-0" href="' . esc_url(get_category_link($categories[0]->term_id)) . '">' . esc_html($categories[0]->name) . '</a>';
                 echo '<span class="text-gray-400 material-symbols-outlined text-xs shrink-0">chevron_right</span>';
             }
-            echo '<span class="text-gray-500 dark:text-gray-400 truncate">' . get_the_title() . '</span>';
+            echo '<span class="text-gray-500 dark:text-gray-400 truncate">' . esc_html(wp_strip_all_tags(get_the_title())) . '</span>';
         } elseif (is_page()) {
-            echo '<span class="text-gray-500 dark:text-gray-400 truncate">' . get_the_title() . '</span>';
+            echo '<span class="text-gray-500 dark:text-gray-400 truncate">' . esc_html(wp_strip_all_tags(get_the_title())) . '</span>';
         } elseif (is_category()) {
-            echo '<span class="text-gray-500 dark:text-gray-400 truncate">' . single_cat_title('', false) . '</span>';
+            echo '<span class="text-gray-500 dark:text-gray-400 truncate">' . esc_html(single_cat_title('', false)) . '</span>';
         } elseif (is_archive()) {
-            echo '<span class="text-gray-500 dark:text-gray-400 truncate">' . get_the_archive_title() . '</span>';
+            echo '<span class="text-gray-500 dark:text-gray-400 truncate">' . esc_html(wp_strip_all_tags(get_the_archive_title())) . '</span>';
         } elseif (is_search()) {
-            echo '<span class="text-gray-500 dark:text-gray-400 truncate">Pencarian: ' . get_search_query() . '</span>';
+            echo '<span class="text-gray-500 dark:text-gray-400 truncate">Pencarian: ' . esc_html(get_search_query()) . '</span>';
         }
 
         echo '</nav>';
+    }
+}
+
+/**
+ * Return the primary category term for a post (or null).
+ */
+if (!function_exists('mobilenews_get_primary_category')) {
+    function mobilenews_get_primary_category($post_id = 0)
+    {
+        $post_id = $post_id ? (int) $post_id : (int) get_the_ID();
+        if (!$post_id) {
+            return null;
+        }
+        $categories = get_the_category($post_id);
+        return !empty($categories) ? $categories[0] : null;
+    }
+}
+
+/**
+ * Build a semantic <time> element for a post.
+ *
+ * @param int    $post_id Post ID (0 = current post).
+ * @param string $display 'human' (x lalu) or 'date' (formatted date).
+ * @param string $class   Optional CSS class.
+ * @return string Escaped HTML.
+ */
+if (!function_exists('mobilenews_get_time_html')) {
+    function mobilenews_get_time_html($post_id = 0, $display = 'human', $class = '')
+    {
+        $post_id = $post_id ? (int) $post_id : (int) get_the_ID();
+        if (!$post_id) {
+            return '';
+        }
+
+        $iso = get_the_date('c', $post_id);
+        if ('human' === $display) {
+            /* translators: %s: human-readable time difference. */
+            $label = sprintf(__('%s lalu', 'mobilenews'), human_time_diff(get_the_time('U', $post_id), current_time('timestamp')));
+        } else {
+            $label = get_the_date('', $post_id);
+        }
+
+        $attr = $class ? ' class="' . esc_attr($class) . '"' : '';
+        return '<time datetime="' . esc_attr($iso) . '"' . $attr . '>' . esc_html($label) . '</time>';
+    }
+}
+
+/**
+ * Echo a semantic <time> element for the current post.
+ */
+if (!function_exists('mobilenews_the_time')) {
+    function mobilenews_the_time($display = 'human', $class = '')
+    {
+        echo mobilenews_get_time_html(0, $display, $class); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in helper.
+    }
+}
+
+/**
+ * Output the newsletter nonce field without an id.
+ * Multiple newsletter forms can appear on one page, so a fixed id would
+ * produce duplicate HTML ids; the handler only reads the field by name.
+ */
+if (!function_exists('mobilenews_newsletter_nonce_field')) {
+    function mobilenews_newsletter_nonce_field()
+    {
+        echo '<input type="hidden" name="mobilenews_newsletter_nonce" value="' . esc_attr(wp_create_nonce('mobilenews_newsletter')) . '">';
+    }
+}
+
+/**
+ * Whether social share buttons should be displayed on singular views.
+ * Uses Theme Options (`single_show_share`) with legacy theme_mod fallback.
+ */
+if (!function_exists('mobilenews_show_social_share')) {
+    function mobilenews_show_social_share()
+    {
+        $default = get_theme_mod('mobilenews_show_social_share_bottom', true) ? 1 : 0;
+        return (bool) mobilenews_get_option('single_show_share', $default);
+    }
+}
+
+/**
+ * Resolved social share variant: compact (icon buttons) or full (labelled box).
+ */
+if (!function_exists('mobilenews_share_variant')) {
+    function mobilenews_share_variant()
+    {
+        $variant = mobilenews_get_option('single_share_variant', 'compact');
+        return in_array($variant, array('compact', 'full'), true) ? $variant : 'compact';
+    }
+}
+
+/**
+ * Resolved social share placement: top, bottom, or both.
+ */
+if (!function_exists('mobilenews_share_position')) {
+    function mobilenews_share_position()
+    {
+        $position = mobilenews_get_option('single_share_position', 'top');
+        return in_array($position, array('top', 'bottom', 'both'), true) ? $position : 'top';
+    }
+}
+
+/**
+ * Whether the view counter is enabled and should be shown in the single meta row.
+ */
+if (!function_exists('mobilenews_show_post_views')) {
+    function mobilenews_show_post_views()
+    {
+        return (bool) mobilenews_get_option('enable_views', true)
+            && (bool) mobilenews_get_option('single_show_views', false);
     }
 }
 

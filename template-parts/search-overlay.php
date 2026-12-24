@@ -4,44 +4,45 @@
  */
 ?>
 <!-- Search Overlay Container (Hidden by default) -->
-<div id="mobilenews-search-overlay"
+<div id="mobilenews-search-overlay" role="dialog" aria-modal="true" aria-label="Pencarian berita" inert
     class="fixed inset-0 z-[100] backdrop-blur-3xl bg-white/90 dark:bg-zinc-950/90 hidden flex-col overflow-y-auto overflow-x-hidden transition-opacity duration-300 opacity-0">
 
 
-    <!-- Header / Top Navigation -->
-    <header
+    <!-- Header / Top Bar (non-landmark inside dialog) -->
+    <div
         class="sticky top-0 z-50 bg-white/90 dark:bg-[#1f2b2e]/90 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 px-6 lg:px-20 py-4 shrink-0">
         <div class="max-w-[1440px] mx-auto flex items-center justify-between">
             <div class="flex items-center gap-3 text-primary">
                 <div class="size-8 flex items-center justify-center bg-primary rounded-lg text-white">
-                    <span class="material-symbols-outlined text-2xl">newspaper</span>
+                    <span class="material-symbols-outlined text-2xl" aria-hidden="true">newspaper</span>
                 </div>
-                <h2 class="text-gray-900 dark:text-white text-xl font-bold tracking-tight">
+                <p class="text-gray-900 dark:text-white text-xl font-bold tracking-tight">
                     <?php bloginfo('name'); ?>
-                </h2>
+                </p>
             </div>
-            <button id="mobilenews-search-close"
+            <button type="button" id="mobilenews-search-close" aria-label="Tutup pencarian"
                 class="group flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-primary hover:text-white transition-all duration-200">
-                <span class="material-symbols-outlined text-2xl">close</span>
+                <span class="material-symbols-outlined text-2xl" aria-hidden="true">close</span>
             </button>
         </div>
-    </header>
+    </div>
 
     <!-- Search Content Area -->
-    <main class="flex-1 flex justify-center py-8 lg:py-16 px-6">
+    <div class="flex-1 flex justify-center py-8 lg:py-16 px-6">
         <div class="w-full max-w-[960px] flex flex-col gap-10">
 
             <!-- Large Search Input Section -->
-            <form action="<?php echo esc_url(home_url('/')); ?>" method="get" class="flex flex-col gap-4">
-                <h1 class="text-gray-900 dark:text-white text-3xl lg:text-4xl font-bold text-center mb-2">Apa yang ingin
-                    Anda baca hari ini?</h1>
+            <form role="search" action="<?php echo esc_url(home_url('/')); ?>" method="get" class="flex flex-col gap-4">
+                <h2 class="text-gray-900 dark:text-white text-3xl lg:text-4xl font-bold text-center mb-2">Apa yang ingin
+                    Anda baca hari ini?</h2>
                 <div class="relative group">
                     <div class="absolute inset-y-0 left-6 flex items-center pointer-events-none text-primary">
                         <span class="material-symbols-outlined text-3xl">search</span>
                     </div>
-                    <input name="s" id="mobilenews-search-input"
+                    <input name="s" id="mobilenews-search-input" aria-label="Cari berita, topik, atau tren terbaru"
                         class="w-full h-20 pl-16 pr-6 bg-gray-50 dark:bg-gray-800/50 border-2 border-transparent focus:border-primary/50 focus:ring-0 rounded-2xl text-2xl text-gray-900 dark:text-white placeholder:text-gray-400 transition-all shadow-sm"
                         placeholder="Cari berita, topik, atau tren terbaru..." type="text" autocomplete="off" />
+                    <button type="submit" class="sr-only">Cari</button>
                     <div
                         class="absolute right-6 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-2 text-gray-400 text-xs font-medium uppercase tracking-widest">
                         <span>Tekan</span>
@@ -131,7 +132,11 @@
 
                     <div class="flex flex-col gap-6">
                         <?php
-                        $recent_query = new WP_Query(array('posts_per_page' => 3, 'ignore_sticky_posts' => 1));
+                        $recent_query = new WP_Query(array(
+                            'posts_per_page' => 3,
+                            'ignore_sticky_posts' => 1,
+                            'no_found_rows' => true,
+                        ));
                         if ($recent_query->have_posts()):
                             while ($recent_query->have_posts()):
                                 $recent_query->the_post();
@@ -161,7 +166,7 @@
                                                 </span>
                                                 <span class="w-1 h-1 bg-gray-300 dark:bg-gray-600 rounded-full"></span>
                                                 <span class="text-gray-500">
-                                                    <?php echo human_time_diff(get_the_time('U'), current_time('timestamp')) . ' lalu'; ?>
+                                                    <?php mobilenews_the_time('human'); ?>
                                                 </span>
                                             </div>
                                             <h4
@@ -193,13 +198,13 @@
                 </div>
             </div>
         </div>
-    </main>
+    </div>
 
     <!-- Footer Overlay Info -->
-    <footer class="py-6 px-10 text-center shrink-0">
+    <div class="py-6 px-10 text-center shrink-0">
         <p class="text-xs text-gray-400 font-medium">&copy;
-            <?php echo date('Y'); ?>
+            <?php echo esc_html(wp_date('Y')); ?>
             <?php bloginfo('name'); ?>. Menampilkan konten berita terverifikasi dari seluruh penjuru Nusantara.
         </p>
-    </footer>
+    </div>
 </div>

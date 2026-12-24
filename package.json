@@ -1,0 +1,17 @@
+{
+  "name": "mobilenews-theme",
+  "version": "2.11.0",
+  "private": true,
+  "description": "Build tooling for the Mobile News WordPress theme",
+  "scripts": {
+    "dev": "tailwindcss -i ./src/tailwind.css -o ./assets/css/tailwind.css --watch",
+    "build": "tailwindcss -i ./src/tailwind.css -o ./assets/css/tailwind.css --minify",
+    "lint:php": "php -l functions.php"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "@tailwindcss/forms": "^0.5.10",
+    "@tailwindcss/typography": "^0.5.16",
+    "tailwindcss": "^4.1.0"
+  }
+}

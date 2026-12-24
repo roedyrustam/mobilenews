@@ -41,7 +41,8 @@
                 $cat_query = new WP_Query(array(
                     'cat' => $category->term_id,
                     'posts_per_page' => 5,
-                    'ignore_sticky_posts' => 1
+                    'ignore_sticky_posts' => 1,
+                    'no_found_rows' => true,
                 ));
 
                 if ($cat_query->have_posts()):
@@ -51,11 +52,14 @@
                         $c++;
                         if ($c === 1): ?>
                             <!-- Large Post (Left) -->
-                            <div class="xl:col-span-7 group cursor-pointer relative rounded-4xl overflow-hidden shadow-2xl hover-lift aspect-video">
+                            <article class="xl:col-span-7 group cursor-pointer relative rounded-4xl overflow-hidden shadow-2xl hover-lift aspect-video">
                                 <!-- Clickable Area -->
-                                <a href="<?php the_permalink(); ?>" class="absolute inset-0 z-0 overflow-hidden">
+                                <a href="<?php the_permalink(); ?>" class="absolute inset-0 z-0 overflow-hidden" tabindex="-1" aria-hidden="true">
                                     <?php if (has_post_thumbnail()): ?>
-                                        <img src="<?php the_post_thumbnail_url('full'); ?>" class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" />
+                                        <?php the_post_thumbnail('large', array(
+                                            'class' => 'absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000',
+                                            'sizes' => '(max-width: 1280px) 100vw, 760px',
+                                        )); ?>
                                     <?php endif; ?>
                                     <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
                                 </a>
@@ -65,28 +69,31 @@
                                         <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
                                     </h3>
                                     <p class="text-white/70 line-clamp-2 text-sm lg:text-base font-medium leading-relaxed">
-                                        <?php echo get_the_excerpt(); ?>
+                                        <?php echo esc_html(wp_trim_words(wp_strip_all_tags(get_the_excerpt()), 24)); ?>
                                     </p>
                                 </div>
-                            </div>
+                            </article>
 
                             <!-- List Posts (Right) -->
                             <div class="xl:col-span-5 flex flex-col gap-6 justify-between">
                         <?php else: ?>
                             <article class="flex items-center gap-5 group cursor-pointer">
-                                <a href="<?php the_permalink(); ?>" class="w-24 h-24 lg:w-32 lg:h-32 rounded-3xl overflow-hidden shrink-0 shadow-lg hover-lift block">
+                                <a href="<?php the_permalink(); ?>" class="w-24 h-24 lg:w-32 lg:h-32 rounded-3xl overflow-hidden shrink-0 shadow-lg hover-lift block" tabindex="-1" aria-hidden="true">
                                     <?php if (has_post_thumbnail()): ?>
-                                        <img src="<?php the_post_thumbnail_url('medium'); ?>" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                                        <?php the_post_thumbnail('medium', array(
+                                            'class' => 'w-full h-full object-cover group-hover:scale-110 transition-transform duration-700',
+                                            'sizes' => '128px',
+                                        )); ?>
                                     <?php endif; ?>
                                 </a>
                                 <div>
                                     <div class="text-[10px] font-black uppercase text-primary tracking-widest mb-2 flex items-center gap-2">
-                                        <span class="w-1 h-1 bg-primary rounded-full"></span>
-                                        <?php echo get_the_date(); ?>
+                                        <span class="w-1 h-1 bg-primary rounded-full" aria-hidden="true"></span>
+                                        <?php mobilenews_the_time('date'); ?>
                                     </div>
-                                    <h4 class="text-base lg:text-lg font-black leading-snug dark:text-white group-hover:text-primary transition-colors line-clamp-2">
+                                    <h3 class="text-base lg:text-lg font-black leading-snug dark:text-white group-hover:text-primary transition-colors line-clamp-2">
                                         <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
-                                    </h4>
+                                    </h3>
                                 </div>
                             </article>
                         <?php endif;

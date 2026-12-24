@@ -19,21 +19,28 @@ function mobilenews_render_ad($slot) {
     $html = "";
     $has_ad = false;
     
-    if ($type === 'image') {
+    if ($type === 'adsense') {
+        // Google AdSense unit rendered by inc/google-ads.php
+        $adsense = function_exists('mobilenews_render_adsense_unit') ? mobilenews_render_adsense_unit($slot) : '';
+        if (!empty($adsense)) {
+            $has_ad = true;
+            $html .= $adsense;
+        }
+    } elseif ($type === 'image') {
         $image_id = mobilenews_get_option("ads_{$slot}_image");
         $url = mobilenews_get_option("ads_{$slot}_url");
-        
+
         if (!empty($image_id)) {
             $image_src = wp_get_attachment_image_src($image_id, 'full');
             if ($image_src) {
                 $has_ad = true;
                 $html .= '<div class="mn-slot-image flex justify-center w-full my-4">';
                 if (!empty($url)) {
-                    $html .= '<a href="' . esc_url($url) . '" target="_blank" rel="nofollow">';
+                    $html .= '<a href="' . esc_url($url) . '" target="_blank" rel="nofollow noopener">';
                 }
-                
-                $html .= '<img src="' . esc_url($image_src[0]) . '" alt="Advertisement" class="max-w-full h-auto rounded-lg shadow-sm hover:opacity-90 transition-opacity">';
-                
+
+                $html .= '<img src="' . esc_url($image_src[0]) . '" alt="Advertisement" loading="lazy" decoding="async" class="max-w-full h-auto rounded-lg shadow-sm hover:opacity-90 transition-opacity">';
+
                 if (!empty($url)) {
                     $html .= '</a>';
                 }
@@ -41,7 +48,7 @@ function mobilenews_render_ad($slot) {
             }
         }
     } else {
-        // Code Ad
+        // Code Ad (supports AdSense/DoubleClick/Ad Manager snippets pasted manually)
         $code = mobilenews_get_option("ads_{$slot}");
         if (!empty(trim($code))) {
             $has_ad = true;

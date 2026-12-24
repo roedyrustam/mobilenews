@@ -7,7 +7,7 @@ get_header();
 ?>
 
 <div class="container max-w-[1440px] mx-auto px-4 lg:px-10 py-8 grid grid-cols-1 lg:grid-cols-12 gap-12">
-    <main id="main-content" class="site-main lg:col-span-8 xl:col-span-9">
+    <main id="main-content" class="site-main <?php echo esc_attr(is_active_sidebar('main-sidebar') ? 'lg:col-span-8 xl:col-span-9' : 'lg:col-span-12'); ?>">
 
         <?php
         if (have_posts()):
@@ -69,10 +69,11 @@ get_header();
                     }
                 }
 
-                the_posts_navigation(array(
-                    'prev_text' => '<span class="nav-prev-text">Previous</span>',
-                    'next_text' => '<span class="nav-next-text">Next</span>',
-                    'screen_reader_text' => ' '
+                the_posts_pagination(array(
+                    'mid_size' => 2,
+                    'prev_text' => '<span class="material-symbols-outlined" aria-hidden="true">chevron_left</span><span class="sr-only">Sebelumnya</span>',
+                    'next_text' => '<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span><span class="sr-only">Berikutnya</span>',
+                    'screen_reader_text' => 'Navigasi halaman',
                 ));
             }
 

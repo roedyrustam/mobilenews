@@ -94,16 +94,11 @@ class MobileNews_Trending_Widget extends WP_Widget
         $count = !empty($instance['count']) ? absint($instance['count']) : 5;
 
         echo $args['before_title'];
-        echo '<span class="material-symbols-outlined text-primary mr-2" style="font-size:1.2em; vertical-align:text-bottom;">trending_up</span>';
+        echo '<span class="material-symbols-outlined text-primary mr-2 text-[1.2em] align-text-bottom" aria-hidden="true">trending_up</span>';
         echo apply_filters('widget_title', $title);
         echo $args['after_title'];
 
-        $trending_query = new WP_Query(array(
-            'posts_per_page' => $count,
-            'orderby' => 'comment_count',
-            'order' => 'DESC',
-            'ignore_sticky_posts' => 1
-        ));
+        $trending_query = mobilenews_trending_query($count);
 
         if ($trending_query->have_posts()):
             echo '<div class="space-y-6">';
@@ -207,7 +202,8 @@ class MobileNews_Post_List_Widget extends WP_Widget
         $query_args = array(
             'posts_per_page' => $count,
             'ignore_sticky_posts' => 1,
-            'post_status' => 'publish'
+            'post_status' => 'publish',
+            'no_found_rows' => true,
         );
 
         if ($category > 0) {
@@ -246,7 +242,7 @@ class MobileNews_Post_List_Widget extends WP_Widget
                             </a>
                         </h6>
                         <span class="text-[10px] text-gray-400 mt-1 block">
-                            <?php echo human_time_diff(get_the_time('U'), current_time('timestamp')) . ' ' . __('ago', 'mobilenews'); ?>
+                            <?php mobilenews_the_time('human'); ?>
                         </span>
                     </div>
                 </div>
@@ -330,32 +326,44 @@ class MobileNews_Author_Widget extends WP_Widget
         if (!is_single()) return;
 
         echo $args['before_widget'];
-        $author_id = get_the_author_meta('ID');
+        $author_id = (int) get_the_author_meta('ID');
+        if (!$author_id) {
+            echo $args['after_widget'];
+            return;
+        }
+        $author_archive = get_author_posts_url($author_id);
+        $author_website = get_the_author_meta('user_url', $author_id);
+        $author_bio = get_the_author_meta('description', $author_id);
         ?>
         <div class="author-widget-premium flex flex-col items-center text-center">
             <div class="relative mb-6">
                 <div class="size-24 rounded-2xl overflow-hidden ring-4 ring-primary/10 shadow-xl">
                     <?php echo get_avatar($author_id, 160, '', '', array('class' => 'w-full h-full object-cover')); ?>
                 </div>
-                <div class="absolute -bottom-2 -right-2 bg-primary text-white size-8 rounded-lg flex items-center justify-center border-4 border-white dark:border-zinc-900 shadow-lg">
+                <div class="absolute -bottom-2 -right-2 bg-primary text-white size-8 rounded-lg flex items-center justify-center border-4 border-white dark:border-zinc-900 shadow-lg" aria-hidden="true">
                     <i class="ri-quill-pen-line"></i>
                 </div>
             </div>
-            <h4 class="text-xl font-black mb-1"><?php the_author(); ?></h4>
+            <h4 class="text-xl font-black mb-1 dark:text-white"><?php echo esc_html(get_the_author_meta('display_name', $author_id)); ?></h4>
             <p class="text-[10px] text-primary font-black uppercase tracking-[0.2em] mb-4"><?php echo esc_html__('Verified Author', 'mobilenews'); ?></p>
             <p class="text-sm leading-relaxed text-gray-600 dark:text-gray-400 mb-6">
-                <?php echo get_the_author_meta('description'); ?>
+                <?php
+                if ($author_bio) {
+                    echo wp_kses_post(nl2br($author_bio));
+                } else {
+                    echo esc_html__('Penulis ini belum menambahkan biografi.', 'mobilenews');
+                }
+                ?>
             </p>
             <div class="flex gap-2">
-                <a href="#" class="size-10 rounded-xl bg-gray-100 dark:bg-zinc-800 flex items-center justify-center hover:bg-primary hover:text-white hover:-translate-y-1 transition-all">
-                    <i class="ri-twitter-x-fill text-lg"></i>
+                <a href="<?php echo esc_url($author_archive); ?>" aria-label="Semua artikel penulis" class="size-10 rounded-xl bg-gray-100 dark:bg-zinc-800 flex items-center justify-center hover:bg-primary hover:text-white hover:-translate-y-1 transition-all">
+                    <i class="ri-article-line text-lg" aria-hidden="true"></i>
                 </a>
-                <a href="#" class="size-10 rounded-xl bg-gray-100 dark:bg-zinc-800 flex items-center justify-center hover:bg-primary hover:text-white hover:-translate-y-1 transition-all">
-                    <i class="ri-instagram-line text-lg"></i>
-                </a>
-                <a href="#" class="size-10 rounded-xl bg-gray-100 dark:bg-zinc-800 flex items-center justify-center hover:bg-primary hover:text-white hover:-translate-y-1 transition-all">
-                    <i class="ri-global-line text-lg"></i>
-                </a>
+                <?php if ($author_website): ?>
+                    <a href="<?php echo esc_url($author_website); ?>" target="_blank" rel="noopener noreferrer" aria-label="Situs web penulis" class="size-10 rounded-xl bg-gray-100 dark:bg-zinc-800 flex items-center justify-center hover:bg-primary hover:text-white hover:-translate-y-1 transition-all">
+                        <i class="ri-global-line text-lg" aria-hidden="true"></i>
+                    </a>
+                <?php endif; ?>
             </div>
         </div>
         <?php
@@ -391,9 +399,13 @@ class MobileNews_Newsletter_Widget extends WP_Widget
                 </div>
                 <h3 class="text-2xl font-black leading-tight mb-3">Newsletter <span class="text-primary italic">Eksklusif</span></h3>
                 <p class="text-gray-400 text-sm mb-6 leading-relaxed">Dapatkan wawasan berita terdalam langsung ke inbox Anda setiap pagi.</p>
-                <form class="space-y-3">
+                <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post" class="space-y-3">
+                    <input type="hidden" name="action" value="mobilenews_subscribe">
+                    <?php mobilenews_newsletter_nonce_field(); ?>
+                    <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
                     <div class="relative">
-                        <input type="email" placeholder="Alamat email Anda" class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-sm focus:ring-2 focus:ring-primary outline-none transition-all" required>
+                        <label class="sr-only" for="<?php echo esc_attr($this->get_field_id('newsletter_email')); ?>">Alamat email Anda</label>
+                        <input id="<?php echo esc_attr($this->get_field_id('newsletter_email')); ?>" name="newsletter_email" type="email" placeholder="Alamat email Anda" class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-5 text-sm focus:ring-2 focus:ring-primary outline-none transition-all" required>
                     </div>
                     <button type="submit" class="w-full bg-white text-black font-black py-4 rounded-2xl hover:bg-primary hover:text-white transition-all transform hover:scale-[1.02] active:scale-95 text-xs uppercase tracking-widest">
                         Ikuti Sekarang
@@ -429,28 +441,38 @@ class MobileNews_Social_Follow_Widget extends WP_Widget
         if (!empty($instance['title'])) {
             echo $args['before_title'] . apply_filters('widget_title', $instance['title']) . $args['after_title'];
         }
+
+        // Original brand colors per network.
+        $networks = array(
+            'facebook' => array('label' => 'Facebook', 'icon' => 'ri-facebook-fill', 'bg' => 'bg-[#1877F2] text-white'),
+            'twitter' => array('label' => 'X', 'icon' => 'ri-twitter-x-fill', 'bg' => 'bg-black text-white dark:bg-white dark:text-black'),
+            'instagram' => array('label' => 'Instagram', 'icon' => 'ri-instagram-line', 'bg' => 'bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white'),
+            'youtube' => array('label' => 'YouTube', 'icon' => 'ri-youtube-fill', 'bg' => 'bg-[#FF0000] text-white'),
+            'tiktok' => array('label' => 'TikTok', 'icon' => 'ri-tiktok-fill', 'bg' => 'bg-black text-white dark:bg-white dark:text-black'),
+        );
+
+        $links = array();
+        foreach ($networks as $key => $network) {
+            $url = function_exists('mobilenews_get_option') ? mobilenews_get_option('social_' . $key) : '';
+            if (!empty($url)) {
+                $links[$key] = $network + array('url' => $url);
+            }
+        }
+
+        if (empty($links)) {
+            echo '<p class="text-sm text-gray-500">Belum ada akun sosial media yang dikonfigurasi.</p>';
+            echo $args['after_widget'];
+            return;
+        }
         ?>
         <div class="grid grid-cols-2 gap-3">
-            <a href="#" class="flex flex-col gap-1 p-4 bg-white dark:bg-zinc-800 rounded-2xl border border-gray-100 dark:border-zinc-700 hover:border-primary hover:shadow-xl transition-all group">
-                <i class="ri-facebook-box-fill text-2xl text-[#1877F2]"></i>
-                <span class="text-xs font-black">2.4M</span>
-                <span class="text-[9px] text-gray-400 uppercase font-bold">Followers</span>
-            </a>
-            <a href="#" class="flex flex-col gap-1 p-4 bg-white dark:bg-zinc-800 rounded-2xl border border-gray-100 dark:border-zinc-700 hover:border-primary hover:shadow-xl transition-all group">
-                <i class="ri-twitter-x-fill text-2xl text-black dark:text-white"></i>
-                <span class="text-xs font-black">850K</span>
-                <span class="text-[9px] text-gray-400 uppercase font-bold">Followers</span>
-            </a>
-            <a href="#" class="flex flex-col gap-1 p-4 bg-white dark:bg-zinc-800 rounded-2xl border border-gray-100 dark:border-zinc-700 hover:border-primary hover:shadow-xl transition-all group">
-                <i class="ri-instagram-line text-2xl text-[#E4405F]"></i>
-                <span class="text-xs font-black">1.2M</span>
-                <span class="text-[9px] text-gray-400 uppercase font-bold">Followers</span>
-            </a>
-            <a href="#" class="flex flex-col gap-1 p-4 bg-white dark:bg-zinc-800 rounded-2xl border border-gray-100 dark:border-zinc-700 hover:border-primary hover:shadow-xl transition-all group">
-                <i class="ri-youtube-fill text-2xl text-[#FF0000]"></i>
-                <span class="text-xs font-black">500K</span>
-                <span class="text-[9px] text-gray-400 uppercase font-bold">Subscribers</span>
-            </a>
+            <?php foreach ($links as $network): ?>
+                <a href="<?php echo esc_url($network['url']); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr($network['label']); ?>"
+                    class="flex items-center gap-3 p-4 rounded-2xl shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition-all <?php echo esc_attr($network['bg']); ?>">
+                    <i class="<?php echo esc_attr($network['icon']); ?> text-2xl" aria-hidden="true"></i>
+                    <span class="text-xs font-black"><?php echo esc_html($network['label']); ?></span>
+                </a>
+            <?php endforeach; ?>
         </div>
         <?php
         echo $args['after_widget'];
