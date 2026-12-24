@@ -244,40 +244,36 @@
     }
 
     function getWeather(widget, location) {
-        var city = location.city || '';
-        if (!city) {
+        // Always proxy through the server so the API key is never in the browser.
+        // Falls back to Open-Meteo (key-free) if the proxy returns an error.
+        var lat = location.latitude;
+        var lon = location.longitude;
+
+        if (typeof lat === 'undefined' || typeof lon === 'undefined') {
             getWeatherOpenMeteo(widget, location);
             return;
         }
 
-        var apiKey = config.weather_api_key;
-        if (!apiKey) {
-            getWeatherOpenMeteo(widget, location);
-            return;
-        }
+        var body = new FormData();
+        body.append('action', 'mobilenews_weather');
+        body.append('nonce', config.nonce || '');
+        body.append('lat', lat);
+        body.append('lon', lon);
 
-        var url = 'https://api.openweathermap.org/data/2.5/weather?q=' +
-            encodeURIComponent(city) + '&units=metric&appid=' + encodeURIComponent(apiKey);
-
-        fetch(url)
+        fetch(config.ajax_url, { method: 'POST', body: body, credentials: 'same-origin' })
             .then(function (res) { return res.json(); })
-            .then(function (data) {
-                if (!data || !data.main || !data.weather || !data.weather.length) {
-                    throw new Error('Weather data unavailable');
+            .then(function (payload) {
+                if (!payload || !payload.success || !payload.data) {
+                    throw new Error('proxy_error');
                 }
-                var temp = Math.round(data.main.temp);
-                var weatherMain = String(data.weather[0].main || '').toLowerCase();
-                var icon = '☀️';
-                if (weatherMain.indexOf('cloud') !== -1) icon = '☁️';
-                if (weatherMain.indexOf('rain') !== -1) icon = '🌧️';
-                if (weatherMain.indexOf('drizzle') !== -1) icon = '🌦️';
-                if (weatherMain.indexOf('thunder') !== -1) icon = '⚡';
-                if (weatherMain.indexOf('snow') !== -1) icon = '❄️';
-                if (weatherMain.indexOf('clear') !== -1) icon = '☀️';
-                if (weatherMain.indexOf('mist') !== -1 || weatherMain.indexOf('fog') !== -1) icon = '🌫️';
-                renderWeatherWidget(widget, city, temp, icon);
+                var d = payload.data;
+                renderWeatherWidget(widget, d.city || location.city || 'Lokasi Anda', d.temp, d.icon || '🌡️');
             })
             .catch(function () {
+                // Graceful fallback: Open-Meteo needs no key.
+                getWeatherOpenMeteo(widget, location);
+            });
+    }
                 getWeatherOpenMeteo(widget, location);
             });
     }
