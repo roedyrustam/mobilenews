@@ -170,6 +170,32 @@
 
 @layer components {
     /* =========================================================
+     * SEARCH OVERLAY
+     * Hidden by default via opacity+pointer-events (not
+     * display:none) so CSS transitions work without JS toggling
+     * the display property.
+     * ========================================================= */
+    .search-overlay {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+        transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .dark .search-overlay {
+        background: rgba(9, 9, 11, 0.95);
+    }
+
+    .search-overlay--open {
+        opacity: 1;
+        pointer-events: auto;
+        visibility: visible;
+    }
+
+    /* =========================================================
      * MEGA MENU
      * Nav bar row (`#site-nav-row`) must be position:relative.
      * Each top-level li is also position:relative so the panel

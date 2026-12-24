@@ -5,7 +5,7 @@
 ?>
 <!-- Search Overlay Container (Hidden by default) -->
 <div id="mobilenews-search-overlay" role="dialog" aria-modal="true" aria-label="Pencarian berita" inert
-    class="fixed inset-0 z-[100] backdrop-blur-3xl bg-white/90 dark:bg-zinc-950/90 hidden flex-col overflow-y-auto overflow-x-hidden transition-opacity duration-300 opacity-0">
+    class="search-overlay fixed inset-0 z-[100] flex flex-col overflow-y-auto overflow-x-hidden">
 
 
     <!-- Header / Top Bar (non-landmark inside dialog) -->

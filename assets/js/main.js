@@ -571,48 +571,53 @@
      * ------------------------------------------------------------- */
     function initSearchOverlay() {
         var overlay = document.getElementById('mobilenews-search-overlay');
-        var input = document.getElementById('mobilenews-search-input');
+        var input   = document.getElementById('mobilenews-search-input');
         var closeBtn = document.getElementById('mobilenews-search-close');
         var triggers = document.querySelectorAll('.mobilenews-search-trigger, .search-toggle-btn');
         if (!overlay) return;
 
         var lastFocused = null;
+        var isOpen = false;
 
         function openSearch(e) {
             if (e) e.preventDefault();
+            if (isOpen) return;
+            isOpen = true;
             lastFocused = document.activeElement;
-            overlay.inert = false;
             overlay.removeAttribute('inert');
-            overlay.classList.add('active');
-            overlay.classList.remove('hidden');
-            overlay.style.display = 'flex';
             overlay.setAttribute('aria-hidden', 'false');
+            overlay.classList.add('search-overlay--open');
             document.body.classList.add('overflow-hidden');
-            if (input) setTimeout(function () { input.focus(); }, 50);
+            if (input) {
+                setTimeout(function () { input.focus(); }, 60);
+            }
         }
 
         function closeSearch() {
-            if (!overlay.classList.contains('active')) return;
-            overlay.classList.remove('active');
+            if (!isOpen) return;
+            isOpen = false;
+            overlay.classList.remove('search-overlay--open');
             overlay.setAttribute('aria-hidden', 'true');
-            overlay.setAttribute('inert', '');
+            // Wait for CSS transition before re-applying inert.
             setTimeout(function () {
-                overlay.classList.add('hidden');
-                overlay.style.display = 'none';
+                overlay.setAttribute('inert', '');
                 document.body.classList.remove('overflow-hidden');
                 if (lastFocused && typeof lastFocused.focus === 'function') {
                     lastFocused.focus();
                 }
-            }, 250);
+            }, 280);
         }
 
         triggers.forEach(function (trigger) {
             trigger.addEventListener('click', openSearch);
         });
-        if (closeBtn) closeBtn.addEventListener('click', closeSearch);
+
+        if (closeBtn) {
+            closeBtn.addEventListener('click', closeSearch);
+        }
 
         document.addEventListener('keydown', function (e) {
-            if (!overlay.classList.contains('active')) return;
+            if (!isOpen) return;
             if (e.key === 'Escape') {
                 closeSearch();
                 return;
