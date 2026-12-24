@@ -59,9 +59,17 @@
                 </div>
                 <!-- ID for AJAX content to populate -->
                 <div id="local-news-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Content loaded via main.js -->
-                    <div class="loading-placeholder w-full col-span-2 text-center py-8 text-gray-400">Loading Local
-                        News...</div>
+                    <!-- Skeleton cards shown while AJAX loads -->
+                    <?php for ($i = 0; $i < 4; $i++): ?>
+                    <div class="mn-skeleton-card" aria-hidden="true">
+                        <div class="mn-skeleton mn-skeleton--thumb"></div>
+                        <div class="mn-skeleton-body">
+                            <div class="mn-skeleton mn-skeleton--line mn-skeleton--line-sm"></div>
+                            <div class="mn-skeleton mn-skeleton--line"></div>
+                            <div class="mn-skeleton mn-skeleton--line mn-skeleton--line-short"></div>
+                        </div>
+                    </div>
+                    <?php endfor; ?>
                 </div>
             </div>
             <?php endif; ?>

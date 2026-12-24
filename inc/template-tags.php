@@ -158,33 +158,84 @@ if (!function_exists('mobilenews_show_post_views')) {
  */
 if (!function_exists('mobilenews_is_youtube_live')) {
     function mobilenews_is_youtube_live() {
-        $api_key = mobilenews_get_option('youtube_api_key');
-        $channel_id = mobilenews_get_option('youtube_channel_id');
+        $api_key    = (string) mobilenews_get_option('youtube_api_key');
+        $channel_id = (string) mobilenews_get_option('youtube_channel_id');
 
-        if (empty($api_key) || empty($channel_id)) {
+        if ('' === trim($api_key) || '' === trim($channel_id)) {
             return false;
         }
 
         $transient_key = 'mobilenews_youtube_live_' . md5($channel_id);
-        $is_live = get_transient($transient_key);
-
-        if (false === $is_live) {
-            $api_url = "https://www.googleapis.com/youtube/v3/search?part=snippet&channelId={$channel_id}&type=video&eventType=live&key={$api_key}";
-            $response = wp_remote_get($api_url);
-
-            if (is_wp_error($response)) {
-                return false;
-            }
-
-            $body = wp_remote_retrieve_body($response);
-            $data = json_decode($body, true);
-
-            $is_live = (!empty($data['items'])) ? 'yes' : 'no';
-            
-            // Cache for 15 minutes to avoid API quota limits
-            set_transient($transient_key, $is_live, 15 * MINUTE_IN_SECONDS);
+        $cached        = get_transient($transient_key);
+        if (false !== $cached) {
+            return 'yes' === $cached;
         }
 
-        return ($is_live === 'yes');
+        // Build URL with properly encoded parameters.
+        $api_url = add_query_arg(
+            array(
+                'part'      => 'snippet',
+                'channelId' => $channel_id,
+                'type'      => 'video',
+                'eventType' => 'live',
+                'key'       => $api_key,
+            ),
+            'https://www.googleapis.com/youtube/v3/search'
+        );
+
+        $response = wp_remote_get(
+            $api_url,
+            array(
+                'timeout'    => 5,
+                'user-agent' => 'WordPress/' . get_bloginfo('version') . '; ' . home_url('/'),
+            )
+        );
+
+        if (is_wp_error($response) || 200 !== wp_remote_retrieve_response_code($response)) {
+            return false;
+        }
+
+        $data    = json_decode(wp_remote_retrieve_body($response), true);
+        $is_live = (!empty($data['items'])) ? 'yes' : 'no';
+
+        // Cache 15 minutes to stay within YouTube API quota.
+        set_transient($transient_key, $is_live, 15 * MINUTE_IN_SECONDS);
+
+        return 'yes' === $is_live;
+    }
+}
+
+/**
+ * Estimate reading time for the current (or given) post.
+ *
+ * Uses 200 words/minute — a comfortable average for Bahasa Indonesia readers.
+ * Returns a translated string such as "3 menit baca" or "< 1 menit baca".
+ *
+ * @param int $post_id Optional. Defaults to the current post in the loop.
+ * @return string Localised reading-time label.
+ */
+if (!function_exists('mobilenews_estimated_reading_time')) {
+    function mobilenews_estimated_reading_time($post_id = 0)
+    {
+        $post_id = $post_id ? (int) $post_id : (int) get_the_ID();
+        if (!$post_id) {
+            return '';
+        }
+
+        $content   = get_post_field('post_content', $post_id);
+        $plain     = wp_strip_all_tags(strip_shortcodes((string) $content));
+        $word_count = function_exists('mb_str_split')
+            ? count(preg_split('/\s+/u', trim($plain), -1, PREG_SPLIT_NO_EMPTY))
+            : str_word_count(preg_replace('/[^\w\s]/u', ' ', $plain));
+
+        $minutes = (int) ceil($word_count / 200);
+
+        if ($minutes < 1) {
+            /* translators: reading time under a minute */
+            return __('&lt; 1 menit baca', 'mobilenews');
+        }
+
+        /* translators: %d: number of minutes */
+        return sprintf(_n('%d menit baca', '%d menit baca', $minutes, 'mobilenews'), $minutes);
     }
 }

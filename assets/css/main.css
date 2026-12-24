@@ -607,6 +607,80 @@
     }
 
     /* =========================================================
+     * SKELETON LOADER
+     * Shimmer animation untuk placeholder konten AJAX.
+     * ========================================================= */
+    @keyframes mn-shimmer {
+        0%   { background-position: -400px 0; }
+        100% { background-position:  400px 0; }
+    }
+
+    .mn-skeleton {
+        background: linear-gradient(
+            90deg,
+            #e5e7eb 25%,
+            #f3f4f6 50%,
+            #e5e7eb 75%
+        );
+        background-size: 800px 100%;
+        animation: mn-shimmer 1.4s ease-in-out infinite;
+        border-radius: 0.375rem;
+    }
+
+    .dark .mn-skeleton {
+        background: linear-gradient(
+            90deg,
+            #27272a 25%,
+            #3f3f46 50%,
+            #27272a 75%
+        );
+        background-size: 800px 100%;
+    }
+
+    .mn-skeleton-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        border-radius: 0.75rem;
+        overflow: hidden;
+        background: #ffffff;
+        border: 1px solid #f3f4f6;
+    }
+
+    .dark .mn-skeleton-card {
+        background: rgba(255,255,255,0.03);
+        border-color: rgba(255,255,255,0.06);
+    }
+
+    .mn-skeleton--thumb {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 0;
+    }
+
+    .mn-skeleton-body {
+        padding: 0.875rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .mn-skeleton--line {
+        height: 0.875rem;
+        width: 100%;
+    }
+
+    .mn-skeleton--line-sm {
+        height: 0.625rem;
+        width: 40%;
+    }
+
+    .mn-skeleton--line-short {
+        height: 0.875rem;
+        width: 65%;
+    }
+
+    /* =========================================================
      * MEGA MENU
      * Nav bar row (`#site-nav-row`) must be position:relative.
      * Each top-level li is also position:relative so the panel
