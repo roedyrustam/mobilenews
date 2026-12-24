@@ -1,384 +1,234 @@
-# Mobile News Theme - Architecture Blueprint
+# Mobile News Theme — Architecture Blueprint
+
+> **Last updated:** 2026-07  
+> **Theme version:** 2.13.0  
+> **WordPress:** 6.0+ · **PHP:** 7.4+
+
+---
 
 ## System Architecture Overview
 
-```mermaid
-graph TB
-    subgraph WordPress["WordPress Core"]
-        WP[WordPress]
-        Hooks[Action/Filter Hooks]
-    end
-
-    subgraph Theme["MobileNews Theme"]
-        subgraph Core["Core Templates"]
-            Header[header.php]
-            Footer[footer.php]
-            Functions[functions.php]
-        end
-        
-        subgraph Templates["Page Templates"]
-            FrontPage[front-page.php]
-            Single[single.php]
-            Archive[archive.php]
-            Page[page.php]
-            Search[search.php]
-        end
-        
-        subgraph SpecialPages["Special Page Templates"]
-            Regional[page-regional.php]
-            Submit[page-submit-news.php]
-            Author[page-author-dashboard.php]
-            Live[page-live-streaming.php]
-        end
-        
-        subgraph Includes["Includes/Optimization"]
-            Widgets[widgets.php]
-            ThemeOptions[theme-options.php]
-            Customizer[customizer.php]
-            AdsManager[ads-manager.php]
-            Performance[performance.php]
-            Schema[schema.php]
-            AjaxArchive[ajax-archive.php]
-        end
-        
-        subgraph Assets["Assets"]
-            MainCSS[main.css]
-            AdminCSS[admin.css]
-            MainJS[main.js]
-            AdminJS[admin.js]
-        end
-        
-        subgraph TemplateParts["Template Parts"]
-            subgraph HomeParts["Home Sections"]
-                Hero[hero-grid.php]
-                Editors[editors-picks.php]
-                QuickRead[quick-read.php]
-                Spotlight[category-spotlight.php]
-            end
-            ContentCard[content-card.php]
-            SearchOverlay[search-overlay.php]
-        end
-    end
-    
-    subgraph External["External Services"]
-        TailwindCDN[Tailwind CDN]
-        GoogleFonts[Google Fonts]
-        WeatherAPI[OpenWeatherMap API]
-        GoogleMaps[Google Maps API]
-    end
-
-    WP --> Hooks
-    Hooks --> Functions
-    Functions --> Core
-    Functions --> Includes
-    Core --> Templates
-    Core --> SpecialPages
-    Templates --> TemplateParts
-    Assets --> Core
-    External --> Header
+```
+WordPress Core
+└── MobileNews Theme
+    ├── functions.php          Bootstrap — loads /inc modules in order
+    ├── /inc                   Feature modules
+    │   ├── theme-options.php  Settings API admin panel (90+ options)
+    │   ├── theme-setup.php    Theme support, nav, widget areas, image sizes
+    │   ├── enqueue-scripts.php CSS/JS queue, inline CSS vars, font preload
+    │   ├── consent.php        Cookie consent v2, Google Consent Mode v2
+    │   │                       → consent log in {prefix}mobilenews_consent_log table
+    │   ├── performance.php    Emoji removal, head cleanup, LCP preload,
+    │   │                       related-posts transient cache + bust hook
+    │   ├── schema.php         JSON-LD: NewsArticle, WebSite, BreadcrumbList,
+    │   │                       Organization (NewsMediaOrganization), CollectionPage
+    │   ├── seo.php            OG/Twitter meta, canonical, pagination rel links,
+    │   │                       mobilenews_seo_plugin_active() deference guard
+    │   ├── ajax-handlers.php  Weather proxy (server-side key), local news AJAX,
+    │   │                       citizen news submission, newsletter subscribe
+    │   │                       (double opt-in with token + 48h expiry)
+    │   ├── paywall.php        Premium meta box, content gate, REST API protection
+    │   ├── pwa.php            Manifest + SW via WP rewrite rules (no physical files)
+    │   ├── geo.php            38 Indonesian provinces, IP geolocation (cached),
+    │   │                       auto post-tagging, regional posts query
+    │   ├── views.php          Post view counter (meta + transient)
+    │   ├── ads-helper.php     Ad slot renderer (HTML/image/AdSense)
+    │   ├── google-ads.php     Auto Ads, ads.txt virtual endpoint
+    │   ├── ad-injection.php   In-article ad injection by paragraph frequency
+    │   ├── ajax-archive.php   Load-more pagination AJAX
+    │   ├── rss-import.php     RSS feed import to drafts
+    │   ├── newsletter-admin.php Subscriber list admin (tabs: confirmed/pending/all,
+    │   │                       CSV export with status filter, per-row delete)
+    │   ├── block-styles.php   Block editor style variations
+    │   ├── block-patterns.php Reusable block patterns
+    │   ├── widgets.php        Weather, Trending, Post List widgets
+    │   ├── template-tags.php  mobilenews_breadcrumbs(), mobilenews_the_time(),
+    │   │                       mobilenews_estimated_reading_time(), etc.
+    │   ├── class-mobilenews-mega-menu-walker.php  Desktop mega menu (CSS-only hover)
+    │   ├── class-mobilenews-mobile-walker.php     Mobile drawer nav
+    │   └── class-github-updater.php               Auto-update from GitHub releases
+    │
+    ├── /template-parts
+    │   ├── search-overlay.php  Full-screen search (solid bg, CSS state machine)
+    │   ├── social-share.php    Share buttons (compact / full variants)
+    │   ├── content-card.php    Universal post card (grid/list/compact layouts)
+    │   ├── content.php         Standard post loop content
+    │   ├── content-search.php  Search result item
+    │   ├── content-stream.php  Stream/ticker item
+    │   └── home/               Homepage section partials
+    │       ├── hero-grid.php
+    │       ├── editors-picks.php
+    │       ├── quick-read.php
+    │       ├── category-spotlight.php
+    │       ├── content-dynamic.php
+    │       └── latest-stream.php
+    │
+    ├── /assets
+    │   ├── css/tailwind.css   Compiled Tailwind v4 (minified, `npm run build`)
+    │   ├── css/main.css       @layer components: search overlay, mega menu,
+    │   │                       article prose, ticker, etc.
+    │   ├── css/fonts.css      @font-face for 7 self-hosted Google Fonts
+    │   ├── css/icons.css      Material Symbols Outlined + Remix Icon
+    │   ├── css/blocks.css     Block editor overrides
+    │   ├── css/admin.css      Admin panel styles
+    │   ├── js/main.js         Vanilla JS (no jQuery): dark mode, geo/weather proxy,
+    │   │                       search overlay, mega menu, PWA SW, load-more, etc.
+    │   └── js/main.min.js     Minified build (served in production)
+    │
+    └── /src/tailwind.css      Tailwind v4 source (input for CLI build)
 ```
 
 ---
 
-## Data Flow Diagram
+## Database
 
-```mermaid
-flowchart LR
-    subgraph User["User Interaction"]
-        Browser[Browser]
-        Location[Geolocation API]
-    end
-    
-    subgraph Frontend["Frontend Layer"]
-        MainJS[main.js]
-        TailwindCSS[Tailwind CSS]
-        DarkMode[Dark Mode Toggle]
-    end
-    
-    subgraph PHP["PHP Layer"]
-        Functions[functions.php]
-        AJAX[AJAX Handlers]
-        WPQuery[WP_Query]
-    end
-    
-    subgraph Database["Database"]
-        Posts[(Posts)]
-        Options[(Options)]
-        Terms[(Terms/Cats)]
-    end
-    
-    subgraph APIs["External APIs"]
-        Weather[WeatherAPI]
-    end
+### wp_options usage
 
-    Browser --> MainJS
-    Location --> MainJS
-    MainJS --> AJAX
-    MainJS --> DarkMode
-    AJAX --> Functions
-    Functions --> WPQuery
-    WPQuery --> Posts
-    WPQuery --> Terms
-    Functions --> Options
-    MainJS --> Weather
-```
+| Option key                  | Purpose                              |
+|-----------------------------|--------------------------------------|
+| `mobilenews_theme_options`  | Serialised theme settings array      |
+| `mobilenews_subscribers`    | Newsletter list (array of objects)   |
+| `mobilenews_rewrite_version`| PWA rewrite flush version guard      |
+
+### Custom tables
+
+| Table                           | Rows cap | Purpose                         |
+|---------------------------------|----------|---------------------------------|
+| `{prefix}mobilenews_consent_log`| 10 000   | Cookie consent audit log        |
+
+Table is created on `after_switch_theme` and `admin_init` via `dbDelta`. On first
+creation it migrates any legacy data from the old `mobilenews_consent_log` option
+and deletes that option. The eraser/exporter in `consent.php` queries this table.
 
 ---
 
-## Component Architecture
+## Security Measures
 
-### Core Components
+| Area | Implementation |
+|------|----------------|
+| AJAX nonce | `wp_create_nonce()` / `check_ajax_referer()` on every AJAX endpoint |
+| Capability checks | `manage_options` required for all admin actions |
+| Sanitisation | `sanitize_text_field`, `sanitize_hex_color`, `esc_html`, `esc_attr`, `esc_url` throughout |
+| CSS injection | Font names validated against whitelist; colors via `sanitize_hex_color` |
+| Weather API key | Never sent to browser — proxied through `mobilenews_weather` AJAX endpoint |
+| IP spoofing | `HTTP_CF_CONNECTING_IP` only trusted after CIDR check against Cloudflare ranges |
+| Newsletter | Double opt-in with HMAC token (SHA-256 via `wp_hash`), 48h expiry, single-use |
+| File uploads | MIME type + extension whitelist, max 5 MB |
+| Honeypot | Hidden `website` field on citizen news and newsletter forms |
+| Rate limiting | Per-IP transients on submit (45 s citizen, 20 s newsletter, 5 s consent) |
+| REST API | Premium content stripped from REST responses for non-members |
+| XML-RPC | Disabled via `xmlrpc_enabled` filter |
 
-| Component | File | Purpose |
-|-----------|------|---------|
-| **Header** | `header.php` | Site header, navigation, Tailwind config, breaking news ticker |
-| **Footer** | `footer.php` | Footer widgets, copyright, search overlay include |
-| **Functions** | `functions.php` | Theme setup, scripts, AJAX handlers, helpers |
+---
 
-### Page Templates
+## AJAX Endpoints
 
-| Template | Hierarchy | Features |
-|----------|-----------|----------|
-| `front-page.php` | Homepage | Modular sections (Hero, Editors, Quick Read) |
-| `single.php` | Posts | E-E-A-T Date display, fetchpriority, social, schema |
-| `archive.php` | Categories/Tags | Refined header, Remix Icons, AJAX load more |
-| `search.php` | Search results | Premium result UI, breadcrumbs, fallback news |
-| `page-submit-news.php` | Citizen News | Frontend submission form with file upload |
-| `comments.php` | Comments | Redesigned thread UI with Remix Icons |
+| `action`                    | Auth       | Handler                           |
+|-----------------------------|------------|-----------------------------------|
+| `get_local_news`            | nopriv     | `mobilenews_get_local_news()`     |
+| `mobilenews_weather`        | nopriv     | `mobilenews_ajax_weather_proxy()` |
+| `mobilenews_load_more_posts`| nopriv     | `inc/ajax-archive.php`            |
+| `mobilenews_filter_archive` | nopriv     | `inc/ajax-archive.php`            |
+| `mobilenews_detect_geo`     | nopriv     | `inc/geo.php`                     |
+| `mobilenews_consent_record` | nopriv     | `mobilenews_ajax_consent_record()`|
 
-### Widget Classes
+| `admin_post action`               | Auth       | Handler                                |
+|-----------------------------------|------------|----------------------------------------|
+| `submit_citizen_news`             | nopriv     | `mobilenews_handle_citizen_submission()`|
+| `mobilenews_subscribe`            | nopriv     | `mobilenews_handle_newsletter_subscribe()` |
+| `mobilenews_export_subscribers`   | admin      | `mobilenews_export_subscribers()`      |
+| `mobilenews_remove_subscriber`    | admin      | `mobilenews_remove_subscriber()`       |
+| `mobilenews_clear_subscribers`    | admin      | `mobilenews_clear_subscribers()`       |
+| `mobilenews_check_updates`        | admin      | GitHub updater force check             |
 
-```mermaid
-classDiagram
-    WP_Widget <|-- MobileNews_Weather_Widget
-    WP_Widget <|-- MobileNews_Trending_Widget
-    WP_Widget <|-- MobileNews_Post_List_Widget
-    
-    class MobileNews_Weather_Widget{
-        +widget()
-        +form()
-        +update()
-    }
-    
-    class MobileNews_Trending_Widget{
-        +widget()
-        +form()
-        +update()
-        -count: int
-    }
-    
-    class MobileNews_Post_List_Widget{
-        +widget()
-        +form()
-        +update()
-        -count: int
-        -category: int
-    }
+---
+
+## Newsletter Flow (double opt-in)
+
+```
+Visitor submits form
+  → POST admin-post.php?action=mobilenews_subscribe
+  → Validate nonce, honeypot, rate-limit, email format
+  → Save as status=pending with HMAC token (wp_hash)
+  → Send confirmation email with ?mobilenews_confirm=&token= link
+  → Redirect with ?newsletter=pending
+
+Visitor clicks confirmation link
+  → template_redirect hook fires mobilenews_confirm_newsletter_subscription()
+  → Validate token (hash_equals), check 48h expiry
+  → Set status=confirmed, unset token
+  → Redirect with ?newsletter=confirmed
 ```
 
 ---
 
 ## CSS Architecture
 
-### Layer Structure
-
 ```
-┌────────────────────────────────────┐
-│          Tailwind CSS (CDN)         │  ← Utility Layer
-├────────────────────────────────────┤
-│            style.css                │  ← Base Reset & Variables
-├────────────────────────────────────┤
-│           main.css                  │  ← Component & Custom Styles
-├────────────────────────────────────┤
-│          admin.css                  │  ← Admin Panel Styles
-├────────────────────────────────────┤
-│   Inline Customizer Styles          │  ← Dynamic Theme Colors
-└────────────────────────────────────┘
+assets/css/tailwind.css     Compiled Tailwind v4 utilities (auto-purged)
+assets/css/main.css         @layer base  — CSS variables, element defaults
+                            @layer components — BEM components:
+                              .search-overlay / .search-overlay--open
+                              .mega-panel, .mega-card, .mn-nav-link
+                              .mobilenews-ticker-*, article/entry-content
+assets/css/fonts.css        @font-face (7 variable woff2, latin subset)
+assets/css/icons.css        Material Symbols + Remix Icon
+Inline <style>              CSS custom properties from theme options
+                            (injected via wp_add_inline_style)
 ```
 
-### Design Tokens
+### Design Tokens (CSS custom properties)
 
 ```css
-/* Primary Colors */
---primary: #168098          /* Teal - Brand primary */
---accent-yellow: #FFD600    /* Yellow - CTAs, Breaking News */
---background-dark: #212121  /* Dark mode background */
-
-/* Spacing */
---container-width: 1440px
---gap-base: 1.5rem
-
-/* Shadows */
---shadow-sm, --shadow-md, --shadow-lg
-
-/* Border Radius */
---border-radius: 8px
+--color-primary      /* teal, default #168098 */
+--color-primary-rgb  /* r, g, b tuple for rgba() */
+--color-secondary    /* dark blue, default #1e293b */
+--bg-header          /* header background */
+--bg-light           /* body background */
+--font-heading       /* heading font family */
+--font-body          /* body font family */
+--radius-md          /* border radius, default 0.4rem */
+--site-max-width     /* max-width, default 1280px */
 ```
 
 ---
 
-## JavaScript Architecture
+## PWA
 
-### Module Structure
+Endpoints served via WP rewrite rules (no physical files):
 
-```mermaid
-flowchart TB
-    subgraph MainJS["main.js"]
-        DOMReady[DOMContentLoaded]
-        DOMReady --> WeatherInit[Weather Widget Init]
-        DOMReady --> LocalNews[Local News AJAX]
-        DOMReady --> DarkToggle[Dark Mode Toggle]
-        DOMReady --> SearchInit[Search Overlay]
-        DOMReady --> ScrollTop[Scroll to Top]
-        DOMReady --> ProgressBar[Reading Progress]
-        DOMReady --> LoadMore[Load More Handler]
-    end
-    
-    WeatherInit --> |API Call| WeatherAPI[OpenWeatherMap]
-    LocalNews --> |AJAX| WPAdmin[admin-ajax.php]
-    LoadMore --> |AJAX| WPAdmin
-```
+| URL                        | Handler                          |
+|----------------------------|----------------------------------|
+| `/mobilenews-manifest.json`| `mobilenews_pwa_output_manifest()`|
+| `/mobilenews-sw.js`        | `mobilenews_pwa_output_service_worker()` |
 
-### Key Functions
-
-| Function | Trigger | Action |
-|----------|---------|--------|
-| Weather Widget | Page Load | Fetch weather via geolocation |
-| Local News | Page Load | AJAX fetch location-based posts |
-| Dark Mode | Button Click | Toggle `.dark` class on `<html>` |
-| Search Overlay | Button Click | Show/hide search modal |
-| Reading Progress | Scroll Event | Update progress bar width |
-| Reading Progress | Scroll Event | Update progress bar width |
-| Load More | Button Click | AJAX fetch next posts page |
-| Citizen Submission | Form Submit | Validates and POSTs to admin-post.php |
+SW strategy: navigations → network-first with offline HTML fallback; static
+assets (css/js/fonts/images) → stale-while-revalidate with versioned cache name.
 
 ---
 
-## Database Schema Usage
+## Performance
 
-### Options Table
-
-| Option Key | Purpose |
-|------------|---------|
-| `mobilenews_theme_options` | Serialized theme settings array |
-| `show_on_front` | Homepage display mode (page/posts) |
-| `page_on_front` | Static front page ID |
-
-### Theme Options Structure
-
-```php
-mobilenews_theme_options = [
-    // API Keys
-    'google_maps_api_key' => '',
-    'weather_api_key' => '',
-    
-    // Features
-    'enable_live_streaming' => false,
-    'live_streaming_url' => '',
-    'enable_citizen_news' => false,
-    'citizen_news_url' => '',
-    'subscribe_url' => '',
-    
-    // Social Media
-    'social_facebook' => '',
-    'social_twitter' => '',
-    'social_instagram' => '',
-    'social_youtube' => '',
-    'social_tiktok' => '',
-    
-    // Contact
-    'contact_email' => '',
-    'contact_phone' => '',
-    'contact_address' => '',
-    
-    // Footer
-    'footer_about' => '',
-    'footer_copyright' => '',
-    'privacy_policy_url' => '',
-    'terms_url' => '',
-    
-    // General
-    'sticky_header' => false
-];
-```
+| Feature | Detail |
+|---------|--------|
+| LCP preload | Featured image `<link rel=preload>` on singular + hero on front page |
+| Font preload | Heading font woff2 preloaded if file exists locally |
+| Related posts cache | 1-hour transient per `post_id × count`; busted on `save_post` |
+| Homepage hero query | Static singleton via `mobilenews_get_homepage_hero_query()` |
+| Weather cache | 20-min transient keyed by 0.1° coordinate grid |
+| Cloudflare IP cache | 24-hour transient for CIDR range list |
+| JS defer | Main JS loaded with `strategy=defer` |
+| Emoji | Disabled (JS + CSS + TinyMCE plugin) |
+| XML-RPC | Disabled |
+| WP head bloat | Generator, RSD, WLW manifest, shortlink removed |
 
 ---
 
-## AJAX Endpoints
+## Versioning
 
-| Action | Handler | Purpose |
-|--------|---------|---------|
-| `get_local_news` | `mobilenews_get_local_news()` | Fetch posts by city tag/category |
-| `mobilenews_load_more_posts` | `inc/ajax-archive.php` | Paginated post loading |
-| `submit_citizen_news` | `admin-post.php` | Handle frontend form submission (POST) |
-
----
-
-## Technical Performance Engine
-
-| File | Feature | Purpose |
-|------|---------|---------|
-| `inc/performance.php` | Bloat Removal | Strips Emojis, WP version, RSD, WLW manifest |
-| `inc/performance.php` | Script Deferral | Defers non-critical JS for better TBT |
-| `inc/performance.php` | LCP Optimization | Disables lazy-load for first featured images |
-| `inc/schema.php` | JSON-LD Automation | Automates NewsArticle, Breadcrumbs, Organization |
-
----
-
-## Security Measures
-
-- **Nonce Verification**: All AJAX calls use `wp_create_nonce()` / `check_ajax_referer()`
-- **Capability Checks**: Admin pages require `manage_options`
-- **Data Sanitization**: `sanitize_text_field()`, `esc_html()`, `esc_attr()` used throughout
-- **Prepared Queries**: WP_Query used for database access (no raw SQL)
-
----
-
-## Performance Considerations
-
-| Feature | Implementation |
-|---------|----------------|
-| **Asset Loading** | CSS/JS enqueued properly with dependencies |
-| **Image Handling** | WordPress thumbnail sizes (medium_large, full) |
-| **AJAX Loading** | Infinite scroll reduces initial page load |
-| **CDN Assets** | Tailwind, fonts loaded from CDN |
-
-### Recommended Optimizations
-
-1. Move Tailwind from CDN to compiled CSS
-2. Implement image lazy loading
-3. Add service worker for offline support
-4. Cache weather API responses
-5. Minify and bundle JS files
-
----
-
-## Extensibility Points
-
-### Actions
-- `wp_head` - Add custom scripts/styles
-- `wp_footer` - Footer scripts
-- `wp_enqueue_scripts` - Enqueue assets
-- `widgets_init` - Register widgets
-
-### Filters
-- `query_vars` - Add custom query parameters
-- `pre_get_posts` - Modify main query
-- `widget_title` - Filter widget titles
-- `the_content` - Modify post content
-
----
-
-## Version History
-
-| Version | Changes |
-|---------|---------|
-| 1.0.0 | Initial release |
-| 1.0.1 | Bug fixes, theme options improvements |
-| 1.2.0 | Added Ads Manager, Citizen News, Widgets, Polished Templates |
-| 2.2.1 | Fixed ad settings saving and improved ad rendering |
-| 2.2.2 | Maintenance update and version bump |
-
----
-
-*Blueprint updated: 2026-03-21*
+| Version | Key changes |
+|---------|-------------|
+| 1.0.0   | Initial release |
+| 1.2.0   | Ads Manager, Citizen News, Widgets |
+| 2.2.x   | Ad settings fixes |
+| 2.13.0  | Mega menu CSS rewrite, search overlay fix, weather API proxy, newsletter double opt-in, consent log → custom DB table, CSS injection hardening, Cloudflare IP validation, related posts cache, SEO plugin guard, theme.json sync |

@@ -14,13 +14,15 @@ if (!defined('ABSPATH')) {
 function mobilenews_get_local_fonts()
 {
     return array(
-        'Epilogue'    => 'epilogue',
-        'Inter'       => 'inter',
-        'Lora'        => 'lora',
-        'Merriweather'=> 'merriweather',
-        'Noto Sans'   => 'noto-sans',
-        'Open Sans'   => 'open-sans',
-        'Roboto'      => 'roboto',
+        'Plus Jakarta Sans' => 'plus-jakarta-sans',
+        'Instrument Serif'  => 'instrument-serif',
+        'Inter'             => 'inter',
+        'Epilogue'          => 'epilogue',
+        'Lora'              => 'lora',
+        'Merriweather'      => 'merriweather',
+        'Noto Sans'         => 'noto-sans',
+        'Open Sans'         => 'open-sans',
+        'Roboto'            => 'roboto',
     );
 }
 
@@ -38,7 +40,7 @@ function mobilenews_get_font_slug($font_name)
  */
 function mobilenews_preload_primary_font()
 {
-    $heading_font = function_exists('mobilenews_get_option') ? mobilenews_get_option('heading_font', 'Epilogue') : 'Epilogue';
+    $heading_font = function_exists('mobilenews_get_option') ? mobilenews_get_option('heading_font', 'Plus Jakarta Sans') : 'Plus Jakarta Sans';
     $local_fonts  = mobilenews_get_local_fonts();
 
     // Only preload fonts that have a matching local file.
@@ -57,8 +59,8 @@ add_action('wp_head', 'mobilenews_preload_primary_font', 1);
 
 function mobilenews_scripts()
 {
-    $heading_font = function_exists('mobilenews_get_option') ? mobilenews_get_option('heading_font', 'Epilogue') : get_theme_mod('mobilenews_heading_font', 'Epilogue');
-    $body_font = function_exists('mobilenews_get_option') ? mobilenews_get_option('body_font', 'Noto Sans') : get_theme_mod('mobilenews_body_font', 'Noto Sans');
+    $heading_font = function_exists('mobilenews_get_option') ? mobilenews_get_option('heading_font', 'Plus Jakarta Sans') : 'Plus Jakarta Sans';
+    $body_font = function_exists('mobilenews_get_option') ? mobilenews_get_option('body_font', 'Inter') : get_theme_mod('mobilenews_body_font', 'Inter');
 
     // Self-hosted text fonts (variable woff2, latin subset)
     $fonts_css = get_theme_file_path('/assets/css/fonts.css');

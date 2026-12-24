@@ -548,7 +548,80 @@ function mobilenews_render_consent_banner()
 add_action('wp_footer', 'mobilenews_render_consent_banner', 5);
 
 /**
- * Persist a consent decision in the capped server log.
+ * Persist a consent decision in a dedicated custom table.
+ *
+ * Table: {prefix}mobilenews_consent_log
+ *   id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY
+ *   ts          INT UNSIGNED NOT NULL
+ *   ip_hash     VARCHAR(64) NOT NULL
+ *   functional  TINYINT(1) NOT NULL DEFAULT 0
+ *   analytics   TINYINT(1) NOT NULL DEFAULT 0
+ *   marketing   TINYINT(1) NOT NULL DEFAULT 0
+ *   policy_ver  VARCHAR(10) NOT NULL DEFAULT '1'
+ *
+ * Table is created on theme activation and on admin_init if missing.
+ */
+function mobilenews_consent_log_table_name()
+{
+    global $wpdb;
+    return $wpdb->prefix . 'mobilenews_consent_log';
+}
+
+function mobilenews_consent_log_create_table()
+{
+    global $wpdb;
+    $table      = mobilenews_consent_log_table_name();
+    $charset    = $wpdb->get_charset_collate();
+
+    // Check if table already exists before running dbDelta.
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) === $table) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        return;
+    }
+
+    $sql = "CREATE TABLE {$table} (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        ts INT UNSIGNED NOT NULL,
+        ip_hash VARCHAR(64) NOT NULL DEFAULT '',
+        functional TINYINT(1) NOT NULL DEFAULT 0,
+        analytics TINYINT(1) NOT NULL DEFAULT 0,
+        marketing TINYINT(1) NOT NULL DEFAULT 0,
+        policy_ver VARCHAR(10) NOT NULL DEFAULT '1',
+        PRIMARY KEY (id),
+        KEY ts (ts),
+        KEY ip_hash (ip_hash)
+    ) {$charset};";
+
+    require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    dbDelta($sql);
+
+    // Migrate any existing entries from the old wp_options log.
+    $old_log = get_option('mobilenews_consent_log', array());
+    if (is_array($old_log) && !empty($old_log)) {
+        foreach ($old_log as $entry) {
+            if (!is_array($entry) || empty($entry['ts'])) {
+                continue;
+            }
+            $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+                $table,
+                array(
+                    'ts'         => (int) $entry['ts'],
+                    'ip_hash'    => isset($entry['ip_hash']) ? (string) $entry['ip_hash'] : '',
+                    'functional' => !empty($entry['functional']) ? 1 : 0,
+                    'analytics'  => !empty($entry['analytics'])  ? 1 : 0,
+                    'marketing'  => !empty($entry['marketing'])  ? 1 : 0,
+                    'policy_ver' => isset($entry['policy_version']) ? (string) $entry['policy_version'] : '1',
+                ),
+                array('%d', '%s', '%d', '%d', '%d', '%s')
+            );
+        }
+        delete_option('mobilenews_consent_log');
+    }
+}
+add_action('after_switch_theme', 'mobilenews_consent_log_create_table');
+add_action('admin_init', 'mobilenews_consent_log_create_table');
+
+/**
+ * Persist a consent decision in the custom table.
  */
 function mobilenews_ajax_consent_record()
 {
@@ -567,26 +640,29 @@ function mobilenews_ajax_consent_record()
         set_transient($rate_key, 1, 5);
     }
 
-    $entry = array(
-        'ts' => time(),
-        'ip_hash' => mobilenews_hash_client_ip($ip),
-        'functional' => !empty($_POST['functional']),
-        'analytics' => !empty($_POST['analytics']),
-        'marketing' => !empty($_POST['marketing']),
-        'policy_version' => '1',
+    global $wpdb;
+    $table = mobilenews_consent_log_table_name();
+
+    // Cap at 10,000 rows — delete oldest batch when exceeded.
+    $count = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table}"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL
+    if ($count >= 10000) {
+        $wpdb->query("DELETE FROM {$table} ORDER BY id ASC LIMIT 500"); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL
+    }
+
+    $inserted = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $table,
+        array(
+            'ts'         => time(),
+            'ip_hash'    => mobilenews_hash_client_ip($ip),
+            'functional' => !empty($_POST['functional']) ? 1 : 0,
+            'analytics'  => !empty($_POST['analytics'])  ? 1 : 0,
+            'marketing'  => !empty($_POST['marketing'])  ? 1 : 0,
+            'policy_ver' => '1',
+        ),
+        array('%d', '%s', '%d', '%d', '%d', '%s')
     );
 
-    $log = get_option('mobilenews_consent_log', array());
-    if (!is_array($log)) {
-        $log = array();
-    }
-    $log[] = $entry;
-    if (count($log) > 1000) {
-        $log = array_slice($log, -1000);
-    }
-    update_option('mobilenews_consent_log', $log, false);
-
-    wp_send_json_success(array('logged' => true));
+    wp_send_json_success(array('logged' => (bool) $inserted));
 }
 add_action('wp_ajax_mobilenews_consent_record', 'mobilenews_ajax_consent_record');
 add_action('wp_ajax_nopriv_mobilenews_consent_record', 'mobilenews_ajax_consent_record');
@@ -666,37 +742,29 @@ function mobilenews_privacy_export($email_address, $page = 1)
 
     $ip = function_exists('mobilenews_get_client_ip') ? mobilenews_get_client_ip() : '';
     if ('' !== $ip) {
-        $hash = mobilenews_hash_client_ip($ip);
-        $log = get_option('mobilenews_consent_log', array());
-        $matches = array();
-        if (is_array($log)) {
-            foreach ($log as $entry) {
-                if (is_array($entry) && !empty($entry['ip_hash']) && hash_equals((string) $entry['ip_hash'], $hash)) {
-                    $matches[] = $entry;
-                }
-            }
-        }
-        if (!empty($matches)) {
+        global $wpdb;
+        $table = mobilenews_consent_log_table_name();
+        $hash  = mobilenews_hash_client_ip($ip);
+        $rows  = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+            $wpdb->prepare("SELECT ts, functional, analytics, marketing FROM {$table} WHERE ip_hash = %s ORDER BY ts DESC LIMIT 50", $hash), // phpcs:ignore WordPress.DB.PreparedSQL
+            ARRAY_A
+        );
+        if (!empty($rows)) {
             $data = array();
-            foreach ($matches as $entry) {
+            foreach ($rows as $row) {
                 $categories = array();
-                if (!empty($entry['functional'])) {
-                    $categories[] = __('Fungsional', 'mobilenews');
-                }
-                if (!empty($entry['analytics'])) {
-                    $categories[] = __('Analitik', 'mobilenews');
-                }
-                if (!empty($entry['marketing'])) {
-                    $categories[] = __('Pemasaran', 'mobilenews');
-                }
-                $value = wp_date('c', (int) $entry['ts']) . ' — ' . (empty($categories) ? __('Hanya yang wajib', 'mobilenews') : implode(', ', $categories));
+                if (!empty($row['functional'])) { $categories[] = __('Fungsional', 'mobilenews'); }
+                if (!empty($row['analytics']))  { $categories[] = __('Analitik', 'mobilenews'); }
+                if (!empty($row['marketing']))  { $categories[] = __('Pemasaran', 'mobilenews'); }
+                $value  = wp_date('c', (int) $row['ts']) . ' — ';
+                $value .= empty($categories) ? __('Hanya yang wajib', 'mobilenews') : implode(', ', $categories);
                 $data[] = array('name' => __('Consent decision', 'mobilenews'), 'value' => $value);
             }
             $items[] = array(
-                'group_id' => 'mobilenews-consent',
+                'group_id'    => 'mobilenews-consent',
                 'group_label' => __('Cookie Consent Log', 'mobilenews'),
-                'item_id' => 'consent-log-' . substr($hash, 0, 8),
-                'data' => $data,
+                'item_id'     => 'consent-log-' . substr($hash, 0, 8),
+                'data'        => $data,
             );
         }
     }
@@ -738,23 +806,13 @@ function mobilenews_privacy_erase($email_address, $page = 1)
 
     $ip = function_exists('mobilenews_get_client_ip') ? mobilenews_get_client_ip() : '';
     if ('' !== $ip) {
-        $hash = mobilenews_hash_client_ip($ip);
-        $log = get_option('mobilenews_consent_log', array());
-        if (is_array($log)) {
-            $kept_log = array();
-            $log_removed = 0;
-            foreach ($log as $entry) {
-                if (is_array($entry) && !empty($entry['ip_hash']) && hash_equals((string) $entry['ip_hash'], $hash)) {
-                    $log_removed++;
-                    continue;
-                }
-                $kept_log[] = $entry;
-            }
-            if ($log_removed > 0) {
-                update_option('mobilenews_consent_log', array_values($kept_log), false);
-                $removed += $log_removed;
-            }
-        }
+        global $wpdb;
+        $table       = mobilenews_consent_log_table_name();
+        $hash        = mobilenews_hash_client_ip($ip);
+        $log_removed = (int) $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+            $wpdb->prepare("DELETE FROM {$table} WHERE ip_hash = %s", $hash) // phpcs:ignore WordPress.DB.PreparedSQL
+        );
+        $removed += $log_removed;
     }
 
     if ($removed > 0) {
