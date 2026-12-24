@@ -1,45 +1,54 @@
 <aside id="secondary" class="widget-area lg:col-span-4 xl:col-span-3 space-y-8">
-    <div class="sticky top-24 space-y-8">
+    <div class="sticky top-28 space-y-8">
         <!-- Trending / Terpopuler Section -->
-        <div class="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-6 shadow-sm">
-            <h3 class="text-xl font-black mb-6 flex items-center gap-2 border-b-2 border-gray-100 dark:border-gray-800 pb-3">
-                <span class="text-red-500 material-symbols-outlined">trending_up</span>
-                Sedang Hangat
+        <div class="bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-xl p-6">
+            <h3 class="font-heading text-lg font-bold text-stone-950 dark:text-white pb-3 mb-5 border-b border-stone-200 dark:border-zinc-800 flex items-center justify-between">
+                <span>Sedang Hangat</span>
+                <span class="material-symbols-outlined text-primary text-lg" aria-hidden="true">trending_up</span>
             </h3>
-            <div class="flex flex-col gap-6">
+            <ol class="flex flex-col divide-y divide-stone-100 dark:divide-zinc-800">
                 <% trendingPosts.forEach((tp, idx) => { %>
-                    <article class="flex gap-4 items-start group">
-                        <span aria-hidden="true" class="text-4xl font-black text-gray-200 dark:text-gray-700 leading-[0.8] group-hover:text-primary transition-colors -mt-1 select-none">
+                    <li class="flex gap-3.5 items-start py-3.5 first:pt-0 last:pb-0 group">
+                        <span aria-hidden="true" class="font-heading text-2xl font-bold text-stone-300 dark:text-zinc-700 leading-none group-hover:text-primary transition-colors tabular-nums shrink-0 mt-0.5">
                             <%= String(idx + 1).padStart(2, '0') %>
                         </span>
-                        <div>
-                            <h3 class="font-bold text-sm leading-snug mb-1 group-hover:text-primary transition-colors line-clamp-2">
+                        <div class="min-w-0">
+                            <h4 class="font-heading font-bold text-sm leading-snug text-stone-900 dark:text-zinc-100 group-hover:text-primary transition-colors line-clamp-2 mb-1">
                                 <a href="<%= tp.url %>"><%= tp.title %></a>
-                            </h3>
-                            <span class="text-[10px] text-gray-400 font-bold uppercase tracking-wider"><%= tp.categoryObj.name %></span>
+                            </h4>
+                            <p class="text-[11px] text-stone-500 dark:text-zinc-400">
+                                <span class="text-primary font-medium"><%= tp.categoryObj.name %></span>
+                                <span aria-hidden="true"> · </span>
+                                <span class="tabular-nums"><%= tp.views.toLocaleString('id-ID') %> baca</span>
+                            </p>
                         </div>
-                    </article>
+                    </li>
                 <% }) %>
-            </div>
+            </ol>
         </div>
 
         <!-- Weather Widget -->
-        <div class="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-6 shadow-sm">
-            <h3 class="text-sm font-black uppercase tracking-widest mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-primary text-lg">cloud</span>
-                Cuaca Lokal
-            </h3>
-            <div id="weather-widget" class="text-sm text-gray-500 dark:text-gray-400">Memuat info cuaca...</div>
+        <div class="bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-xl p-6">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-stone-200 dark:border-zinc-800">
+                <h3 class="text-xs font-bold uppercase tracking-widest text-stone-900 dark:text-white flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary text-base" aria-hidden="true">cloud</span>
+                    Cuaca Lokal
+                </h3>
+                <% if (site.consentEnable) { %>
+                    <button type="button" data-mobilenews-consent-open class="text-[11px] text-stone-500 hover:text-primary underline underline-offset-2">Atur</button>
+                <% } %>
+            </div>
+            <div id="weather-widget" class="text-sm text-stone-600 dark:text-zinc-400 leading-relaxed">Memuat info cuaca...</div>
         </div>
 
-        <!-- Quick Citizen Journalism Card -->
-        <div class="bg-primary/10 border border-primary/20 rounded-2xl p-6">
-            <span class="material-symbols-outlined text-primary text-3xl mb-2">campaign</span>
-            <h3 class="font-black text-lg mb-2 dark:text-white">Ada Peristiwa di Sekitarmu?</h3>
-            <p class="text-xs text-gray-600 dark:text-gray-300 mb-4 leading-relaxed">Kirim laporan foto dan berita warga langsung ke meja redaksi kami.</p>
-            <a href="/kirim-berita" class="inline-flex items-center gap-2 bg-primary text-white text-xs font-black uppercase tracking-wider px-5 py-2.5 rounded-xl hover:brightness-110 transition-all">
-                Kirim Berita
-                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+        <!-- Citizen Journalism Callout -->
+        <div class="bg-stone-900 dark:bg-zinc-900 text-white border border-stone-800 dark:border-zinc-700 rounded-xl p-6">
+            <span class="text-[11px] font-semibold uppercase tracking-widest text-amber-400 block mb-2">Jurnalisme Warga</span>
+            <h3 class="font-heading font-bold text-lg leading-snug mb-2">Ada peristiwa di sekitar Anda?</h3>
+            <p class="text-xs text-zinc-300 mb-5 leading-relaxed">Kirim laporan dan foto langsung ke meja redaksi. Draf Anda dapat ditinjau dan ditayangkan melalui Dashboard Redaksi.</p>
+            <a href="/kirim-berita" class="inline-flex items-center gap-2 bg-primary text-white text-xs font-semibold px-4 py-2.5 rounded-md hover:brightness-110 transition-all">
+                Kirim Berita Warga
+                <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
             </a>
         </div>
     </div>

@@ -1,0 +1,113 @@
+<%- include('partials/header') %>
+
+<main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-10">
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 mb-6 text-xs text-stone-500 dark:text-zinc-400">
+        <a href="/" class="hover:text-primary">Beranda</a>
+        <span aria-hidden="true">/</span>
+        <span class="text-stone-900 dark:text-white font-semibold">Artikel Tersimpan</span>
+    </nav>
+
+    <header class="pb-6 mb-10 border-b border-stone-900 dark:border-zinc-200 flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-primary mb-1.5">Daftar Baca Pribadi</p>
+            <h1 class="font-heading text-3xl md:text-5xl font-bold tracking-tight text-stone-950 dark:text-white">Artikel Tersimpan</h1>
+            <p class="text-sm text-stone-600 dark:text-zinc-400 mt-2">Disimpan lokal di peramban Anda untuk dibaca kembali kapan saja.</p>
+        </div>
+        <button type="button" id="mn-saved-clear" hidden
+            class="px-4 py-2 rounded-md border border-red-200 dark:border-red-900/60 text-xs font-semibold uppercase tracking-wider text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors">
+            Kosongkan Daftar
+        </button>
+    </header>
+
+    <div id="mn-saved-list" class="space-y-5 mb-14" aria-live="polite">
+        <p class="text-sm text-stone-500 dark:text-zinc-400">Memuat daftar baca...</p>
+    </div>
+
+    <div id="mn-saved-empty" hidden class="bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-xl p-10 text-center mb-14">
+        <span class="material-symbols-outlined text-5xl text-stone-300 dark:text-zinc-600 mb-3 block" aria-hidden="true">bookmark_border</span>
+        <h2 class="font-heading text-xl font-bold text-stone-900 dark:text-white mb-2">Belum Ada Artikel Tersimpan</h2>
+        <p class="text-sm text-stone-500 dark:text-zinc-400 max-w-md mx-auto mb-5">Tekan tombol <strong>Simpan</strong> pada halaman artikel untuk memasukkannya ke daftar baca pribadi Anda.</p>
+        <a href="/" class="inline-flex px-5 py-2.5 rounded-md bg-primary text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110">Jelajahi Berita Utama</a>
+    </div>
+
+    <section class="pt-10 border-t border-stone-200 dark:border-zinc-800">
+        <div class="flex items-end justify-between pb-3 mb-7 border-b border-stone-900 dark:border-zinc-200">
+            <h2 class="font-heading text-2xl font-bold text-stone-950 dark:text-white">Rekomendasi Redaksi</h2>
+            <a href="/" class="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 hover:text-primary">Beranda →</a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <%- include('partials/post-card-list', { posts: suggestedPosts, layout: 'grid' }) %>
+        </div>
+    </section>
+</main>
+
+<script>
+    (function () {
+        var listEl = document.getElementById('mn-saved-list');
+        var emptyEl = document.getElementById('mn-saved-empty');
+        var clearBtn = document.getElementById('mn-saved-clear');
+        if (!listEl || !emptyEl || !window.mobilenewsSaved) return;
+
+        function esc(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function render() {
+            var ids = window.mobilenewsSaved.list();
+            if (!ids.length) {
+                listEl.innerHTML = '';
+                emptyEl.hidden = false;
+                if (clearBtn) clearBtn.hidden = true;
+                return;
+            }
+            emptyEl.hidden = true;
+            if (clearBtn) clearBtn.hidden = false;
+
+            fetch('/api/posts-by-ids?ids=' + encodeURIComponent(ids.join(',')))
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    var items = (data && data.items) || [];
+                    if (!items.length) {
+                        listEl.innerHTML = '';
+                        emptyEl.hidden = false;
+                        if (clearBtn) clearBtn.hidden = true;
+                        return;
+                    }
+                    listEl.innerHTML = items.map(function (p) {
+                        return '<article class="flex flex-col sm:flex-row gap-5 bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-xl p-4 sm:p-5 items-start sm:items-center">' +
+                            '<a href="' + esc(p.url) + '" class="w-full sm:w-48 aspect-[16/10] rounded-lg overflow-hidden shrink-0 bg-stone-100 dark:bg-zinc-800 block">' +
+                                '<img src="' + esc(p.thumb) + '" alt="' + esc(p.title) + '" referrerpolicy="no-referrer" class="w-full h-full object-cover">' +
+                            '</a>' +
+                            '<div class="flex-1 min-w-0">' +
+                                '<p class="text-[11px] font-semibold uppercase tracking-wider text-primary mb-1">' + esc(p.categoryObj && p.categoryObj.name) + ' · <span class="text-stone-400 font-normal normal-case tabular-nums">' + esc(p.dateFormatted) + '</span></p>' +
+                                '<h2 class="font-heading text-lg sm:text-xl font-bold text-stone-950 dark:text-white leading-snug mb-1.5"><a href="' + esc(p.url) + '" class="hover:text-primary">' + esc(p.title) + '</a></h2>' +
+                                '<p class="text-sm text-stone-600 dark:text-zinc-400 line-clamp-2">' + esc(p.excerpt) + '</p>' +
+                            '</div>' +
+                            '<button type="button" data-remove-saved="' + esc(p.id) + '" class="px-3.5 py-2 rounded-md border border-stone-300 dark:border-zinc-700 text-xs font-semibold text-stone-600 dark:text-zinc-300 hover:border-red-400 hover:text-red-600 shrink-0">Hapus</button>' +
+                        '</article>';
+                    }).join('');
+
+                    listEl.querySelectorAll('[data-remove-saved]').forEach(function (btn) {
+                        btn.addEventListener('click', function () {
+                            window.mobilenewsSaved.remove(btn.getAttribute('data-remove-saved'));
+                            render();
+                        });
+                    });
+                })
+                .catch(function () {
+                    listEl.innerHTML = '<p class="text-sm text-red-600">Gagal memuat artikel tersimpan. Coba muat ulang halaman.</p>';
+                });
+        }
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                window.mobilenewsSaved.clear();
+                render();
+            });
+        }
+
+        render();
+    })();
+</script>
+
+<%- include('partials/footer') %>

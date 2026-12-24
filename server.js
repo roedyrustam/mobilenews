@@ -9,10 +9,12 @@ import {
   AUTHORS,
   POSTS,
   VIDEOS,
+  MEDIA_LIBRARY,
+  LOCAL_FONTS,
+  COLOR_PRESETS,
   SUBSCRIBERS,
   CITIZEN_SUBMISSIONS,
   COMMENTS,
-  getAuthor,
   getCategory,
   getCategoryCounts,
   getPopularTags,
@@ -26,6 +28,12 @@ import {
   getVideoCategories,
   weatherIconFromCode,
   findRegionByCityOrName,
+  parseVideoEmbed,
+  updateSiteOptions,
+  resetSiteOptions,
+  safeUrl,
+  nextPostId,
+  nextVideoId,
 } from './data/store.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -42,8 +50,9 @@ app.set('trust proxy', 1);
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-// Static assets preserved from the original theme
+// Static assets preserved from the original theme + generated editorial images
 app.use('/assets', express.static(path.join(__dirname, 'assets'), { maxAge: '1h' }));
+app.use('/src/assets/images', express.static(path.join(__dirname, 'src/assets/images'), { maxAge: '7d' }));
 app.get('/style.css', (_req, res) => res.sendFile(path.join(__dirname, 'style.css')));
 app.get('/screenshot.jpg', (_req, res) => res.sendFile(path.join(__dirname, 'screenshot.jpg')));
 
@@ -72,6 +81,16 @@ function escapeHtml(str) {
   return escXml(str);
 }
 
+function hexToRgb(hex) {
+  const clean = String(hex || '#168098').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return '22, 128, 152';
+  const r = Number.parseInt(full.slice(0, 2), 16);
+  const g = Number.parseInt(full.slice(2, 4), 16);
+  const b = Number.parseInt(full.slice(4, 6), 16);
+  return `${r}, ${g}, ${b}`;
+}
+
 function primaryNavItems() {
   return [
     { label: 'Nasional', url: '/kategori/nasional', slug: 'nasional' },
@@ -81,7 +100,6 @@ function primaryNavItems() {
     { label: 'Regional', url: '/regional', slug: 'regional' },
     { label: 'Olahraga', url: '/kategori/olahraga', slug: 'olahraga' },
     { label: 'Video', url: '/video', slug: 'video' },
-    { label: 'Kirim Berita', url: '/kirim-berita', slug: 'kirim-berita' },
   ].map((item) => {
     const isCat = Boolean(getCategory(item.slug));
     return {
@@ -91,11 +109,57 @@ function primaryNavItems() {
   });
 }
 
+function getBaseUrl(req) {
+  if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, '');
+  return `${req.protocol}://${req.get('host')}`;
+}
+
+function absUrl(req, maybePath) {
+  if (!maybePath) return '';
+  if (/^https?:\/\//i.test(maybePath)) return maybePath;
+  return `${getBaseUrl(req)}${maybePath.startsWith('/') ? '' : '/'}${maybePath}`;
+}
+
+function countAllComments() {
+  let total = 0;
+  for (const list of COMMENTS.values()) total += list.length;
+  return total;
+}
+
+function listAllComments() {
+  const rows = [];
+  for (const [postId, list] of COMMENTS.entries()) {
+    const post = POSTS.find((p) => p.id === postId);
+    if (!post) continue;
+    for (const c of list) {
+      rows.push({
+        id: c.id,
+        postId,
+        postTitle: post.title,
+        postUrl: `/artikel/${post.slug}`,
+        author: c.author,
+        body: c.body,
+        date: c.date,
+        dateFormatted: formatDateId(c.date),
+      });
+    }
+  }
+  return rows.sort((a, b) => new Date(b.date) - new Date(a.date));
+}
+
 // Common view locals injected into every EJS template
 app.use((req, res, next) => {
   const categoryCounts = getCategoryCounts();
+  const baseUrl = getBaseUrl(req);
   res.locals.site = SITE;
+  res.locals.primaryRgb = hexToRgb(SITE.primaryColor);
   res.locals.currentPath = req.path;
+  res.locals.baseUrl = baseUrl;
+  res.locals.canonicalUrl = `${baseUrl}${req.path}`;
+  res.locals.metaDescription = SITE.description;
+  res.locals.ogType = 'website';
+  res.locals.ogImage = `${baseUrl}/src/assets/images/hero_jakarta_mrt_1798136734466.jpg`;
+  res.locals.schemaJson = null;
   res.locals.todayIso = new Date().toISOString();
   res.locals.todayFormatted = formatDateId(new Date().toISOString(), true);
   res.locals.year = new Date().getFullYear();
@@ -113,22 +177,19 @@ app.use((req, res, next) => {
   next();
 });
 
-// --- Dynamic editorial SVG thumbnails (zero broken images / zero external deps) ---
+// --- Clean editorial vector fallback for secondary slots (no ghost watermarks) ---
 app.get('/media/:name.svg', (req, res) => {
   const raw = req.params.name;
-  let title = 'Mobile News';
-  let badge = 'BERITA';
-  let c1 = '#0f4c5c';
-  let c2 = '#168098';
-  let accent = '#ffd600';
+  let kicker = 'MOBILE NEWS';
+  let c1 = '#1e293b';
+  let c2 = '#334155';
   let isVideo = false;
 
   if (raw.startsWith('video-')) {
     const slug = raw.slice('video-'.length);
     const v = VIDEOS.find((item) => item.slug === slug);
     if (v) {
-      title = v.categoryName.toUpperCase();
-      badge = v.isLive ? 'LIVE STREAM' : v.duration;
+      kicker = v.categoryName.toUpperCase();
       [c1, c2] = v.color;
       isVideo = true;
     }
@@ -137,42 +198,33 @@ app.get('/media/:name.svg', (req, res) => {
     const p = POSTS.find((item) => item.slug === slug);
     if (p) {
       const cat = getCategory(p.category) || CATEGORIES[0];
-      title = p.thumbLabel || cat.name.toUpperCase();
-      badge = p.region || cat.name;
+      kicker = p.thumbLabel || cat.name.toUpperCase();
       [c1, c2] = cat.color;
     }
   }
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="${escXml(title)}">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="${escXml(kicker)}">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="${escXml(c1)}"/>
       <stop offset="100%" stop-color="${escXml(c2)}"/>
     </linearGradient>
-    <radialGradient id="glow" cx="78%" cy="22%" r="55%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+    <radialGradient id="sun" cx="76%" cy="24%" r="52%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
-    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
-      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
-    </pattern>
   </defs>
   <rect width="960" height="540" fill="url(#bg)"/>
-  <rect width="960" height="540" fill="url(#grid)"/>
-  <rect width="960" height="540" fill="url(#glow)"/>
-  <circle cx="800" cy="110" r="180" fill="#ffffff" fill-opacity="0.07"/>
-  <circle cx="140" cy="460" r="220" fill="#000000" fill-opacity="0.16"/>
-  <path d="M0 390 Q240 310 480 370 T960 320 L960 540 L0 540 Z" fill="#000000" fill-opacity="0.18"/>
-  <g transform="translate(56, 52)">
-    <rect x="0" y="0" width="12" height="12" rx="3" fill="${accent}"/>
-    <text x="24" y="11" fill="#ffffff" fill-opacity="0.82" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="800" letter-spacing="3">MOBILE NEWS · ${escXml(badge.toUpperCase())}</text>
-  </g>
+  <rect width="960" height="540" fill="url(#sun)"/>
+  <path d="M0 410 C 260 320, 540 440, 960 330 L960 540 L0 540 Z" fill="#000000" fill-opacity="0.18"/>
+  <path d="M0 465 C 320 400, 620 490, 960 415 L960 540 L0 540 Z" fill="#000000" fill-opacity="0.14"/>
+  <line x1="64" y1="68" x2="132" y2="68" stroke="#ffffff" stroke-opacity="0.45" stroke-width="2"/>
+  <text x="148" y="74" fill="#ffffff" fill-opacity="0.82" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="600" letter-spacing="3">${escXml(kicker)}</text>
   ${
     isVideo
-      ? `<circle cx="480" cy="260" r="56" fill="#000000" fill-opacity="0.32" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2"/><polygon points="466,236 508,260 466,284" fill="#ffffff"/>`
-      : `<text x="56" y="458" fill="#ffffff" fill-opacity="0.16" font-family="system-ui, -apple-system, sans-serif" font-size="78" font-weight="900" letter-spacing="-2">${escXml(title)}</text>`
+      ? `<circle cx="480" cy="270" r="52" fill="#000000" fill-opacity="0.34" stroke="#ffffff" stroke-opacity="0.6" stroke-width="2"/><polygon points="467,248 506,270 467,292" fill="#ffffff"/>`
+      : `<circle cx="770" cy="140" r="110" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.5"/><circle cx="770" cy="140" r="64" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>`
   }
-  <rect x="56" y="484" width="108" height="6" rx="3" fill="${accent}" fill-opacity="0.88"/>
 </svg>`;
 
   res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
@@ -180,7 +232,7 @@ app.get('/media/:name.svg', (req, res) => {
   res.send(svg);
 });
 
-// --- Health check ---
+// --- Health & Consent Log ---
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
@@ -189,6 +241,10 @@ app.get('/api/health', (_req, res) => {
     subscribers: SUBSCRIBERS.size,
     submissions: CITIZEN_SUBMISSIONS.length,
   });
+});
+
+app.post('/api/consent', (_req, res) => {
+  res.json({ ok: true });
 });
 
 // --- PWA manifest & virtual ads.txt ---
@@ -207,6 +263,121 @@ app.get('/mobilenews-manifest.json', (_req, res) => {
 
 app.get('/ads.txt', (_req, res) => {
   res.type('text/plain').send('# Virtual ads.txt served by Mobile News\n');
+});
+
+// --- SEO: robots.txt, sitemap.xml, RSS feed.xml ---
+app.get('/robots.txt', (req, res) => {
+  const base = getBaseUrl(req);
+  res.type('text/plain').send(
+    `User-agent: *\nAllow: /\nDisallow: /dashboard-penulis\nDisallow: /admin/\nDisallow: /kustomizer\nSitemap: ${base}/sitemap.xml\n`
+  );
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const base = getBaseUrl(req);
+  const now = new Date().toISOString();
+  const staticUrls = ['/', '/regional', '/video', '/live-streaming', '/kirim-berita', '/privacy-policy', '/terms-of-service'];
+  const urls = [
+    ...staticUrls.map((u) => ({ loc: `${base}${u}`, lastmod: now, priority: u === '/' ? '1.0' : '0.7' })),
+    ...CATEGORIES.map((c) => ({ loc: `${base}/kategori/${c.slug}`, lastmod: now, priority: '0.8' })),
+    ...POSTS.map((p) => ({ loc: `${base}/artikel/${p.slug}`, lastmod: p.modifiedAt || p.publishedAt, priority: '0.9' })),
+    ...VIDEOS.map((v) => ({ loc: `${base}/video/${v.slug}`, lastmod: v.publishedAt, priority: '0.7' })),
+  ];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+    .map(
+      (u) =>
+        `  <url><loc>${escXml(u.loc)}</loc><lastmod>${escXml(new Date(u.lastmod).toISOString())}</lastmod><priority>${u.priority}</priority></url>`
+    )
+    .join('\n')}\n</urlset>`;
+  res.type('application/xml; charset=utf-8').send(xml);
+});
+
+app.get('/feed.xml', (req, res) => {
+  const base = getBaseUrl(req);
+  const items = getPosts({ limit: 20 }).items;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n<channel>\n  <title>${escXml(SITE.name)}</title>\n  <link>${escXml(base)}</link>\n  <description>${escXml(SITE.description)}</description>\n  <language>id</language>\n  <atom:link href="${escXml(base)}/feed.xml" rel="self" type="application/rss+xml"/>\n${items
+    .map(
+      (p) => `  <item>
+    <title>${escXml(p.title)}</title>
+    <link>${escXml(base + p.url)}</link>
+    <guid isPermaLink="true">${escXml(base + p.url)}</guid>
+    <pubDate>${escXml(new Date(p.publishedAt).toUTCString())}</pubDate>
+    <category>${escXml(p.categoryObj.name)}</category>
+    <description>${escXml(p.excerpt)}</description>
+  </item>`
+    )
+    .join('\n')}\n</channel>\n</rss>`;
+  res.type('application/rss+xml; charset=utf-8').send(xml);
+});
+
+// --- PWA Service Worker & Offline Fallback ---
+app.get('/sw.js', (_req, res) => {
+  const sw = `const CACHE = 'mobilenews-v2';
+const PRECACHE = ['/offline', '/assets/css/tailwind.css', '/assets/css/fonts.css', '/assets/css/icons.css', '/assets/css/main.css', '/assets/js/main.min.js'];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/dashboard-penulis') || url.pathname.startsWith('/kustomizer') || url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin/')) return;
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request).catch(() => caches.match('/offline')));
+    return;
+  }
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/src/assets/images/')) {
+    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
+      if (res.ok) {
+        const clone = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, clone));
+      }
+      return res;
+    })));
+  }
+});`;
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.send(sw);
+});
+
+app.get('/offline', (_req, res) => {
+  res.render('page', {
+    pageTitle: `Mode Offline — ${SITE.name}`,
+    page: {
+      title: 'Anda Sedang Offline',
+      paragraphs: [
+        'Koneksi internet saat ini tidak tersedia. Periksa jaringan Anda lalu muat ulang halaman untuk membaca berita terbaru dari Mobile News.',
+        'Artikel yang sudah Anda simpan di halaman Tersimpan tetap dapat dilihat daftarnya begitu koneksi kembali terhubung.',
+      ],
+    },
+  });
+});
+
+// --- Saved Articles (localStorage-backed reading list) ---
+app.get('/tersimpan', (_req, res) => {
+  res.render('saved', {
+    pageTitle: `Artikel Tersimpan — ${SITE.name}`,
+    metaDescription: 'Daftar artikel pilihan yang Anda simpan untuk dibaca nanti di Mobile News.',
+    suggestedPosts: getPosts({ limit: 4 }).items,
+  });
+});
+
+app.get('/api/posts-by-ids', (req, res) => {
+  const raw = String(req.query.ids || '');
+  const ids = raw
+    .split(',')
+    .map((n) => Number.parseInt(n.trim(), 10))
+    .filter((n) => Number.isFinite(n) && n > 0)
+    .slice(0, 50);
+  const found = ids
+    .map((id) => POSTS.find((p) => p.id === id))
+    .filter(Boolean)
+    .map(enrichPost);
+  res.json({ ok: true, items: found });
 });
 
 // --- Homepage & search query (/?s=...) ---
@@ -250,12 +421,28 @@ app.get('/', (req, res) => {
     .filter(Boolean);
 
   const latestCount = 5;
-  const latestOffset = 8;
+  const latestOffset = 6;
   const latestPosts = getPosts({ limit: latestCount, offset: latestOffset }).items;
   const latestMaxPages = Math.max(1, Math.ceil(Math.max(0, POSTS.length - latestOffset) / latestCount));
 
+  const baseUrl = getBaseUrl(req);
+  const homeSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE.name,
+    url: baseUrl,
+    description: SITE.description,
+    inLanguage: 'id-ID',
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${baseUrl}/?s={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  };
+
   res.render('front-page', {
     pageTitle: `${SITE.name} — ${SITE.description}`,
+    schemaJson: homeSchema,
     heroPosts,
     videoPosts,
     editorsPicks,
@@ -288,22 +475,41 @@ app.get('/search', (req, res) => {
 // --- Single Article ---
 app.get('/artikel/:slug', (req, res) => {
   const rawPost = POSTS.find((p) => p.slug === req.params.slug);
-  if (!rawPost) {
-    return render404(res);
-  }
+  if (!rawPost) return render404(res);
   rawPost.views = (rawPost.views || 0) + 1;
   const post = enrichPost(rawPost);
   const relatedPosts = getRelatedPosts(rawPost, 4);
   const comments = COMMENTS.get(rawPost.id) || [];
   const commentStatus = typeof req.query.comment === 'string' ? req.query.comment : '';
 
+  const articleUrl = absUrl(req, post.url);
+  const articleImage = absUrl(req, post.thumb);
+  const articleSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: post.title,
+    description: post.excerpt,
+    image: [articleImage],
+    datePublished: post.publishedAt,
+    dateModified: post.modifiedAt || post.publishedAt,
+    author: { '@type': 'Person', name: post.author.name },
+    publisher: { '@type': 'Organization', name: SITE.name },
+    mainEntityOfPage: articleUrl,
+    articleSection: post.categoryObj.name,
+    inLanguage: 'id-ID',
+  };
+
   res.render('single', {
     pageTitle: `${post.title} — ${SITE.name}`,
+    metaDescription: post.excerpt,
+    ogType: 'article',
+    ogImage: articleImage,
+    schemaJson: articleSchema,
     post,
     relatedPosts,
     comments: comments.map((c) => ({ ...c, dateFormatted: formatDateId(c.date) })),
     commentStatus,
-    shareUrl: `${req.protocol}://${req.get('host')}${post.url}`,
+    shareUrl: articleUrl,
   });
 });
 
@@ -340,7 +546,7 @@ app.get('/tag/:slug', (req, res) => {
 
   res.render('archive', {
     pageTitle: `#${tagName} — ${SITE.name}`,
-    archiveLabel: 'Topik Tag',
+    archiveLabel: 'Topik',
     archiveTitle: `#${tagName}`,
     archiveDescription: `Berita terbaru dengan topik ${tagName}.`,
     archiveCatSlug: '',
@@ -423,20 +629,55 @@ app.get('/video/:slug', (req, res) => {
   const video = enrichVideo(rawVideo);
   const moreVideos = VIDEOS.filter((v) => v.id !== rawVideo.id).slice(0, 4).map(enrichVideo);
 
+  const videoImage = absUrl(req, video.thumb);
+  const videoSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name: video.title,
+    description: video.excerpt,
+    thumbnailUrl: [videoImage],
+    uploadDate: video.publishedAt,
+    inLanguage: 'id-ID',
+  };
+
   res.render('video-single', {
     pageTitle: `${video.title} — ${SITE.name}`,
+    metaDescription: video.excerpt,
+    ogType: 'video.other',
+    ogImage: videoImage,
+    schemaJson: videoSchema,
     video,
     moreVideos,
+    saved: req.query.saved === '1',
   });
 });
 
+// Quick embed update right from a video detail page
+app.post('/video/:slug/embed', (req, res) => {
+  const rawVideo = VIDEOS.find((v) => v.slug === req.params.slug);
+  if (!rawVideo) return render404(res);
+  rawVideo.embedUrl = safeUrl(req.body?.embedUrl);
+  return res.redirect(`/video/${rawVideo.slug}?saved=1`);
+});
+
 // --- Live Streaming ---
-app.get('/live-streaming', (_req, res) => {
+app.get('/live-streaming', (req, res) => {
   const liveUpdates = getPosts({ limit: 5 }).items;
   res.render('live-streaming', {
     pageTitle: `Siaran Langsung — ${SITE.name}`,
     liveUpdates,
+    livestreamEmbed: parseVideoEmbed(SITE.livestreamEmbedUrl),
+    saved: req.query.saved === '1',
   });
+});
+
+app.post('/live-streaming/settings', (req, res) => {
+  SITE.livestreamEmbedUrl = safeUrl(req.body?.livestreamEmbedUrl);
+  if (typeof req.body?.livestreamTitle === 'string' && req.body.livestreamTitle.trim()) {
+    SITE.livestreamTitle = req.body.livestreamTitle.trim().slice(0, 140);
+  }
+  SITE.livestreamIsActive = req.body?.livestreamIsActive === '1' || req.body?.livestreamIsActive === 'on';
+  return res.redirect('/live-streaming?saved=1');
 });
 
 // --- Citizen News Submission ---
@@ -449,21 +690,300 @@ app.get('/kirim-berita', (req, res) => {
   });
 });
 
-// --- Author Dashboard ---
-app.get('/dashboard-penulis', (_req, res) => {
+// --- Editorial Dashboard (CMS) ---
+app.get('/dashboard-penulis', (req, res) => {
   const totalViews = POSTS.reduce((sum, p) => sum + (p.views || 0), 0);
+  const tab = ['artikel', 'draf', 'video', 'komentar', 'subscriber'].includes(req.query.tab) ? req.query.tab : 'artikel';
+  const notice = typeof req.query.notice === 'string' ? req.query.notice : '';
+  const editVideoId = Number.parseInt(String(req.query.editVideo || '0'), 10);
+  const editingVideo = editVideoId > 0 ? VIDEOS.find((v) => v.id === editVideoId) || null : null;
+  const allComments = listAllComments();
+
   res.render('author-dashboard', {
-    pageTitle: `Dashboard Penulis — ${SITE.name}`,
+    pageTitle: `Dashboard Redaksi — ${SITE.name}`,
+    tab,
+    notice,
+    editingVideo,
     stats: {
       articles: POSTS.length,
       videos: VIDEOS.length,
       views: totalViews,
       subscribers: SUBSCRIBERS.size,
       drafts: CITIZEN_SUBMISSIONS.length,
+      comments: countAllComments(),
     },
-    recentPosts: getPosts({ limit: 8 }).items,
-    submissions: CITIZEN_SUBMISSIONS,
+    allPosts: getPosts({ limit: 100 }).items,
+    submissions: CITIZEN_SUBMISSIONS.map((s) => ({
+      ...s,
+      categoryObj: getCategory(s.category) || CATEGORIES[0],
+      dateFormatted: formatDateId(s.publishedAt),
+    })),
+    videos: VIDEOS.map(enrichVideo),
+    comments: allComments,
+    subscribers: [...SUBSCRIBERS],
+    categories: CATEGORIES,
+    regions: GEO_REGIONS,
+    mediaLibrary: MEDIA_LIBRARY,
   });
+});
+
+app.get('/dashboard-penulis/baru', (_req, res) => {
+  res.render('editor-article', {
+    pageTitle: `Tulis Artikel Baru — ${SITE.name}`,
+    mode: 'create',
+    item: {
+      title: '',
+      excerpt: '',
+      contentText: '',
+      category: 'nasional',
+      region: 'DKI Jakarta',
+      city: 'Jakarta',
+      tagsText: '',
+      imageUrl: MEDIA_LIBRARY[0].url,
+      authorSlug: AUTHORS[0].slug,
+      editorsPick: false,
+      sourceType: 'post',
+    },
+    categories: CATEGORIES,
+    authors: AUTHORS,
+    regions: GEO_REGIONS,
+    mediaLibrary: MEDIA_LIBRARY,
+  });
+});
+
+app.get('/dashboard-penulis/edit/:id', (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const sourceType = req.query.type === 'draft' ? 'draft' : 'post';
+  const collection = sourceType === 'draft' ? CITIZEN_SUBMISSIONS : POSTS;
+  const found = collection.find((p) => p.id === id);
+  if (!found) return render404(res);
+
+  res.render('editor-article', {
+    pageTitle: `Edit: ${found.title} — ${SITE.name}`,
+    mode: 'edit',
+    item: {
+      ...found,
+      contentText: Array.isArray(found.content) ? found.content.join('\n\n') : String(found.content || ''),
+      tagsText: Array.isArray(found.tags) ? found.tags.join(', ') : '',
+      imageUrl: found.imageUrl || '',
+      sourceType,
+    },
+    categories: CATEGORIES,
+    authors: AUTHORS,
+    regions: GEO_REGIONS,
+    mediaLibrary: MEDIA_LIBRARY,
+  });
+});
+
+app.post('/admin/posts/save', (req, res) => {
+  const id = Number.parseInt(String(req.body?.id || '0'), 10);
+  const sourceType = req.body?.sourceType === 'draft' ? 'draft' : 'post';
+  const title = String(req.body?.title || '').trim();
+  const excerpt = String(req.body?.excerpt || '').trim();
+  const contentText = String(req.body?.contentText || '').trim();
+  const category = getCategory(req.body?.category)?.slug || 'nasional';
+  const region = String(req.body?.region || SITE.geoDefaultRegion).trim();
+  const city = String(req.body?.city || SITE.geoDefaultCity).trim();
+  const authorSlug = AUTHORS.find((a) => a.slug === req.body?.authorSlug)?.slug || AUTHORS[0].slug;
+  const tags = String(req.body?.tagsText || '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const imageUrl = safeUrl(req.body?.imageUrl);
+  const editorsPick = req.body?.editorsPick === '1' || req.body?.editorsPick === 'on';
+  const publishAction = req.body?.publishAction === 'publish';
+
+  if (title.length < 4 || contentText.length < 10) {
+    return res.redirect('/dashboard-penulis?tab=artikel&notice=invalid');
+  }
+
+  const content = contentText.split(/\n{2,}|\n/).map((p) => p.trim()).filter(Boolean);
+
+  if (id > 0) {
+    const collection = sourceType === 'draft' ? CITIZEN_SUBMISSIONS : POSTS;
+    const idx = collection.findIndex((p) => p.id === id);
+    if (idx !== -1) {
+      const updated = {
+        ...collection[idx],
+        title,
+        excerpt: excerpt || content[0].slice(0, 160),
+        content,
+        category,
+        region,
+        city,
+        authorSlug,
+        tags,
+        imageUrl,
+        editorsPick,
+        modifiedAt: new Date().toISOString(),
+      };
+      if (sourceType === 'draft' && publishAction) {
+        CITIZEN_SUBMISSIONS.splice(idx, 1);
+        updated.status = 'published';
+        updated.publishedAt = new Date().toISOString();
+        POSTS.unshift(updated);
+        return res.redirect('/dashboard-penulis?tab=artikel&notice=approved');
+      }
+      collection[idx] = updated;
+      return res.redirect(`/dashboard-penulis?tab=${sourceType === 'draft' ? 'draf' : 'artikel'}&notice=updated`);
+    }
+  }
+
+  const newId = nextPostId();
+  POSTS.unshift({
+    id: newId,
+    slug: `${slugify(title)}-${newId}`,
+    title,
+    excerpt: excerpt || content[0].slice(0, 160),
+    content,
+    category,
+    tags: tags.length ? tags : [getCategory(category)?.name || 'Berita'],
+    authorSlug,
+    region,
+    city,
+    views: 1,
+    publishedAt: new Date().toISOString(),
+    imageUrl,
+    thumbLabel: (getCategory(category)?.name || 'BERITA').toUpperCase(),
+    thumbCaption: title,
+    featured: false,
+    editorsPick,
+  });
+
+  return res.redirect('/dashboard-penulis?tab=artikel&notice=created');
+});
+
+app.post('/admin/posts/:id/delete', (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const idx = POSTS.findIndex((p) => p.id === id);
+  if (idx !== -1) POSTS.splice(idx, 1);
+  return res.redirect('/dashboard-penulis?tab=artikel&notice=deleted');
+});
+
+app.post('/admin/submissions/:id/approve', (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const idx = CITIZEN_SUBMISSIONS.findIndex((s) => s.id === id);
+  if (idx !== -1) {
+    const [draft] = CITIZEN_SUBMISSIONS.splice(idx, 1);
+    draft.status = 'published';
+    draft.publishedAt = new Date().toISOString();
+    POSTS.unshift(draft);
+  }
+  return res.redirect('/dashboard-penulis?tab=draf&notice=approved');
+});
+
+app.post('/admin/submissions/:id/delete', (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const idx = CITIZEN_SUBMISSIONS.findIndex((s) => s.id === id);
+  if (idx !== -1) CITIZEN_SUBMISSIONS.splice(idx, 1);
+  return res.redirect('/dashboard-penulis?tab=draf&notice=draft_deleted');
+});
+
+app.post('/admin/videos/save', (req, res) => {
+  const title = String(req.body?.title || '').trim();
+  const categoryName = String(req.body?.categoryName || 'Liputan Khusus').trim();
+  const duration = String(req.body?.duration || '05:00').trim();
+  const excerpt = String(req.body?.excerpt || '').trim();
+  const embedUrl = safeUrl(req.body?.embedUrl);
+  const imageUrl = safeUrl(req.body?.imageUrl) || MEDIA_LIBRARY[0].url;
+  const isLive = req.body?.isLive === '1' || req.body?.isLive === 'on';
+  const id = Number.parseInt(String(req.body?.id || '0'), 10);
+
+  if (title.length < 4) {
+    return res.redirect('/dashboard-penulis?tab=video&notice=invalid');
+  }
+
+  if (id > 0) {
+    const v = VIDEOS.find((item) => item.id === id);
+    if (v) {
+      v.title = title;
+      v.categoryName = categoryName;
+      v.category = slugify(categoryName) || 'video';
+      v.duration = duration;
+      v.excerpt = excerpt || v.excerpt;
+      v.embedUrl = embedUrl;
+      v.imageUrl = imageUrl;
+      v.isLive = isLive;
+      return res.redirect('/dashboard-penulis?tab=video&notice=video_updated');
+    }
+  }
+
+  const newId = nextVideoId();
+  VIDEOS.unshift({
+    id: newId,
+    slug: `${slugify(title)}-${newId}`,
+    title,
+    category: slugify(categoryName) || 'liputan-khusus',
+    categoryName,
+    duration,
+    isLive,
+    authorSlug: AUTHORS[0].slug,
+    publishedAt: new Date().toISOString(),
+    excerpt: excerpt || title,
+    content: [excerpt || title],
+    tags: [categoryName],
+    imageUrl,
+    embedUrl,
+    color: ['#0f172a', '#168098'],
+  });
+  return res.redirect('/dashboard-penulis?tab=video&notice=video_created');
+});
+
+app.post('/admin/videos/:id/delete', (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const idx = VIDEOS.findIndex((v) => v.id === id);
+  if (idx !== -1) VIDEOS.splice(idx, 1);
+  return res.redirect('/dashboard-penulis?tab=video&notice=video_deleted');
+});
+
+app.post('/admin/comments/:postId/:commentId/delete', (req, res) => {
+  const postId = Number.parseInt(req.params.postId, 10);
+  const commentId = Number.parseInt(req.params.commentId, 10);
+  const list = COMMENTS.get(postId);
+  if (list) {
+    COMMENTS.set(
+      postId,
+      list.filter((c) => Number(c.id) !== commentId)
+    );
+  }
+  return res.redirect('/dashboard-penulis?tab=komentar&notice=comment_deleted');
+});
+
+app.post('/admin/subscribers/delete', (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (email) SUBSCRIBERS.delete(email);
+  return res.redirect('/dashboard-penulis?tab=subscriber&notice=subscriber_deleted');
+});
+
+app.get('/admin/subscribers/export.csv', (_req, res) => {
+  const header = 'email\n';
+  const rows = [...SUBSCRIBERS]
+    .map((e) => `"${String(e).replace(/"/g, '""')}"`)
+    .join('\n');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="mobilenews-subscribers.csv"');
+  res.send(header + rows + (rows ? '\n' : ''));
+});
+
+// --- Theme Customizer ---
+app.get('/kustomizer', (req, res) => {
+  res.render('customizer', {
+    pageTitle: `Kustomizer Tema — ${SITE.name}`,
+    fonts: LOCAL_FONTS,
+    presets: COLOR_PRESETS,
+    saved: req.query.saved === '1',
+    reset: req.query.reset === '1',
+  });
+});
+
+app.post('/kustomizer/save', (req, res) => {
+  updateSiteOptions(req.body || {});
+  return res.redirect('/kustomizer?saved=1');
+});
+
+app.post('/kustomizer/reset', (_req, res) => {
+  resetSiteOptions();
+  return res.redirect('/kustomizer?reset=1');
 });
 
 // --- Standard info pages ---
@@ -471,21 +991,21 @@ const STATIC_PAGES = {
   'privacy-policy': {
     title: 'Kebijakan Privasi',
     paragraphs: [
-      'Mobile News menghargai privasi pengunjung. Data email yang dikirim melalui formulir buletin dan laporan jurnalisme warga hanya disimpan sementara di memori sesi aplikasi untuk keperluan demonstrasi.',
-      'Anda dapat mengatur preferensi tema gelap/terang secara lokal melalui penyimpanan peramban tanpa pelacakan pihak ketiga.',
+      'Mobile News menghargai privasi pengunjung. Anda dapat mengatur persetujuan cookie Esensial, Fungsional (cuaca & deteksi lokasi), Analitik, dan Pemasaran kapan saja melalui tombol Pengaturan Cookie di bagian footer.',
+      'Data email buletin, komentar, dan laporan warga disimpan sementara di memori aplikasi selama server aktif.',
     ],
   },
   'terms-of-service': {
     title: 'Ketentuan Layanan',
     paragraphs: [
-      'Seluruh artikel, video, dan ilustrasi yang ditampilkan merupakan konten sampel hasil migrasi tema Mobile News ke lingkungan Node.js.',
-      'Laporan yang dikirimkan melalui fitur Kirim Berita akan masuk ke daftar tinjauan redaksi sebelum dapat dipublikasikan.',
+      'Seluruh artikel, video, dan fotografi editorial yang ditampilkan digunakan untuk portal berita Mobile News berbasis Node.js.',
+      'Laporan warga yang dikirimkan melalui halaman Kirim Berita masuk sebagai draf untuk ditinjau dan disetujui di Dashboard Redaksi sebelum ditayangkan.',
     ],
   },
   'delete-account': {
     title: 'Penghapusan Data',
     paragraphs: [
-      'Aplikasi ini berjalan dengan penyimpanan memori sementara tanpa basis data eksternal. Semua data langganan, komentar, dan draf warga akan terhapus otomatis saat server dimulai ulang.',
+      'Aplikasi ini berjalan dengan penyimpanan memori sementara tanpa basis data eksternal. Semua data langganan, komentar, pengaturan kustomizer, dan draf warga akan kembali ke kondisi awal saat server dimulai ulang.',
     ],
   },
 };
@@ -549,16 +1069,19 @@ async function handleAjax(req, res) {
     const html = items
       .map(
         (p) => `
-      <article class="flex gap-4 items-center bg-white dark:bg-zinc-900 p-3 rounded-xl border border-gray-100 dark:border-gray-800 hover:shadow-md transition-all group">
-        <a href="${escapeHtml(p.url)}" class="size-20 rounded-lg overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 block">
-          <img src="${escapeHtml(p.thumb)}" alt="${escapeHtml(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+      <article class="flex gap-4 items-center py-3 border-b border-stone-200/80 dark:border-zinc-800 last:border-0 group">
+        <a href="${escapeHtml(p.url)}" class="w-24 h-16 rounded-lg overflow-hidden shrink-0 bg-stone-200 dark:bg-zinc-800 block">
+          <img src="${escapeHtml(p.thumb)}" alt="${escapeHtml(p.title)}" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
         </a>
         <div class="min-w-0 flex-1">
-          <span class="text-[10px] font-black uppercase text-primary tracking-wider">${escapeHtml(p.region || p.categoryObj.name)}</span>
-          <h3 class="text-sm font-bold leading-snug line-clamp-2 group-hover:text-primary transition-colors mt-0.5">
+          <div class="text-[11px] text-stone-500 dark:text-zinc-400 flex items-center gap-1.5 mb-0.5">
+            <span class="font-semibold text-primary">${escapeHtml(p.region || p.categoryObj.name)}</span>
+            <span aria-hidden="true">·</span>
+            <time class="tabular-nums">${escapeHtml(p.timeAgo)}</time>
+          </div>
+          <h3 class="text-sm font-semibold leading-snug line-clamp-2 text-stone-900 dark:text-zinc-100 group-hover:text-primary transition-colors">
             <a href="${escapeHtml(p.url)}">${escapeHtml(p.title)}</a>
           </h3>
-          <time class="text-[10px] text-gray-400 mt-1 block">${escapeHtml(p.timeAgo)}</time>
         </div>
       </article>`
       )
@@ -575,7 +1098,7 @@ async function handleAjax(req, res) {
 
     if (isHome) {
       const latestCount = 5;
-      const latestOffset = 8 + (paged - 1) * latestCount;
+      const latestOffset = 6 + (paged - 1) * latestCount;
       const { items } = getPosts({ limit: latestCount, offset: latestOffset });
       return res.render('partials/post-stream-list', { posts: items });
     }
@@ -641,7 +1164,6 @@ function handleAdminPost(req, res) {
     }
   })();
 
-  // Honeypot check
   if (req.body?.website) {
     return res.redirect(safeRedirectPath);
   }
@@ -670,10 +1192,10 @@ function handleAdminPost(req, res) {
 
     const catObj = getCategory(categorySlug) || getCategory('regional') || CATEGORIES[0];
     const matchedRegion = findRegionByCityOrName(location);
-    const id = 1000 + CITIZEN_SUBMISSIONS.length + 1;
+    const id = nextPostId();
     const slug = `${slugify(title)}-${id}`;
 
-    const entry = {
+    CITIZEN_SUBMISSIONS.unshift({
       id,
       slug,
       title,
@@ -687,12 +1209,11 @@ function handleAdminPost(req, res) {
       views: 1,
       publishedAt: new Date().toISOString(),
       thumbLabel: 'LAPORAN WARGA',
+      reporterName: anonymous ? 'Kontributor Anonim' : 'Kontributor Warga',
       hasAttachment: Boolean(req.file),
       attachmentName: req.file?.originalname || '',
       status: 'draft',
-    };
-
-    CITIZEN_SUBMISSIONS.unshift(entry);
+    });
     return res.redirect('/kirim-berita?submission=success');
   }
 
@@ -705,12 +1226,7 @@ function handleAdminPost(req, res) {
       return res.redirect(`${safeRedirectPath}?comment=invalid#comments`);
     }
     const list = COMMENTS.get(postId) || [];
-    list.push({
-      id: Date.now(),
-      author,
-      date: new Date().toISOString(),
-      body,
-    });
+    list.push({ id: Date.now(), author, date: new Date().toISOString(), body });
     COMMENTS.set(postId, list);
     return res.redirect(`${post.url}?comment=success#comments`);
   }

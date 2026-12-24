@@ -1,51 +1,46 @@
 <%- include('partials/header') %>
 
-<main id="main-content" class="max-w-[1440px] mx-auto w-full px-6 py-12">
-    <nav aria-label="Breadcrumb" class="flex items-center gap-2 mb-10 text-sm">
-        <a class="text-gray-500 hover:text-primary transition-colors flex items-center gap-1" href="/">
-            <span class="material-symbols-outlined text-sm" aria-hidden="true">home</span> Beranda
-        </a>
-        <span class="material-symbols-outlined text-gray-300 text-sm" aria-hidden="true">chevron_right</span>
-        <span class="text-gray-900 dark:text-white font-bold" aria-current="page"><%= archiveTitle %></span>
+<main id="main-content" class="max-w-[1440px] mx-auto w-full px-4 lg:px-10 py-10">
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 mb-8 text-xs text-stone-500 dark:text-zinc-400">
+        <a class="hover:text-primary transition-colors" href="/">Beranda</a>
+        <span class="text-stone-300 dark:text-zinc-700" aria-hidden="true">/</span>
+        <span class="text-stone-900 dark:text-white font-semibold" aria-current="page"><%= archiveTitle %></span>
     </nav>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
         <div class="lg:col-span-8 xl:col-span-9">
-            <div class="relative mb-10 p-8 md:p-12 rounded-3xl bg-gray-50 dark:bg-gray-800/50 overflow-hidden">
-                <div class="absolute top-0 right-0 -mr-20 -mt-20 size-64 bg-primary/10 rounded-full blur-3xl"></div>
-                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div class="max-w-xl">
-                        <span class="inline-block px-3 py-1 bg-primary/10 text-primary text-xs font-bold rounded-full mb-4 uppercase tracking-widest"><%= archiveLabel %></span>
-                        <h1 class="text-4xl md:text-5xl font-black mb-4 leading-tight tracking-tight"><%= archiveTitle %></h1>
-                        <p class="text-gray-600 dark:text-gray-400 text-lg leading-relaxed"><%= archiveDescription %></p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <a href="?sort=latest" class="px-4 py-2 rounded-xl text-xs font-bold <%= currentSort === 'latest' ? 'bg-primary text-white' : 'bg-white dark:bg-zinc-900 text-gray-600 dark:text-gray-300' %>">Terbaru</a>
-                        <a href="?sort=popular" class="px-4 py-2 rounded-xl text-xs font-bold <%= currentSort === 'popular' ? 'bg-primary text-white' : 'bg-white dark:bg-zinc-900 text-gray-600 dark:text-gray-300' %>">Populer</a>
-                        <a href="?sort=oldest" class="px-4 py-2 rounded-xl text-xs font-bold <%= currentSort === 'oldest' ? 'bg-primary text-white' : 'bg-white dark:bg-zinc-900 text-gray-600 dark:text-gray-300' %>">Terlama</a>
-                    </div>
+            <header class="mb-10 pb-6 border-b border-stone-900 dark:border-zinc-200 flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div class="max-w-xl">
+                    <p class="text-xs font-bold uppercase tracking-widest text-primary mb-2"><%= archiveLabel %></p>
+                    <h1 class="font-heading text-3xl md:text-5xl font-bold leading-tight tracking-tight text-stone-950 dark:text-white mb-3"><%= archiveTitle %></h1>
+                    <p class="text-stone-600 dark:text-zinc-400 text-base leading-relaxed"><%= archiveDescription %></p>
                 </div>
-            </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <a href="?sort=latest" class="px-3.5 py-2 rounded-md text-xs font-semibold transition-colors <%= currentSort === 'latest' ? 'bg-stone-900 dark:bg-primary text-white' : 'bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-700 text-stone-600 dark:text-zinc-300 hover:border-primary' %>">Terbaru</a>
+                    <a href="?sort=popular" class="px-3.5 py-2 rounded-md text-xs font-semibold transition-colors <%= currentSort === 'popular' ? 'bg-stone-900 dark:bg-primary text-white' : 'bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-700 text-stone-600 dark:text-zinc-300 hover:border-primary' %>">Populer</a>
+                    <a href="?sort=oldest" class="px-3.5 py-2 rounded-md text-xs font-semibold transition-colors <%= currentSort === 'oldest' ? 'bg-stone-900 dark:bg-primary text-white' : 'bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-700 text-stone-600 dark:text-zinc-300 hover:border-primary' %>">Terlama</a>
+                </div>
+            </header>
 
             <% if (posts.length) { %>
                 <input type="hidden" id="current-archive-cat" value="<%= archiveCatSlug %>">
-                <div id="mobilenews-archive-posts-container" class="<%= layout === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 gap-8' : 'space-y-10' %>">
+                <div id="mobilenews-archive-posts-container" class="<%= layout === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 gap-6' : 'space-y-6' %>">
                     <%- include('partials/post-card-list', { posts, layout }) %>
                 </div>
 
                 <% if (maxPages > 1) { %>
-                <div class="mt-16 flex justify-center">
+                <div class="mt-12 flex justify-center">
                     <button type="button" id="mobilenews-load-more" data-page="1" data-max-page="<%= maxPages %>"
-                        class="group relative inline-flex items-center gap-3 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-900 dark:text-white px-10 py-4 rounded-2xl font-bold transition-all hover:border-primary hover:shadow-xl hover:shadow-primary/5 active:scale-95">
+                        class="inline-flex items-center gap-2 bg-white dark:bg-zinc-900 border border-stone-300 dark:border-zinc-700 text-stone-800 dark:text-zinc-100 px-8 py-3 rounded-md text-xs font-semibold uppercase tracking-wider hover:bg-stone-900 hover:text-white dark:hover:bg-primary transition-colors">
                         <span>Muat Berita Lainnya</span>
-                        <span class="material-symbols-outlined text-lg group-hover:rotate-180 transition-transform duration-500" id="load-more-spinner" aria-hidden="true">refresh</span>
+                        <span class="material-symbols-outlined text-base" id="load-more-spinner" aria-hidden="true">refresh</span>
                     </button>
                 </div>
                 <% } %>
             <% } else { %>
-                <div class="text-center py-20 bg-gray-50 dark:bg-gray-900 rounded-3xl">
-                    <span class="material-symbols-outlined text-6xl text-gray-200 dark:text-gray-700 mb-4 block" aria-hidden="true">article</span>
-                    <p class="text-gray-500 text-xl font-medium">Belum ada berita dalam kategori ini.</p>
+                <div class="text-center py-20 bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-xl">
+                    <span class="material-symbols-outlined text-5xl text-stone-300 dark:text-zinc-600 mb-3 block" aria-hidden="true">article</span>
+                    <p class="text-stone-500 dark:text-zinc-400 text-base font-medium">Belum ada berita dalam kategori ini.</p>
                 </div>
             <% } %>
         </div>

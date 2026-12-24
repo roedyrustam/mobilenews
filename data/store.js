@@ -1,35 +1,95 @@
 /**
- * In-memory data store for the Mobile News Express + EJS migration.
- * Replaces WordPress WP_Query, post_meta, taxonomies, options, and subscribers
- * with fast in-memory arrays/Maps (no database required).
+ * In-memory data store for Mobile News (Express + EJS).
+ * Supports editorial CRUD, citizen draft approval, live theme customizer,
+ * playable video/livestream embeds, and real generated photography assets.
  */
 
-export const SITE = {
+export const EDITORIAL_PHOTOS = {
+  jakartaMrt: '/src/assets/images/hero_jakarta_mrt_1798136734466.jpg',
+  aiResearch: '/src/assets/images/hero_ai_research_1798136732015.jpg',
+  bandungFashion: '/src/assets/images/editorial_bandung_fashion_1798136735105.jpg',
+  badmintonArena: '/src/assets/images/editorial_badminton_arena_1798136736132.jpg',
+  baliTerraces: '/src/assets/images/editorial_bali_terraces_1798136733943.jpg',
+  torajaCoffee: '/src/assets/images/editorial_toraja_coffee_1798136735212.jpg',
+};
+
+export const MEDIA_LIBRARY = [
+  { label: 'Stasiun MRT Jakarta (Golden Hour)', url: EDITORIAL_PHOTOS.jakartaMrt },
+  { label: 'Tim Riset & Teknologi AI', url: EDITORIAL_PHOTOS.aiResearch },
+  { label: 'Studio Tekstil Berkelanjutan Bandung', url: EDITORIAL_PHOTOS.bandungFashion },
+  { label: 'Arena Kejuaraan Bulu Tangkis', url: EDITORIAL_PHOTOS.badmintonArena },
+  { label: 'Terasering Sawah Ubud Bali', url: EDITORIAL_PHOTOS.baliTerraces },
+  { label: 'Kopi Specialty Toraja & V60', url: EDITORIAL_PHOTOS.torajaCoffee },
+];
+
+export const LOCAL_FONTS = [
+  { name: 'Epilogue', slug: 'epilogue', category: 'Display Sans' },
+  { name: 'Plus Jakarta Sans', slug: 'plus-jakarta-sans', category: 'Modern Sans' },
+  { name: 'Lora', slug: 'lora', category: 'Editorial Serif' },
+  { name: 'Merriweather', slug: 'merriweather', category: 'Book Serif' },
+  { name: 'Noto Sans', slug: 'noto-sans', category: 'Readable Sans' },
+  { name: 'Open Sans', slug: 'open-sans', category: 'Humanist Sans' },
+  { name: 'Inter', slug: 'inter', category: 'UI Sans' },
+  { name: 'Roboto', slug: 'roboto', category: 'Neo-Grotesque' },
+  { name: 'Instrument Serif', slug: 'instrument-serif', category: 'Display Serif' },
+];
+
+export const COLOR_PRESETS = [
+  { name: 'Ocean Teal', primary: '#168098', secondary: '#1e293b' },
+  { name: 'Editorial Terracotta', primary: '#9A3412', secondary: '#292524' },
+  { name: 'Deep Lapis', primary: '#1E3A8A', secondary: '#0F172A' },
+  { name: 'Forest Ink', primary: '#14532D', secondary: '#1C1917' },
+  { name: 'Burgundy Press', primary: '#881337', secondary: '#18181B' },
+];
+
+export const DEFAULT_SITE = {
   name: 'Mobile News',
   description: 'Portal Berita Modern & Regional Indonesia',
-  version: '2.15.0',
+  version: '2.16.0',
   lang: 'id',
   primaryColor: '#168098',
   secondaryColor: '#1e293b',
   headerBg: '#ffffff',
-  bodyBg: '#f3f4f6',
-  headingFont: 'Epilogue',
-  bodyFont: 'Noto Sans',
-  borderRadius: '0.4',
-  siteWidth: 1440,
+  bodyBg: '#f6f6f4',
+  headingFont: 'Lora',
+  bodyFont: 'Plus Jakarta Sans',
+  borderRadius: '0.5',
+  siteWidth: 1360,
   darkModeDefault: 'auto',
   stickyHeader: true,
   headerShowDate: true,
   headerShowSubscribe: true,
   subscribeLabel: 'Langganan',
   subscribeUrl: '#newsletter-footer',
+  tickerEnable: true,
+  tickerTitle: 'Kilas Berita',
+  // Homepage section toggles
+  homepageHeroEnable: true,
+  homepageVideoEnable: true,
+  homepageEditorsPickEnable: true,
+  homepageLocalNewsEnable: true,
+  homepageQuickReadEnable: true,
+  homepageSpotlightEnable: true,
+  homepageLatestEnable: true,
+  // Single article toggles
+  singleShowProgressBar: true,
+  singleShowAuthorBio: true,
+  singleShowViews: true,
+  singleDropCap: true,
+  // Livestream settings
   enableLiveStreaming: true,
   livestreamIsActive: true,
-  livestreamBadgeText: 'LIVE STREAMING',
-  tickerEnable: true,
-  tickerTitle: 'Breaking News',
+  livestreamBadgeText: 'Siaran Langsung',
+  livestreamTitle: 'Laporan Langsung: Perkembangan Infrastruktur & Berita Terkini Nusantara',
+  livestreamDescription: 'Selamat datang di siaran langsung redaksi Mobile News. Konfigurasikan URL YouTube Live, Vimeo, atau MP4 di halaman Kustomizer untuk menayangkan siaran langsung aktif.',
+  livestreamEmbedUrl: '',
+  // Cookie consent settings
+  consentEnable: true,
+  consentBannerTitle: 'Privasi & Preferensi Cookie',
+  consentBannerText: 'Kami menggunakan cookie esensial untuk menjalankan situs dan cookie opsional (Fungsional, Analitik, Pemasaran) untuk cuaca lokal, statistik baca, dan pengalaman personalisasi.',
+  // Footer & Social
   footerAbout:
-    'Mobile News menyajikan laporan nasional, teknologi, gaya hidup, dan berita regional dari 38 provinsi Indonesia secara cepat, jernih, dan akurat.',
+    'Mobile News menyajikan laporan nasional, teknologi, gaya hidup, dan berita regional dari 38 provinsi Indonesia secara cepat, jernih, dan terverifikasi.',
   footerCopyright: 'All rights reserved.',
   social: {
     facebook: 'https://facebook.com',
@@ -41,6 +101,142 @@ export const SITE = {
   geoDefaultCity: 'Jakarta',
   geoDefaultRegion: 'DKI Jakarta',
 };
+
+export const SITE = structuredClone(DEFAULT_SITE);
+
+export function sanitizeHexColor(val, fallback) {
+  const s = String(val || '').trim();
+  return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(s) ? s : fallback;
+}
+
+export function sanitizeFont(val, fallback) {
+  const allowed = new Set(LOCAL_FONTS.map((f) => f.name));
+  return allowed.has(val) ? val : fallback;
+}
+
+export function safeUrl(val) {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  if (s.startsWith('/') || s.startsWith('#')) return s;
+  try {
+    const u = new URL(s);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : '';
+  } catch {
+    return '';
+  }
+}
+
+export function updateSiteOptions(body = {}) {
+  const bool = (k) => body[k] === '1' || body[k] === 'true' || body[k] === 'on';
+  const num = (k, min, max, fallback) => {
+    const n = Number.parseFloat(String(body[k] ?? ''));
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  };
+
+  if (typeof body.siteName === 'string' && body.siteName.trim()) {
+    SITE.name = body.siteName.trim().slice(0, 50);
+  }
+  if (typeof body.siteDescription === 'string') {
+    SITE.description = body.siteDescription.trim().slice(0, 120);
+  }
+
+  SITE.primaryColor = sanitizeHexColor(body.primaryColor, SITE.primaryColor);
+  SITE.secondaryColor = sanitizeHexColor(body.secondaryColor, SITE.secondaryColor);
+  SITE.headerBg = sanitizeHexColor(body.headerBg, SITE.headerBg);
+  SITE.bodyBg = sanitizeHexColor(body.bodyBg, SITE.bodyBg);
+  SITE.headingFont = sanitizeFont(body.headingFont, SITE.headingFont);
+  SITE.bodyFont = sanitizeFont(body.bodyFont, SITE.bodyFont);
+  SITE.borderRadius = String(num('borderRadius', 0, 1.2, Number(SITE.borderRadius)));
+  SITE.siteWidth = Math.round(num('siteWidth', 1120, 1440, SITE.siteWidth));
+
+  if (['auto', 'light', 'dark'].includes(body.darkModeDefault)) {
+    SITE.darkModeDefault = body.darkModeDefault;
+  }
+
+  SITE.stickyHeader = bool('stickyHeader');
+  SITE.headerShowDate = bool('headerShowDate');
+  SITE.tickerEnable = bool('tickerEnable');
+  if (typeof body.tickerTitle === 'string' && body.tickerTitle.trim()) {
+    SITE.tickerTitle = body.tickerTitle.trim().slice(0, 40);
+  }
+
+  SITE.homepageHeroEnable = bool('homepageHeroEnable');
+  SITE.homepageVideoEnable = bool('homepageVideoEnable');
+  SITE.homepageEditorsPickEnable = bool('homepageEditorsPickEnable');
+  SITE.homepageLocalNewsEnable = bool('homepageLocalNewsEnable');
+  SITE.homepageQuickReadEnable = bool('homepageQuickReadEnable');
+  SITE.homepageSpotlightEnable = bool('homepageSpotlightEnable');
+  SITE.homepageLatestEnable = bool('homepageLatestEnable');
+
+  SITE.singleShowProgressBar = bool('singleShowProgressBar');
+  SITE.singleShowAuthorBio = bool('singleShowAuthorBio');
+  SITE.singleShowViews = bool('singleShowViews');
+  SITE.singleDropCap = bool('singleDropCap');
+
+  SITE.enableLiveStreaming = bool('enableLiveStreaming');
+  SITE.livestreamIsActive = bool('livestreamIsActive');
+  if (typeof body.livestreamBadgeText === 'string' && body.livestreamBadgeText.trim()) {
+    SITE.livestreamBadgeText = body.livestreamBadgeText.trim().slice(0, 32);
+  }
+  if (typeof body.livestreamTitle === 'string' && body.livestreamTitle.trim()) {
+    SITE.livestreamTitle = body.livestreamTitle.trim().slice(0, 140);
+  }
+  if (typeof body.livestreamDescription === 'string') {
+    SITE.livestreamDescription = body.livestreamDescription.trim().slice(0, 500);
+  }
+  if (typeof body.livestreamEmbedUrl === 'string') {
+    SITE.livestreamEmbedUrl = safeUrl(body.livestreamEmbedUrl);
+  }
+
+  SITE.consentEnable = bool('consentEnable');
+  if (typeof body.consentBannerTitle === 'string' && body.consentBannerTitle.trim()) {
+    SITE.consentBannerTitle = body.consentBannerTitle.trim().slice(0, 80);
+  }
+  if (typeof body.consentBannerText === 'string' && body.consentBannerText.trim()) {
+    SITE.consentBannerText = body.consentBannerText.trim().slice(0, 300);
+  }
+}
+
+export function resetSiteOptions() {
+  Object.assign(SITE, structuredClone(DEFAULT_SITE));
+}
+
+export function parseVideoEmbed(rawUrl) {
+  const clean = safeUrl(rawUrl);
+  if (!clean) return null;
+
+  // Direct MP4 / WebM video
+  if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(clean)) {
+    return { type: 'video', src: clean };
+  }
+
+  // YouTube (watch, youtu.be, embed, live, shorts)
+  const ytMatch = clean.match(
+    /(?:youtube\.com\/(?:watch\?.*?v=|embed\/|live\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+  );
+  if (ytMatch) {
+    return {
+      type: 'iframe',
+      provider: 'YouTube',
+      id: ytMatch[1],
+      src: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?rel=0&modestbranding=1`,
+    };
+  }
+
+  // Vimeo
+  const vimeoMatch = clean.match(/vimeo\.com\/(?:video\/)?(\d{6,12})/);
+  if (vimeoMatch) {
+    return {
+      type: 'iframe',
+      provider: 'Vimeo',
+      id: vimeoMatch[1],
+      src: `https://player.vimeo.com/video/${vimeoMatch[1]}`,
+    };
+  }
+
+  return null;
+}
 
 export const GEO_REGIONS = [
   { name: 'Aceh', code: 'ID-AC', lat: 5.5483, lng: 95.3238, cities: ['Banda Aceh', 'Sabang', 'Lhokseumawe', 'Langsa', 'Meulaboh'] },
@@ -84,13 +280,13 @@ export const GEO_REGIONS = [
 ];
 
 export const CATEGORIES = [
-  { id: 1, slug: 'nasional', name: 'Nasional', description: 'Berita politik, kebijakan publik, dan peristiwa penting dari seluruh penjuru Indonesia.', icon: 'flag', color: ['#0f4c5c', '#168098'] },
-  { id: 2, slug: 'teknologi', name: 'Teknologi', description: 'Inovasi digital, startup, kecerdasan buatan, gawai, dan keamanan siber.', icon: 'memory', color: ['#0f172a', '#0284c7'] },
-  { id: 3, slug: 'ekonomi', name: 'Ekonomi', description: 'Dinamika pasar, bisnis lokal, UMKM, investasi, dan kebijakan moneter.', icon: 'trending_up', color: ['#064e3b', '#059669'] },
-  { id: 4, slug: 'gaya-hidup', name: 'Gaya Hidup', description: 'Kuliner, wisata, kesehatan, desain, dan tren keseharian masyarakat urban.', icon: 'diamond', color: ['#4c1d95', '#a855f7'] },
-  { id: 5, slug: 'regional', name: 'Regional', description: 'Laporan mendalam langsung dari 38 provinsi dan kota di Nusantara.', icon: 'location_on', color: ['#7c2d12', '#ea580c'] },
-  { id: 6, slug: 'olahraga', name: 'Olahraga', description: 'Kabar terkini sepak bola nasional, bulu tangkis, balap, dan ajang internasional.', icon: 'sports_soccer', color: ['#14532d', '#16a34a'] },
-  { id: 7, slug: 'pilihan-redaksi', name: 'Pilihan Redaksi', description: 'Kurasi liputan khusus, opini tajam, dan laporan investigasi terbaik kami.', icon: 'star', color: ['#1e293b', '#0e7490'] },
+  { id: 1, slug: 'nasional', name: 'Nasional', description: 'Berita politik, kebijakan publik, dan peristiwa penting dari seluruh penjuru Indonesia.', icon: 'flag', color: ['#1e3a4c', '#0f5c6e'] },
+  { id: 2, slug: 'teknologi', name: 'Teknologi', description: 'Inovasi digital, startup, kecerdasan buatan, gawai, dan keamanan siber.', icon: 'memory', color: ['#0f172a', '#1e3a8a'] },
+  { id: 3, slug: 'ekonomi', name: 'Ekonomi', description: 'Dinamika pasar, bisnis lokal, UMKM, investasi, dan kebijakan moneter.', icon: 'trending_up', color: ['#143d32', '#047857'] },
+  { id: 4, slug: 'gaya-hidup', name: 'Gaya Hidup', description: 'Kuliner, wisata, kesehatan, desain, dan tren keseharian masyarakat urban.', icon: 'diamond', color: ['#3f2e3e', '#6d4c41'] },
+  { id: 5, slug: 'regional', name: 'Regional', description: 'Laporan mendalam langsung dari 38 provinsi dan kota di Nusantara.', icon: 'location_on', color: ['#7c2d12', '#b45309'] },
+  { id: 6, slug: 'olahraga', name: 'Olahraga', description: 'Kabar terkini sepak bola nasional, bulu tangkis, balap, dan ajang internasional.', icon: 'sports_soccer', color: ['#14532d', '#15803d'] },
+  { id: 7, slug: 'pilihan-redaksi', name: 'Pilihan Redaksi', description: 'Kurasi liputan khusus, opini tajam, dan laporan investigasi terbaik kami.', icon: 'star', color: ['#1e293b', '#334155'] },
 ];
 
 export const AUTHORS = [
@@ -122,7 +318,7 @@ export const AUTHORS = [
     bio: 'Menulis cerita tentang kuliner nusantara, wisata bertanggung jawab, desain modern, serta geliat UMKM kreatif di daerah.',
     url: 'https://example.com',
     initials: 'CM',
-    bg: '#7c3aed',
+    bg: '#9a3412',
   },
   {
     id: 4,
@@ -132,7 +328,7 @@ export const AUTHORS = [
     bio: 'Pengamat sepak bola nasional dan bulu tangkis yang juga memproduksi konten video liputan langsung dari berbagai arena.',
     url: 'https://example.com',
     initials: 'RF',
-    bg: '#dc2626',
+    bg: '#14532d',
   },
 ];
 
@@ -159,8 +355,9 @@ export const POSTS = [
     views: 4820,
     publishedAt: hoursAgo(1.5),
     modifiedAt: hoursAgo(0.8),
+    imageUrl: EDITORIAL_PHOTOS.jakartaMrt,
     thumbLabel: 'INFRASTRUKTUR',
-    thumbCaption: 'Ilustrasi jaringan transportasi massal terintegrasi di kawasan pusat Jakarta.',
+    thumbCaption: 'Fig. 1 — Kereta MRT tiba di stasiun koridor utama Jakarta pada sore hari.',
     featured: true,
     editorsPick: true,
   },
@@ -182,8 +379,9 @@ export const POSTS = [
     city: 'Yogyakarta',
     views: 6210,
     publishedAt: hoursAgo(3),
+    imageUrl: EDITORIAL_PHOTOS.aiResearch,
     thumbLabel: 'KECERDASAN BUATAN',
-    thumbCaption: 'Kolaborasi pengembang dan penutur asli dalam pelestarian bahasa daerah secara digital.',
+    thumbCaption: 'Fig. 1 — Diskusi peneliti dan pengembang lokal saat validasi model bahasa daerah.',
     featured: true,
     editorsPick: true,
   },
@@ -204,8 +402,9 @@ export const POSTS = [
     city: 'Bandung',
     views: 3190,
     publishedAt: hoursAgo(5),
+    imageUrl: EDITORIAL_PHOTOS.bandungFashion,
     thumbLabel: 'EKONOMI KREATIF',
-    thumbCaption: 'Koleksi fesyen dan kriya berbasis serat alami asal Jawa Barat.',
+    thumbCaption: 'Fig. 1 — Studio tekstil pewarna alami nabati di Bandung, Jawa Barat.',
     featured: true,
     editorsPick: true,
   },
@@ -226,8 +425,9 @@ export const POSTS = [
     city: 'Jakarta Pusat',
     views: 5400,
     publishedAt: hoursAgo(7),
+    imageUrl: EDITORIAL_PHOTOS.badmintonArena,
     thumbLabel: 'OLAHRAGA',
-    thumbCaption: 'Aksi pasangan ganda putra Indonesia pada partai final.',
+    thumbCaption: 'Fig. 1 — Momen smes tajam pada partai puncak kejuaraan bulu tangkis Asia.',
     featured: true,
     editorsPick: false,
   },
@@ -248,8 +448,9 @@ export const POSTS = [
     city: 'Denpasar',
     views: 2870,
     publishedAt: hoursAgo(9),
+    imageUrl: EDITORIAL_PHOTOS.baliTerraces,
     thumbLabel: 'WISATA HIJAU',
-    thumbCaption: 'Lanskap persawahan terasering Bali yang menerapkan kuota kunjungan harian.',
+    thumbCaption: 'Fig. 1 — Terasering sawah Ubud yang menerapkan kuota kunjungan berkelanjutan.',
     featured: true,
     editorsPick: true,
   },
@@ -271,7 +472,7 @@ export const POSTS = [
     views: 2150,
     publishedAt: hoursAgo(11),
     thumbLabel: 'KONEKTIVITAS 5G',
-    thumbCaption: 'Uji coba jaringan 5G mandiri di area logistik dan industri Jawa Timur.',
+    thumbCaption: 'Ilustrasi jaringan 5G mandiri untuk otomasi kawasan industri.',
   },
   {
     id: 107,
@@ -290,8 +491,9 @@ export const POSTS = [
     city: 'Makassar',
     views: 1940,
     publishedAt: hoursAgo(14),
+    imageUrl: EDITORIAL_PHOTOS.torajaCoffee,
     thumbLabel: 'KULINER & KOPI',
-    thumbCaption: 'Panen dan proses sangrai kopi specialty dataran tinggi Sulawesi Selatan.',
+    thumbCaption: 'Fig. 1 — Seduhan manual biji kopi specialty asal dataran tinggi Sulawesi Selatan.',
   },
   {
     id: 108,
@@ -367,7 +569,7 @@ export const POSTS = [
     city: 'Tangerang Selatan',
     views: 2450,
     publishedAt: hoursAgo(28),
-    thumbLabel: 'GAYA HIDUP',
+    thumbLabel: 'ENERGI BERSIH',
     thumbCaption: 'Hunian urban tropis yang memanfaatkan energi surya atap.',
   },
   {
@@ -424,7 +626,7 @@ export const POSTS = [
     city: 'Jakarta Barat',
     views: 4120,
     publishedAt: hoursAgo(40),
-    thumbLabel: 'GAWAI & CHIPSET',
+    thumbLabel: 'SEMICONDUCTOR',
     thumbCaption: 'Inovasi semikonduktor 4nm untuk smartphone kelas menengah.',
   },
   {
@@ -462,85 +664,8 @@ export const POSTS = [
     city: 'Yogyakarta',
     views: 2630,
     publishedAt: hoursAgo(48),
-    thumbLabel: 'LITERASI & BUDAYA',
+    thumbLabel: 'LITERASI',
     thumbCaption: 'Pameran penerbit independen dan diskusi buku di Yogyakarta.',
-  },
-  {
-    id: 117,
-    slug: 'inovasi-aplikasi-cuaca-lokal-untuk-nelayan-nusantara',
-    title: 'Aplikasi Cuaca Maritim Bantu Nelayan Tradisional Pantau Tinggi Gelombang Secara Akurat',
-    excerpt: 'Pembaruan data setiap jam dan antarmuka hemat kuota meningkatkan keselamatan melaut di pesisir Indonesia timur.',
-    content: [
-      'Nelayan di sejumlah pelabuhan rakyat di Maluku dan Nusa Tenggara Timur kini mengandalkan peringatan gelombang tinggi berbasis ponsel yang bekerja baik pada jaringan 3G.',
-      'Aplikasi ini juga menyediakan pencatatan tangkapan sederhana yang membantu koperasi mengatur distribusi es dan harga jual ikan segar.',
-    ],
-    category: 'teknologi',
-    tags: ['Maritim', 'Teknologi', 'Regional', 'Cuaca'],
-    authorSlug: 'bagas-saputra',
-    region: 'Maluku',
-    city: 'Ambon',
-    views: 1790,
-    publishedAt: hoursAgo(52),
-    thumbLabel: 'TEKNOLOGI MARITIM',
-    thumbCaption: 'Pemanfaatan informasi cuaca maritim waktu nyata oleh nelayan pesisir.',
-  },
-  {
-    id: 118,
-    slug: 'panduan-pola-makan-seimbang-untuk-pekerja-komuter',
-    title: 'Lima Kebiasaan Sederhana Menjaga Energi dan Fokus bagi Pekerja Komuter Kota Besar',
-    excerpt: 'Pengaturan hidrasi, jeda layar, dan persiapan bekal bergizi terbukti mengurangi kelelahan di sore hari.',
-    content: [
-      'Ahli gizi menekankan pentingnya sarapan tinggi protein dan serat larut dibandingkan makanan manis cepat saji sebelum menempuh perjalanan pagi.',
-      'Selain itu, melakukan peregangan ringan setiap 60 menit bekerja serta membatasi konsumsi kafein setelah pukul dua siang membantu memperbaiki kualitas tidur malam.',
-    ],
-    category: 'gaya-hidup',
-    tags: ['Kesehatan', 'Gaya Hidup', 'Produktivitas'],
-    authorSlug: 'citra-maheswari',
-    region: 'DKI Jakarta',
-    city: 'Jakarta Selatan',
-    views: 2290,
-    publishedAt: hoursAgo(58),
-    thumbLabel: 'KESEHATAN',
-    thumbCaption: 'Tips praktis menjaga energi dan kebugaran bagi pekerja urban.',
-  },
-  {
-    id: 119,
-    slug: 'pelabuhan-udara-baru-dorong-pariwisata-labuan-bajo',
-    title: 'Peningkatan Rute Penerbangan Langsung Dorong Pertumbuhan Pariwisata Labuan Bajo',
-    excerpt: 'Okupansi hotel bintang dan kapal wisata naik signifikan sepanjang kuartal keempat.',
-    content: [
-      'Penambahan frekuensi penerbangan langsung dari Jakarta, Surabaya, dan Denpasar memudahkan wisatawan menjangkau Labuan Bajo tanpa transit panjang.',
-      'Pemerintah daerah mengimbau seluruh operator kapal wisata mematuhi protokol keselamatan pelayaran dan standar pengelolaan sampah laut.',
-    ],
-    category: 'regional',
-    tags: ['Labuan Bajo', 'Wisata', 'NTT', 'Regional'],
-    authorSlug: 'bagas-saputra',
-    region: 'Nusa Tenggara Timur',
-    city: 'Labuan Bajo',
-    views: 2110,
-    publishedAt: hoursAgo(64),
-    thumbLabel: 'PARIWISATA NTT',
-    thumbCaption: 'Gerbang penerbangan dan panorama kepulauan wisata Labuan Bajo.',
-  },
-  {
-    id: 120,
-    slug: 'transisi-bus-listrik-antarkota-pulau-jawa',
-    title: 'Perusahaan Otobus Uji Coba Armada Bus Listrik Jarak Menengah di Rute Jakarta–Bandung',
-    excerpt: 'Pengisian cepat di rest area utama memungkinkan operasional bolak-balik tanpa jeda panjang.',
-    content: [
-      'Operator angkutan antarkota meluncurkan sepuluh armada bus listrik dengan jarak tempuh hingga 350 kilometer dalam sekali pengisian daya.',
-      'Selain lebih senyap dan bebas emisi gas buang, biaya operasional harian disebut lebih efisien dibanding armada bermesin diesel konvensional.',
-    ],
-    category: 'pilihan-redaksi',
-    tags: ['Kendaraan Listrik', 'Transportasi', 'Jakarta', 'Bandung'],
-    authorSlug: 'bagas-saputra',
-    region: 'Jawa Barat',
-    city: 'Bandung',
-    views: 3440,
-    publishedAt: hoursAgo(70),
-    thumbLabel: 'ENERGI & MOBILITAS',
-    thumbCaption: 'Uji coba bus listrik antarkota dengan pengisian daya cepat.',
-    editorsPick: true,
   },
 ];
 
@@ -560,6 +685,8 @@ export const VIDEOS = [
       'Liputan multimedia khusus ini menampilkan penjelasan insinyur lapangan mengenai sistem ventilasi, keamanan gempa, serta integrasi jalur pejalan kaki menuju kawasan komersial sekitar stasiun.',
     ],
     tags: ['MRT', 'Jakarta', 'Infrastruktur'],
+    imageUrl: EDITORIAL_PHOTOS.jakartaMrt,
+    embedUrl: '',
     color: ['#0f172a', '#168098'],
   },
   {
@@ -577,6 +704,8 @@ export const VIDEOS = [
       'Simak demonstrasi penerjemahan suara waktu nyata dan bagaimana komunitas lokal ikut berpartisipasi memvalidasi ratusan ribu kalimat percakapan sehari-hari.',
     ],
     tags: ['AI', 'Teknologi', 'Bahasa Daerah'],
+    imageUrl: EDITORIAL_PHOTOS.aiResearch,
+    embedUrl: '',
     color: ['#1e1b4b', '#0284c7'],
   },
   {
@@ -594,7 +723,9 @@ export const VIDEOS = [
       'Video dokumenter singkat ini memperlihatkan proses petik merah, fermentasi terukur, dan teknik seduh manual pilihan para roaster.',
     ],
     tags: ['Kopi', 'Toraja', 'Kuliner'],
-    color: ['#451a03', '#d97706'],
+    imageUrl: EDITORIAL_PHOTOS.torajaCoffee,
+    embedUrl: '',
+    color: ['#451a03', '#92400e'],
   },
   {
     id: 204,
@@ -611,13 +742,38 @@ export const VIDEOS = [
       'Dua gelar yang diraih di sektor ganda putra dan tunggal putri memperlihatkan kematangan taktik para atlet pelatnas di partai besar.',
     ],
     tags: ['Bulu Tangkis', 'Olahraga', 'Timnas'],
-    color: ['#052e16', '#16a34a'],
+    imageUrl: EDITORIAL_PHOTOS.badmintonArena,
+    embedUrl: '',
+    color: ['#052e16', '#15803d'],
   },
 ];
 
-// In-memory mutable collections
+// Mutable collections with realistic seeded draft for editorial approval testing
 export const SUBSCRIBERS = new Set(['redaksi@mobilenews.local']);
-export const CITIZEN_SUBMISSIONS = [];
+export const CITIZEN_SUBMISSIONS = [
+  {
+    id: 1001,
+    slug: 'revitalisasi-pasar-tradisional-bantul-ramai-pengunjung-1001',
+    title: 'Pasar Tradisional Bantul Usai Revitalisasi Catat Kenaikan Kunjungan Akhir Pekan',
+    excerpt: 'Area kuliner bersih dan fasilitas parkir teratur membuat pedagang kecil merasakan dampak positif sejak awal bulan.',
+    content: [
+      'Warga Kabupaten Bantul antusias mengunjungi wajah baru pasar tradisional setempat yang kini dilengkapi atap peneduh berventilasi tinggi serta jalur pejalan kaki bebas genangan.',
+      'Sejumlah pedagang menyatakan omzet harian pada akhir pekan meningkat sekitar 20 hingga 30 persen karena kenyamanan pembeli jauh lebih baik.',
+    ],
+    category: 'regional',
+    tags: ['Bantul', 'UMKM', 'Laporan Warga'],
+    authorSlug: 'bagas-saputra',
+    region: 'DI Yogyakarta',
+    city: 'Bantul',
+    views: 1,
+    publishedAt: hoursAgo(2),
+    imageUrl: EDITORIAL_PHOTOS.bandungFashion,
+    thumbLabel: 'LAPORAN WARGA',
+    reporterName: 'Raka Mahendra (Warga)',
+    status: 'draft',
+  },
+];
+
 export const COMMENTS = new Map([
   [
     101,
@@ -638,7 +794,7 @@ export const COMMENTS = new Map([
   ],
 ]);
 
-// --- Query & formatting helpers ---
+// --- Helpers ---
 
 export function getAuthor(slug) {
   return AUTHORS.find((a) => a.slug === slug) || AUTHORS[0];
@@ -685,7 +841,7 @@ export function estimateReadingTime(post) {
     .split(/\s+/)
     .filter(Boolean).length;
   const minutes = Math.max(1, Math.ceil(words / 180));
-  return `${minutes} menit baca`;
+  return `${minutes} mnt baca`;
 }
 
 export function humanTimeDiff(isoDate) {
@@ -711,7 +867,8 @@ export function enrichPost(post) {
   return {
     ...post,
     url: `/artikel/${post.slug}`,
-    thumb: `/media/post-${post.slug}.svg`,
+    thumb: post.imageUrl || `/media/post-${post.slug}.svg`,
+    hasPhoto: Boolean(post.imageUrl),
     categoryObj: cat,
     author,
     readingTime: estimateReadingTime(post),
@@ -725,7 +882,8 @@ export function enrichVideo(video) {
   return {
     ...video,
     url: `/video/${video.slug}`,
-    thumb: `/media/video-${video.slug}.svg`,
+    thumb: video.imageUrl || `/media/video-${video.slug}.svg`,
+    embed: parseVideoEmbed(video.embedUrl),
     author,
     dateFormatted: formatDateId(video.publishedAt),
     timeAgo: humanTimeDiff(video.publishedAt),
@@ -800,11 +958,8 @@ export function getVideoCategories() {
   const map = new Map();
   for (const v of VIDEOS) {
     const existing = map.get(v.category);
-    if (existing) {
-      existing.count++;
-    } else {
-      map.set(v.category, { slug: v.category, name: v.categoryName, count: 1 });
-    }
+    if (existing) existing.count++;
+    else map.set(v.category, { slug: v.category, name: v.categoryName, count: 1 });
   }
   return [...map.values()];
 }
@@ -829,4 +984,12 @@ export function findRegionByCityOrName(needle) {
     GEO_REGIONS.find((r) => r.name.toLowerCase().includes(q) || r.cities.some((c) => c.toLowerCase().includes(q))) ||
     null
   );
+}
+
+export function nextPostId() {
+  return Math.max(100, ...POSTS.map((p) => p.id), ...CITIZEN_SUBMISSIONS.map((s) => s.id)) + 1;
+}
+
+export function nextVideoId() {
+  return Math.max(200, ...VIDEOS.map((v) => v.id)) + 1;
 }

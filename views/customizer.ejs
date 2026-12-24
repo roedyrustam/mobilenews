@@ -1,0 +1,311 @@
+<%- include('partials/header') %>
+
+<main id="main-content" class="max-w-[1360px] mx-auto px-4 lg:px-10 py-10">
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-8 border-b border-stone-900 dark:border-zinc-200">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-primary mb-1.5">Tampilan &amp; Identitas</p>
+            <h1 class="font-heading text-3xl md:text-4xl font-bold text-stone-950 dark:text-white tracking-tight">Kustomizer Tema</h1>
+            <p class="text-sm text-stone-600 dark:text-zinc-400 mt-1">Atur palet warna, tipografi self-hosted, seksi beranda, siaran langsung, dan banner privasi.</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+            <a href="/" class="px-4 py-2 rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-semibold uppercase tracking-wider text-stone-800 dark:text-zinc-100 hover:border-primary">Lihat Beranda</a>
+            <form action="/kustomizer/reset" method="post">
+                <button type="submit" id="cz-reset-btn" class="px-4 py-2 rounded-md border border-red-200 dark:border-red-900/60 text-xs font-semibold uppercase tracking-wider text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors">Reset Default</button>
+            </form>
+            <script>
+                (function () {
+                    var btn = document.getElementById('cz-reset-btn');
+                    if (!btn) return;
+                    var timer = null;
+                    btn.addEventListener('click', function (e) {
+                        if (btn.getAttribute('data-armed') === '1') return;
+                        e.preventDefault();
+                        btn.setAttribute('data-armed', '1');
+                        btn.textContent = 'Klik Lagi untuk Reset';
+                        btn.classList.add('bg-red-600', 'text-white', 'border-red-600');
+                        timer = setTimeout(function () {
+                            btn.removeAttribute('data-armed');
+                            btn.textContent = 'Reset Default';
+                            btn.classList.remove('bg-red-600', 'text-white', 'border-red-600');
+                        }, 3500);
+                    });
+                    btn.addEventListener('blur', function () {
+                        if (timer) clearTimeout(timer);
+                        setTimeout(function () {
+                            btn.removeAttribute('data-armed');
+                            btn.textContent = 'Reset Default';
+                            btn.classList.remove('bg-red-600', 'text-white', 'border-red-600');
+                        }, 150);
+                    });
+                })();
+            </script>
+        </div>
+    </div>
+
+    <% if (saved) { %>
+        <div class="mb-6 p-3.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm font-medium" role="status">
+            Pengaturan tema berhasil diterapkan ke seluruh portal.
+        </div>
+    <% } else if (reset) { %>
+        <div class="mb-6 p-3.5 rounded-md bg-stone-100 dark:bg-zinc-800 border border-stone-300 dark:border-zinc-700 text-stone-800 dark:text-zinc-200 text-sm font-medium" role="status">
+            Pengaturan tema telah dikembalikan ke bawaan awal.
+        </div>
+    <% } %>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Settings Form -->
+        <form id="customizer-form" action="/kustomizer/save" method="post" class="lg:col-span-8 space-y-8">
+            <!-- Branding & Colors -->
+            <section class="bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6 space-y-5">
+                <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white pb-2 border-b border-stone-200 dark:border-zinc-800">1. Identitas &amp; Palet Warna</h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="cz-name" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">Nama Portal</label>
+                        <input id="cz-name" name="siteName" value="<%= site.name %>" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                    </div>
+                    <div>
+                        <label for="cz-desc" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">Tagline</label>
+                        <input id="cz-desc" name="siteDescription" value="<%= site.description %>" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                    </div>
+                </div>
+
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-2">Preset Warna Editorial</p>
+                    <div class="flex flex-wrap gap-2">
+                        <% for (const preset of presets) { %>
+                            <button type="button" data-preset-primary="<%= preset.primary %>" data-preset-secondary="<%= preset.secondary %>"
+                                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-stone-200 dark:border-zinc-700 hover:border-primary text-xs font-medium text-stone-800 dark:text-zinc-200 bg-stone-50 dark:bg-zinc-800 transition-colors">
+                                <span class="size-3.5 rounded-sm shrink-0" style="background:<%= preset.primary %>"></span>
+                                <%= preset.name %>
+                            </button>
+                        <% } %>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <label class="block">
+                        <span class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Aksen Utama</span>
+                        <input id="cz-primary" name="primaryColor" type="color" value="<%= site.primaryColor %>" class="w-full h-10 rounded cursor-pointer border border-stone-300 dark:border-zinc-700">
+                    </label>
+                    <label class="block">
+                        <span class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Sekunder</span>
+                        <input id="cz-secondary" name="secondaryColor" type="color" value="<%= site.secondaryColor %>" class="w-full h-10 rounded cursor-pointer border border-stone-300 dark:border-zinc-700">
+                    </label>
+                    <label class="block">
+                        <span class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Latar Header</span>
+                        <input id="cz-header-bg" name="headerBg" type="color" value="<%= site.headerBg %>" class="w-full h-10 rounded cursor-pointer border border-stone-300 dark:border-zinc-700">
+                    </label>
+                    <label class="block">
+                        <span class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Latar Halaman</span>
+                        <input id="cz-body-bg" name="bodyBg" type="color" value="<%= site.bodyBg %>" class="w-full h-10 rounded cursor-pointer border border-stone-300 dark:border-zinc-700">
+                    </label>
+                </div>
+            </section>
+
+            <!-- Typography & Layout -->
+            <section class="bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6 space-y-5">
+                <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white pb-2 border-b border-stone-200 dark:border-zinc-800">2. Tipografi &amp; Tata Letak</h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="cz-font-heading" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">Font Judul (Self-Hosted)</label>
+                        <select id="cz-font-heading" name="headingFont" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                            <% for (const f of fonts) { %>
+                                <option value="<%= f.name %>" <%= site.headingFont === f.name ? 'selected' : '' %>><%= f.name %> — <%= f.category %></option>
+                            <% } %>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cz-font-body" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">Font Isi (Self-Hosted)</label>
+                        <select id="cz-font-body" name="bodyFont" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                            <% for (const f of fonts) { %>
+                                <option value="<%= f.name %>" <%= site.bodyFont === f.name ? 'selected' : '' %>><%= f.name %> — <%= f.category %></option>
+                            <% } %>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="cz-width" class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Lebar Kontainer (<span id="cz-width-val" class="tabular-nums"><%= site.siteWidth %></span>px)</label>
+                        <input id="cz-width" name="siteWidth" type="range" min="1120" max="1440" step="20" value="<%= site.siteWidth %>" class="w-full accent-primary">
+                    </div>
+                    <div>
+                        <label for="cz-radius" class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Radius Sudut (<span id="cz-radius-val" class="tabular-nums"><%= site.borderRadius %></span>rem)</label>
+                        <input id="cz-radius" name="borderRadius" type="range" min="0" max="1.2" step="0.1" value="<%= site.borderRadius %>" class="w-full accent-primary">
+                    </div>
+                    <div>
+                        <label for="cz-dark" class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Mode Tema Awal</label>
+                        <select id="cz-dark" name="darkModeDefault" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                            <option value="auto" <%= site.darkModeDefault === 'auto' ? 'selected' : '' %>>Otomatis (Sistem)</option>
+                            <option value="light" <%= site.darkModeDefault === 'light' ? 'selected' : '' %>>Terang</option>
+                            <option value="dark" <%= site.darkModeDefault === 'dark' ? 'selected' : '' %>>Gelap</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-stone-100 dark:border-zinc-800 text-sm">
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="stickyHeader" value="1" <%= site.stickyHeader ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Header lengket (sticky)</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="headerShowDate" value="1" <%= site.headerShowDate ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Tampilkan tanggal masthead</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="tickerEnable" value="1" <%= site.tickerEnable ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Ticker Kilas Berita</label>
+                </div>
+                <div class="max-w-xs">
+                    <label for="cz-ticker-title" class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Label Ticker</label>
+                    <input id="cz-ticker-title" name="tickerTitle" value="<%= site.tickerTitle %>" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                </div>
+            </section>
+
+            <!-- Homepage & Single Article Toggles -->
+            <section class="bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6 space-y-5">
+                <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white pb-2 border-b border-stone-200 dark:border-zinc-800">3. Seksi Beranda &amp; Artikel</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="homepageHeroEnable" value="1" <%= site.homepageHeroEnable ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Grid Berita Utama (Hero)</label>
+                    <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="homepageEditorsPickEnable" value="1" <%= site.homepageEditorsPickEnable ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Pilihan Redaksi</label>
+                    <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="homepageVideoEnable" value="1" <%= site.homepageVideoEnable ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Video Berita</label>
+                    <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="homepageLocalNewsEnable" value="1" <%= site.homepageLocalNewsEnable ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Kabar Lokal (Geo)</label>
+                    <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="homepageQuickReadEnable" value="1" <%= site.homepageQuickReadEnable ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Sekilas Info</label>
+                    <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="homepageSpotlightEnable" value="1" <%= site.homepageSpotlightEnable ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Sorotan Kategori</label>
+                    <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="homepageLatestEnable" value="1" <%= site.homepageLatestEnable ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Arus Berita Terbaru</label>
+                </div>
+
+                <div class="pt-4 border-t border-stone-100 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="singleShowProgressBar" value="1" <%= site.singleShowProgressBar ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Bar progres baca</label>
+                    <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="singleShowAuthorBio" value="1" <%= site.singleShowAuthorBio ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Profil penulis di bawah artikel</label>
+                    <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="singleShowViews" value="1" <%= site.singleShowViews ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Jumlah pembaca</label>
+                    <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="singleDropCap" value="1" <%= site.singleDropCap ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Drop cap paragraf pembuka</label>
+                </div>
+            </section>
+
+            <!-- Livestream Settings -->
+            <section id="livestream" class="bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6 space-y-4">
+                <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white pb-2 border-b border-stone-200 dark:border-zinc-800">4. Siaran Langsung (Live Streaming)</h2>
+                <div class="flex flex-wrap gap-6 text-sm">
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="enableLiveStreaming" value="1" <%= site.enableLiveStreaming ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Aktifkan fitur Siaran Langsung</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="livestreamIsActive" value="1" <%= site.livestreamIsActive ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary"> Tampilkan indikator LIVE di header</label>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="cz-ls-badge" class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Label Badge</label>
+                        <input id="cz-ls-badge" name="livestreamBadgeText" value="<%= site.livestreamBadgeText %>" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="cz-ls-url" class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">URL Embed (YouTube Live / Vimeo / MP4)</label>
+                        <input id="cz-ls-url" name="livestreamEmbedUrl" type="url" value="<%= site.livestreamEmbedUrl || '' %>" placeholder="https://www.youtube.com/watch?v=..." class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                    </div>
+                </div>
+                <div>
+                    <label for="cz-ls-title" class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Judul Tayangan</label>
+                    <input id="cz-ls-title" name="livestreamTitle" value="<%= site.livestreamTitle %>" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                </div>
+                <div>
+                    <label for="cz-ls-desc" class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Deskripsi Siaran</label>
+                    <textarea id="cz-ls-desc" name="livestreamDescription" rows="2" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white"><%= site.livestreamDescription %></textarea>
+                </div>
+            </section>
+
+            <!-- Cookie Consent Banner Settings -->
+            <section class="bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6 space-y-4">
+                <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white pb-2 border-b border-stone-200 dark:border-zinc-800">5. Privasi &amp; Banner Cookie</h2>
+                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                    <input type="checkbox" name="consentEnable" value="1" <%= site.consentEnable ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary">
+                    <span>Aktifkan banner persetujuan cookie &amp; tombol Pengaturan Cookie di footer</span>
+                </label>
+                <div>
+                    <label for="cz-consent-title" class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Judul Banner</label>
+                    <input id="cz-consent-title" name="consentBannerTitle" value="<%= site.consentBannerTitle %>" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                </div>
+                <div>
+                    <label for="cz-consent-text" class="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">Pesan Persetujuan</label>
+                    <textarea id="cz-consent-text" name="consentBannerText" rows="2" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white"><%= site.consentBannerText %></textarea>
+                </div>
+            </section>
+
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+                <a href="/dashboard-penulis" class="text-sm font-medium text-stone-600 dark:text-zinc-400 hover:text-primary">← Kembali ke Dashboard Redaksi</a>
+                <button type="submit" class="px-8 py-3 rounded-md bg-primary text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition-all shadow-sm">
+                    Terapkan Pengaturan Tema
+                </button>
+            </div>
+        </form>
+
+        <!-- Sticky Live Preview Card -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-28 space-y-4">
+            <div class="bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-5">
+                <p class="text-[11px] font-bold uppercase tracking-widest text-stone-400 mb-3">Pratinjau Langsung</p>
+                <div id="cz-preview-card" class="border border-stone-200 dark:border-zinc-700 overflow-hidden bg-white dark:bg-zinc-950 transition-all" style="border-radius:<%= site.borderRadius %>rem; font-family:'<%= site.bodyFont %>', sans-serif;">
+                    <div id="cz-preview-header" class="px-4 py-3 border-b border-stone-200/80 flex items-center justify-between" style="background:<%= site.headerBg %>;">
+                        <span id="cz-preview-brand" class="font-bold text-stone-950 text-sm" style="font-family:'<%= site.headingFont %>', serif;"><%= site.name %></span>
+                        <span id="cz-preview-btn" class="text-white text-[10px] font-semibold px-2.5 py-1 rounded" style="background:<%= site.primaryColor %>;">Langganan</span>
+                    </div>
+                    <img src="/src/assets/images/hero_jakarta_mrt_1798136734466.jpg" alt="Pratinjau editorial" referrerpolicy="no-referrer" class="w-full h-36 object-cover">
+                    <div class="p-4">
+                        <p id="cz-preview-cat" class="text-[10px] font-bold uppercase tracking-widest mb-1" style="color:<%= site.primaryColor %>;">Nasional · Hari ini</p>
+                        <h3 id="cz-preview-title" class="font-bold text-base leading-snug text-stone-950 dark:text-white mb-1.5" style="font-family:'<%= site.headingFont %>', serif;">
+                            Transportasi Publik Jakarta Memasuki Babak Baru
+                        </h3>
+                        <p class="text-xs text-stone-600 dark:text-zinc-400 leading-relaxed">Contoh tampilan tipografi dan warna aksen portal berita Anda sebelum disimpan.</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<script>
+    (function () {
+        var primary = document.getElementById('cz-primary');
+        var secondary = document.getElementById('cz-secondary');
+        var headerBg = document.getElementById('cz-header-bg');
+        var bodyBg = document.getElementById('cz-body-bg');
+        var fontHeading = document.getElementById('cz-font-heading');
+        var fontBody = document.getElementById('cz-font-body');
+        var widthInput = document.getElementById('cz-width');
+        var radiusInput = document.getElementById('cz-radius');
+        var siteName = document.getElementById('cz-name');
+
+        var pCard = document.getElementById('cz-preview-card');
+        var pHeader = document.getElementById('cz-preview-header');
+        var pBrand = document.getElementById('cz-preview-brand');
+        var pBtn = document.getElementById('cz-preview-btn');
+        var pCat = document.getElementById('cz-preview-cat');
+        var pTitle = document.getElementById('cz-preview-title');
+        var wVal = document.getElementById('cz-width-val');
+        var rVal = document.getElementById('cz-radius-val');
+
+        function sync() {
+            if (primary) {
+                pBtn.style.background = primary.value;
+                pCat.style.color = primary.value;
+            }
+            if (headerBg) pHeader.style.background = headerBg.value;
+            if (fontHeading) {
+                var hf = "'" + fontHeading.value + "', Georgia, serif";
+                pBrand.style.fontFamily = hf;
+                pTitle.style.fontFamily = hf;
+            }
+            if (fontBody) pCard.style.fontFamily = "'" + fontBody.value + "', sans-serif";
+            if (radiusInput) {
+                pCard.style.borderRadius = radiusInput.value + 'rem';
+                if (rVal) rVal.textContent = radiusInput.value;
+            }
+            if (widthInput && wVal) wVal.textContent = widthInput.value;
+            if (siteName && siteName.value.trim()) pBrand.textContent = siteName.value.trim();
+        }
+
+        [primary, secondary, headerBg, bodyBg, fontHeading, fontBody, widthInput, radiusInput, siteName].forEach(function (el) {
+            if (el) el.addEventListener('input', sync);
+            if (el) el.addEventListener('change', sync);
+        });
+
+        document.querySelectorAll('[data-preset-primary]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (primary) primary.value = btn.getAttribute('data-preset-primary');
+                if (secondary) secondary.value = btn.getAttribute('data-preset-secondary');
+                sync();
+            });
+        });
+    })();
+</script>
+
+<%- include('partials/footer') %>

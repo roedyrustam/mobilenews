@@ -3,45 +3,46 @@
 <main id="main-content" class="site-main">
     <h1 class="sr-only"><%= site.name %> — <%= site.description %></h1>
 
-    <div class="max-w-[1440px] mx-auto px-4 lg:px-10 py-8">
+    <div class="max-w-[1440px] mx-auto px-4 lg:px-10 py-8 lg:py-10">
 
         <!-- Hero Grid Section -->
-        <% if (heroPosts.length) { const mainHero = heroPosts[0]; const sideHeroes = heroPosts.slice(1, 5); %>
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-12">
-            <article class="lg:col-span-7 hero-grid-main group cursor-pointer relative -translate-y-0 transition-all duration-500 hover:-translate-y-2 min-h-[420px] lg:min-h-[580px] xl:min-h-[620px]">
-                <div class="relative h-full overflow-hidden rounded-xl">
-                    <a href="<%= mainHero.url %>" class="absolute inset-0 z-0 overflow-hidden" tabindex="-1" aria-hidden="true">
-                        <div class="absolute inset-0 scale-100 group-hover:scale-110 transition-transform duration-1000">
-                            <img src="<%= mainHero.thumb %>" alt="<%= mainHero.title %>" class="w-full h-full object-cover" fetchpriority="high" loading="eager">
-                        </div>
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10"></div>
-                    </a>
-                    <div class="absolute bottom-6 left-6 right-6 p-6 lg:p-8 bg-black/20 backdrop-blur-md border border-white/10 rounded-2xl group-hover:border-primary/30 transition-all duration-500 z-10">
-                        <div class="flex items-center gap-3 mb-4">
-                            <span class="bg-primary text-white text-[10px] font-black uppercase px-3 py-1 rounded-full tracking-[1.5px] shadow-lg shadow-primary/20"><%= mainHero.categoryObj.name %></span>
-                            <span class="text-white/60 text-[10px] uppercase font-bold tracking-widest leading-none">Featured Story</span>
-                        </div>
-                        <h2 class="text-white text-2xl lg:text-3xl xl:text-5xl font-black leading-[1.1] mb-4 tracking-tighter">
-                            <a href="<%= mainHero.url %>" class="hover:text-primary transition-colors"><%= mainHero.title %></a>
-                        </h2>
-                        <p class="text-white/70 line-clamp-2 max-w-2xl text-sm lg:text-base font-medium leading-relaxed"><%= mainHero.excerpt %></p>
+        <% if (site.homepageHeroEnable && heroPosts.length) { const mainHero = heroPosts[0]; const sideHeroes = heroPosts.slice(1, 5); %>
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 mb-14 pb-12 border-b border-stone-200 dark:border-zinc-800">
+            <article class="lg:col-span-7 hero-grid-main group relative min-h-[420px] lg:min-h-[540px] rounded-xl overflow-hidden bg-stone-900">
+                <a href="<%= mainHero.url %>" class="absolute inset-0 z-0 overflow-hidden block" tabindex="-1" aria-hidden="true">
+                    <img src="<%= mainHero.thumb %>" alt="<%= mainHero.title %>" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700" fetchpriority="high" loading="eager">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/10"></div>
+                </a>
+                <div class="absolute inset-x-0 bottom-0 p-6 lg:p-9 z-10 flex flex-col justify-end">
+                    <div class="flex items-center gap-2 text-xs text-stone-200 mb-3">
+                        <a href="/kategori/<%= mainHero.categoryObj.slug %>" class="font-bold uppercase tracking-widest text-amber-300 hover:underline"><%= mainHero.categoryObj.name %></a>
+                        <span class="text-white/40" aria-hidden="true">·</span>
+                        <time datetime="<%= mainHero.publishedAt %>" class="tabular-nums"><%= mainHero.dateFormatted %></time>
+                        <span class="text-white/40 hidden sm:inline" aria-hidden="true">·</span>
+                        <span class="hidden sm:inline"><%= mainHero.readingTime %></span>
                     </div>
+                    <h2 class="font-heading text-white text-2xl sm:text-3xl lg:text-4xl xl:text-[2.75rem] font-bold leading-[1.12] tracking-tight mb-3">
+                        <a href="<%= mainHero.url %>" class="hover:text-amber-200 transition-colors"><%= mainHero.title %></a>
+                    </h2>
+                    <p class="text-stone-200/90 line-clamp-2 max-w-2xl text-sm lg:text-base leading-relaxed"><%= mainHero.excerpt %></p>
                 </div>
             </article>
 
-            <div class="lg:col-span-5 grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
+            <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-5">
                 <% for (const sp of sideHeroes) { %>
-                <article class="relative h-[240px] lg:h-[280px] xl:h-[300px] rounded-3xl overflow-hidden group cursor-pointer hover-lift shadow-lg">
-                    <a href="<%= sp.url %>" class="absolute inset-0 z-0 overflow-hidden" tabindex="-1" aria-hidden="true">
-                        <img src="<%= sp.thumb %>" alt="<%= sp.title %>" class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="eager">
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-80 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <article class="relative h-[220px] lg:h-[260px] rounded-xl overflow-hidden group bg-stone-900">
+                    <a href="<%= sp.url %>" class="absolute inset-0 z-0 overflow-hidden block" tabindex="-1" aria-hidden="true">
+                        <img src="<%= sp.thumb %>" alt="<%= sp.title %>" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="eager">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
                     </a>
                     <div class="absolute inset-0 p-4 flex flex-col justify-end z-10">
-                        <div class="flex flex-wrap gap-2 mb-2">
-                            <span class="bg-primary/90 text-white text-[8px] font-black uppercase px-2 py-0.5 rounded-full tracking-wider"><%= sp.categoryObj.name %></span>
+                        <div class="flex items-center gap-1.5 text-[11px] text-stone-200 mb-1.5">
+                            <span class="font-bold uppercase tracking-wider text-amber-300"><%= sp.categoryObj.name %></span>
+                            <span class="text-white/40" aria-hidden="true">·</span>
+                            <time datetime="<%= sp.publishedAt %>" class="tabular-nums"><%= sp.timeAgo %></time>
                         </div>
-                        <h3 class="text-white text-sm xl:text-base font-black leading-tight line-clamp-2">
-                            <a href="<%= sp.url %>" class="hover:text-primary transition-colors"><%= sp.title %></a>
+                        <h3 class="font-heading text-white text-[15px] xl:text-base font-bold leading-snug line-clamp-2">
+                            <a href="<%= sp.url %>" class="hover:text-amber-200 transition-colors"><%= sp.title %></a>
                         </h3>
                     </div>
                 </article>
@@ -50,17 +51,45 @@
         </section>
         <% } %>
 
+        <!-- Editor's Picks Section -->
+        <% if (site.homepageEditorsPickEnable && editorsPicks.length) { %>
+        <section class="mb-14 pb-12 border-b border-stone-200 dark:border-zinc-800">
+            <div class="flex items-end justify-between pb-3 mb-7 border-b border-stone-900 dark:border-zinc-200">
+                <h2 class="font-heading text-2xl font-bold text-stone-950 dark:text-white tracking-tight">Pilihan Redaksi</h2>
+                <a href="/?sort=popular" class="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 hover:text-primary transition-colors">
+                    Terpopuler →
+                </a>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8">
+                <% for (const ep of editorsPicks) { %>
+                <article class="group flex flex-col">
+                    <a href="<%= ep.url %>" class="aspect-[4/3] rounded-lg overflow-hidden mb-3.5 relative bg-stone-100 dark:bg-zinc-800 block" tabindex="-1" aria-hidden="true">
+                        <img src="<%= ep.thumb %>" alt="<%= ep.title %>" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                    </a>
+                    <div class="flex items-center gap-2 text-[11px] mb-1.5">
+                        <a href="/kategori/<%= ep.categoryObj.slug %>" class="font-semibold uppercase tracking-wider text-primary hover:underline"><%= ep.categoryObj.name %></a>
+                        <span class="text-stone-300 dark:text-zinc-700" aria-hidden="true">·</span>
+                        <time datetime="<%= ep.publishedAt %>" class="text-stone-500 dark:text-zinc-400 tabular-nums"><%= ep.dateFormatted %></time>
+                    </div>
+                    <h3 class="font-heading font-bold text-base leading-snug text-stone-950 dark:text-white group-hover:text-primary transition-colors mb-1.5">
+                        <a href="<%= ep.url %>"><%= ep.title %></a>
+                    </h3>
+                    <p class="text-xs text-stone-600 dark:text-zinc-400 line-clamp-2 leading-relaxed"><%= ep.excerpt %></p>
+                </article>
+                <% } %>
+            </div>
+        </section>
+        <% } %>
+
         <!-- Video Berita Section -->
-        <% if (videoPosts.length) { %>
-        <section class="mb-14" aria-label="Video Berita Terbaru">
-            <div class="flex items-center justify-between mb-6 gap-4">
-                <h2 class="text-xl font-black flex items-center gap-2 dark:text-white">
-                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-primary text-white shrink-0">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_circle</span>
-                    </span>
+        <% if (site.homepageVideoEnable && videoPosts.length) { %>
+        <section class="mb-14 pb-12 border-b border-stone-200 dark:border-zinc-800" aria-label="Video Berita Terbaru">
+            <div class="flex items-end justify-between pb-3 mb-7 border-b border-stone-900 dark:border-zinc-200 gap-4">
+                <h2 class="font-heading text-2xl font-bold text-stone-950 dark:text-white tracking-tight flex items-center gap-2.5">
+                    <span class="material-symbols-outlined text-primary text-2xl" aria-hidden="true">play_circle</span>
                     Video Berita
                 </h2>
-                <a href="/video" class="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1 shrink-0">
+                <a href="/video" class="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 hover:text-primary transition-colors inline-flex items-center gap-1 shrink-0">
                     Lihat Semua
                     <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
                 </a>
@@ -73,116 +102,96 @@
         </section>
         <% } %>
 
-        <!-- Editor's Picks Section -->
-        <% if (editorsPicks.length) { %>
-        <section class="mb-14 border-b border-gray-100 dark:border-gray-800 pb-10">
-            <div class="flex items-center justify-between mb-8">
-                <h2 class="text-2xl font-black border-l-4 border-primary pl-4">Pilihan Redaksi</h2>
-            </div>
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8">
-                <% for (const ep of editorsPicks) { %>
-                <article class="group cursor-pointer">
-                    <a href="<%= ep.url %>" class="aspect-[4/3] rounded-xl overflow-hidden mb-4 relative bg-gray-100 dark:bg-gray-800 block" tabindex="-1" aria-hidden="true">
-                        <img src="<%= ep.thumb %>" alt="<%= ep.title %>" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy">
-                        <span class="absolute top-2 left-2 bg-black/80 text-white text-[9px] font-bold uppercase px-2 py-1 rounded backdrop-blur-sm"><%= ep.categoryObj.name %></span>
-                    </a>
-                    <h3 class="font-bold text-base leading-snug group-hover:text-primary transition-colors mb-2">
-                        <a href="<%= ep.url %>"><%= ep.title %></a>
-                    </h3>
-                    <p class="text-xs text-gray-500"><time datetime="<%= ep.publishedAt %>"><%= ep.dateFormatted %></time></p>
-                </article>
-                <% } %>
-            </div>
-        </section>
-        <% } %>
-
         <!-- Main Content Area with Sidebar -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div class="lg:col-span-8 xl:col-span-9">
 
                 <!-- Local News (AJAX populated by assets/js/main.js) -->
-                <div id="local-news-container" class="mb-12 bg-gray-50 dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
-                    <div class="flex items-center justify-between mb-6">
-                        <div class="flex items-center gap-3">
-                            <span class="material-symbols-outlined text-primary" aria-hidden="true">location_on</span>
-                            <h2 class="text-xl font-extrabold tracking-tight local-news-title">Kabar dari <span>...</span> (Sekitarmu)</h2>
+                <% if (site.homepageLocalNewsEnable) { %>
+                <section id="local-news-container" class="mb-12 bg-white dark:bg-zinc-900 rounded-xl p-6 border border-stone-200 dark:border-zinc-800">
+                    <div class="flex items-center justify-between gap-4 pb-3 mb-4 border-b border-stone-200 dark:border-zinc-800">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary text-xl" aria-hidden="true">location_on</span>
+                            <h2 class="font-heading text-xl font-bold tracking-tight local-news-title text-stone-950 dark:text-white">Kabar dari <span><%= site.geoDefaultCity %></span></h2>
                         </div>
-                        <a href="/regional" class="text-xs font-bold text-primary hover:underline">Pilih Provinsi →</a>
+                        <a href="/regional" class="text-xs font-semibold text-primary hover:underline shrink-0">38 Provinsi →</a>
                     </div>
-                    <div id="local-news-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div id="local-news-grid" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1">
                         <% for (let i = 0; i < 4; i++) { %>
                         <div class="mn-skeleton-card" aria-hidden="true">
                             <div class="mn-skeleton mn-skeleton--thumb"></div>
                             <div class="mn-skeleton-body">
                                 <div class="mn-skeleton mn-skeleton--line mn-skeleton--line-sm"></div>
                                 <div class="mn-skeleton mn-skeleton--line"></div>
-                                <div class="mn-skeleton mn-skeleton--line mn-skeleton--line-short"></div>
                             </div>
                         </div>
                         <% } %>
                     </div>
-                </div>
+                </section>
+                <% } %>
 
                 <!-- Quick Read (Sekilas Info) -->
-                <div class="mb-12 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-6">
-                    <h2 class="text-xl font-extrabold mb-6 flex items-center gap-2">
-                        <span class="material-symbols-outlined text-accent-yellow" aria-hidden="true">flash_on</span>
-                        Sekilas Info
-                    </h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-                        <% for (const qp of quickReads) { %>
-                        <article class="flex items-start gap-3 group cursor-pointer border-b border-gray-100 dark:border-gray-800 pb-3 last:border-0 last:pb-0">
-                            <span class="material-symbols-outlined text-gray-300 text-sm mt-0.5">rss_feed</span>
-                            <div>
-                                <h3 class="font-bold text-sm leading-snug group-hover:text-primary transition-colors">
+                <% if (site.homepageQuickReadEnable && quickReads.length) { %>
+                <section class="mb-14 pb-10 border-b border-stone-200 dark:border-zinc-800">
+                    <div class="flex items-end justify-between pb-3 mb-5 border-b border-stone-900 dark:border-zinc-200">
+                        <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white">Sekilas Info</h2>
+                        <span class="text-xs text-stone-500 dark:text-zinc-400">Ringkasan cepat hari ini</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-4">
+                        <% quickReads.forEach((qp, i) => { %>
+                        <article class="flex items-start gap-3.5 group pb-4 border-b border-stone-100 dark:border-zinc-800/80 last:border-0">
+                            <span class="font-heading text-lg font-bold text-stone-300 dark:text-zinc-700 tabular-nums leading-none mt-0.5 shrink-0"><%= String(i + 1).padStart(2, '0') %></span>
+                            <div class="min-w-0">
+                                <h3 class="font-heading font-bold text-[15px] leading-snug text-stone-900 dark:text-zinc-100 group-hover:text-primary transition-colors mb-1">
                                     <a href="<%= qp.url %>"><%= qp.title %></a>
                                 </h3>
-                                <span class="text-[10px] text-gray-400"><time datetime="<%= qp.publishedAt %>"><%= qp.timeAgo %></time></span>
+                                <p class="text-[11px] text-stone-500 dark:text-zinc-400">
+                                    <span class="text-primary font-medium"><%= qp.categoryObj.name %></span>
+                                    <span aria-hidden="true"> · </span>
+                                    <time datetime="<%= qp.publishedAt %>" class="tabular-nums"><%= qp.timeAgo %></time>
+                                </p>
                             </div>
                         </article>
-                        <% } %>
+                        <% }) %>
                     </div>
-                </div>
+                </section>
+                <% } %>
 
                 <!-- Category Spotlight -->
-                <div class="flex flex-col gap-16 mb-16">
+                <% if (site.homepageSpotlightEnable && spotlightCategories.length) { %>
+                <div class="flex flex-col gap-14 mb-14">
                     <% for (const spot of spotlightCategories) { if (!spot.posts.length) continue; const lead = spot.posts[0]; const rest = spot.posts.slice(1, 5); %>
                     <section class="category-spotlight-block">
-                        <div class="flex items-center justify-between mb-8">
-                            <div class="flex items-center gap-3">
-                                <span class="material-symbols-outlined text-primary text-3xl"><%= spot.category.icon %></span>
-                                <h2 class="text-3xl font-black tracking-tight dark:text-white uppercase"><%= spot.category.name %></h2>
-                            </div>
-                            <a href="/kategori/<%= spot.category.slug %>" class="group flex items-center gap-2 text-xs font-black uppercase tracking-widest text-gray-400 hover:text-primary transition-all">
+                        <div class="flex items-end justify-between pb-3 mb-7 border-b border-stone-900 dark:border-zinc-200">
+                            <h2 class="font-heading text-2xl font-bold tracking-tight text-stone-950 dark:text-white"><%= spot.category.name %></h2>
+                            <a href="/kategori/<%= spot.category.slug %>" class="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 hover:text-primary transition-colors">
                                 Lihat Semua
-                                <span class="material-symbols-outlined text-sm group-hover:translate-x-1 transition-transform">arrow_forward</span>
+                                <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
                             </a>
                         </div>
-                        <div class="grid grid-cols-1 xl:grid-cols-12 gap-8">
-                            <article class="xl:col-span-7 group cursor-pointer relative rounded-4xl overflow-hidden shadow-2xl hover-lift aspect-video">
-                                <a href="<%= lead.url %>" class="absolute inset-0 z-0 overflow-hidden" tabindex="-1" aria-hidden="true">
-                                    <img src="<%= lead.thumb %>" alt="<%= lead.title %>" class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" loading="lazy">
-                                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
+                        <div class="grid grid-cols-1 xl:grid-cols-12 gap-7">
+                            <article class="xl:col-span-7 group relative rounded-xl overflow-hidden bg-stone-900 aspect-[16/11] xl:aspect-auto xl:min-h-[380px]">
+                                <a href="<%= lead.url %>" class="absolute inset-0 z-0 overflow-hidden block" tabindex="-1" aria-hidden="true">
+                                    <img src="<%= lead.thumb %>" alt="<%= lead.title %>" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
                                 </a>
-                                <div class="absolute bottom-0 left-0 right-0 p-6 lg:p-10 bg-black/20 backdrop-blur-md border border-white/10 m-4 rounded-3xl">
-                                    <h3 class="text-white text-2xl lg:text-3xl font-black leading-tight mb-4 tracking-tighter hover:text-primary transition-colors">
-                                        <a href="<%= lead.url %>"><%= lead.title %></a>
+                                <div class="absolute inset-x-0 bottom-0 p-6 lg:p-8 z-10">
+                                    <p class="text-[11px] font-semibold uppercase tracking-widest text-amber-300 mb-2 tabular-nums"><%= lead.dateFormatted %></p>
+                                    <h3 class="font-heading text-white text-2xl lg:text-[1.75rem] font-bold leading-snug mb-2">
+                                        <a href="<%= lead.url %>" class="hover:text-amber-200 transition-colors"><%= lead.title %></a>
                                     </h3>
-                                    <p class="text-white/70 line-clamp-2 text-sm lg:text-base font-medium leading-relaxed"><%= lead.excerpt %></p>
+                                    <p class="text-stone-200/90 line-clamp-2 text-sm leading-relaxed"><%= lead.excerpt %></p>
                                 </div>
                             </article>
-                            <div class="xl:col-span-5 flex flex-col gap-6 justify-between">
+                            <div class="xl:col-span-5 flex flex-col divide-y divide-stone-200 dark:divide-zinc-800">
                                 <% for (const rp of rest) { %>
-                                <article class="flex items-center gap-5 group cursor-pointer">
-                                    <a href="<%= rp.url %>" class="w-24 h-24 lg:w-32 lg:h-32 rounded-3xl overflow-hidden shrink-0 shadow-lg hover-lift block" tabindex="-1" aria-hidden="true">
-                                        <img src="<%= rp.thumb %>" alt="<%= rp.title %>" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="lazy">
+                                <article class="flex items-center gap-4 py-4 first:pt-0 last:pb-0 group">
+                                    <a href="<%= rp.url %>" class="w-24 h-20 rounded-lg overflow-hidden shrink-0 bg-stone-100 dark:bg-zinc-800 block" tabindex="-1" aria-hidden="true">
+                                        <img src="<%= rp.thumb %>" alt="<%= rp.title %>" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
                                     </a>
-                                    <div>
-                                        <div class="text-[10px] font-black uppercase text-primary tracking-widest mb-2 flex items-center gap-2">
-                                            <span class="w-1 h-1 bg-primary rounded-full" aria-hidden="true"></span>
-                                            <time datetime="<%= rp.publishedAt %>"><%= rp.dateFormatted %></time>
-                                        </div>
-                                        <h3 class="text-base lg:text-lg font-black leading-snug dark:text-white group-hover:text-primary transition-colors line-clamp-2">
+                                    <div class="min-w-0">
+                                        <time datetime="<%= rp.publishedAt %>" class="text-[11px] font-medium text-primary block mb-1 tabular-nums"><%= rp.dateFormatted %></time>
+                                        <h3 class="font-heading text-sm lg:text-[15px] font-bold leading-snug text-stone-950 dark:text-white group-hover:text-primary transition-colors line-clamp-2">
                                             <a href="<%= rp.url %>"><%= rp.title %></a>
                                         </h3>
                                     </div>
@@ -193,43 +202,47 @@
                     </section>
                     <% } %>
                 </div>
+                <% } %>
 
                 <!-- Latest News Stream -->
-                <div class="mb-12">
-                    <div class="flex items-center gap-4 mb-8">
-                        <h2 class="text-3xl font-black tracking-tight section-title dark:text-white uppercase">Terbaru</h2>
-                        <div class="flex-1 h-px bg-gradient-to-r from-gray-200 via-gray-100 to-transparent dark:from-white/10 dark:via-white/5 dark:to-transparent"></div>
+                <% if (site.homepageLatestEnable) { %>
+                <section class="mb-14">
+                    <div class="flex items-end justify-between pb-3 mb-7 border-b border-stone-900 dark:border-zinc-200">
+                        <h2 class="font-heading text-2xl font-bold tracking-tight text-stone-950 dark:text-white">Berita Terbaru</h2>
+                        <span class="text-xs text-stone-500 dark:text-zinc-400">Diperbarui redaksi setiap hari</span>
                     </div>
-                    <div id="mobilenews-post-list" class="grid grid-cols-1 gap-8">
+                    <div id="mobilenews-post-list" class="grid grid-cols-1 gap-6">
                         <%- include('partials/post-stream-list', { posts: latestPosts }) %>
                     </div>
                     <% if (latestMaxPages > 1) { %>
-                    <div class="text-center mt-12 mb-8">
+                    <div class="text-center mt-10">
                         <button type="button" id="mobilenews-load-more" data-page="1" data-max-page="<%= latestMaxPages %>" data-is-home="true"
-                            class="px-10 py-3.5 bg-white dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-primary hover:text-white hover:border-primary hover:shadow-xl hover:shadow-primary/20 transition-all active:scale-95">
-                            Lihat Semua Berita
+                            class="px-8 py-3 bg-white dark:bg-zinc-900 border border-stone-300 dark:border-zinc-700 rounded-md font-semibold text-xs uppercase tracking-wider text-stone-800 dark:text-zinc-100 hover:bg-stone-900 hover:text-white hover:border-stone-900 dark:hover:bg-primary dark:hover:border-primary transition-colors">
+                            Muat Berita Lainnya
                         </button>
                         <div id="load-more-spinner" class="hidden mt-4">
-                            <span class="inline-block w-6 h-6 border-2 border-gray-300 border-t-primary rounded-full animate-spin"></span>
+                            <span class="inline-block w-6 h-6 border-2 border-stone-300 border-t-primary rounded-full animate-spin"></span>
                         </div>
                     </div>
                     <% } %>
-                </div>
+                </section>
+                <% } %>
 
                 <!-- Morning Briefing Newsletter -->
-                <div class="mb-12 bg-primary/10 border border-primary/20 rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-                    <div class="text-center md:text-left">
-                        <h3 class="text-2xl font-extrabold mb-2">Morning Briefing</h3>
-                        <p class="text-gray-600 dark:text-gray-400 font-medium">Dapatkan ringkasan berita terpenting setiap pagi langsung di email Anda.</p>
+                <section class="mb-12 bg-stone-900 dark:bg-zinc-900 text-white border border-stone-800 dark:border-zinc-700 rounded-xl p-7 lg:p-9 flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="text-center md:text-left max-w-lg">
+                        <p class="text-[11px] font-semibold uppercase tracking-widest text-amber-400 mb-1.5">Buletin Harian</p>
+                        <h3 class="font-heading text-2xl font-bold mb-1.5">Morning Briefing</h3>
+                        <p class="text-zinc-300 text-sm leading-relaxed">Dapatkan ringkasan berita terpenting setiap pagi langsung di kotak masuk Anda.</p>
                     </div>
                     <form action="/admin-post.php" method="post" class="flex w-full md:w-auto gap-2">
                         <input type="hidden" name="action" value="mobilenews_subscribe">
                         <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
                         <label class="sr-only" for="home-newsletter-email">Email Anda</label>
-                        <input id="home-newsletter-email" name="newsletter_email" required class="rounded-lg border-gray-200 dark:bg-gray-800 dark:border-gray-700 flex-1 md:w-64" placeholder="Email Anda" type="email" />
-                        <button type="submit" class="bg-primary text-white font-bold px-6 py-2 rounded-lg hover:brightness-110">Daftar</button>
+                        <input id="home-newsletter-email" name="newsletter_email" required class="rounded-md border border-stone-700 bg-stone-800 text-white placeholder-stone-400 text-sm px-3.5 py-2.5 flex-1 md:w-64 focus:ring-2 focus:ring-primary focus:border-primary" placeholder="nama@email.com" type="email" />
+                        <button type="submit" class="bg-primary text-white text-xs font-semibold uppercase tracking-wider px-5 py-2.5 rounded-md hover:brightness-110 transition-all shrink-0">Daftar</button>
                     </form>
-                </div>
+                </section>
             </div>
 
             <%- include('partials/sidebar') %>

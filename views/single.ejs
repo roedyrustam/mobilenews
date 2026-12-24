@@ -1,133 +1,179 @@
 <%- include('partials/header') %>
 
-<main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-8">
+<main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-8 lg:py-10">
     <!-- Breadcrumbs -->
-    <nav aria-label="Breadcrumb" class="flex items-center gap-2 mb-6 text-sm overflow-hidden whitespace-nowrap">
-        <a class="text-primary font-medium hover:underline shrink-0" href="/">Beranda</a>
-        <span class="text-gray-400 material-symbols-outlined text-xs shrink-0">chevron_right</span>
-        <a class="text-primary font-medium hover:underline shrink-0" href="/kategori/<%= post.categoryObj.slug %>"><%= post.categoryObj.name %></a>
-        <span class="text-gray-400 material-symbols-outlined text-xs shrink-0">chevron_right</span>
-        <span class="text-gray-500 dark:text-gray-400 truncate"><%= post.title %></span>
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 mb-6 text-xs text-stone-500 dark:text-zinc-400 overflow-hidden whitespace-nowrap">
+        <a class="hover:text-primary transition-colors shrink-0" href="/">Beranda</a>
+        <span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>
+        <a class="hover:text-primary transition-colors shrink-0" href="/kategori/<%= post.categoryObj.slug %>"><%= post.categoryObj.name %></a>
+        <span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>
+        <span class="truncate"><%= post.title %></span>
     </nav>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
         <article class="lg:col-span-8 xl:col-span-9">
-            <span class="inline-block bg-accent-yellow text-black text-[10px] font-black uppercase px-2 py-0.5 rounded-sm mb-4">
-                <%= post.categoryObj.name %>
-            </span>
+            <div class="flex flex-wrap items-center gap-2 text-xs mb-3">
+                <a href="/kategori/<%= post.categoryObj.slug %>" class="font-bold uppercase tracking-widest text-primary hover:underline">
+                    <%= post.categoryObj.name %>
+                </a>
+                <% if (post.region) { %>
+                    <span class="text-stone-300 dark:text-zinc-700" aria-hidden="true">·</span>
+                    <a href="/regional?region=<%= encodeURIComponent(post.region) %>" class="text-stone-600 dark:text-zinc-400 hover:text-primary"><%= post.region %></a>
+                <% } %>
+            </div>
 
-            <h1 class="text-3xl md:text-5xl font-extrabold leading-[1.1] tracking-tight mb-6"><%= post.title %></h1>
+            <h1 class="font-heading text-3xl sm:text-4xl lg:text-[2.75rem] font-bold text-stone-950 dark:text-white leading-[1.15] tracking-tight mb-4 max-w-4xl">
+                <%= post.title %>
+            </h1>
+
+            <p class="text-lg sm:text-xl text-stone-600 dark:text-zinc-300 leading-relaxed mb-7 max-w-3xl">
+                <%= post.excerpt %>
+            </p>
 
             <!-- Author & Meta -->
-            <div class="flex flex-wrap items-center justify-between gap-4 border-y border-gray-100 dark:border-white/5 py-6 mb-8">
-                <div class="flex items-center gap-4">
-                    <div class="size-12 rounded-full overflow-hidden flex items-center justify-center text-white font-black text-sm" style="background:<%= post.author.bg %>">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-y border-stone-200 dark:border-zinc-800 py-5 mb-8">
+                <div class="flex items-center gap-3.5">
+                    <div class="size-11 rounded-full overflow-hidden flex items-center justify-center text-white font-bold text-sm shrink-0" style="background:<%= post.author.bg %>">
                         <%= post.author.initials %>
                     </div>
                     <div>
-                        <p class="font-bold text-base"><a href="/penulis/<%= post.author.slug %>" class="hover:text-primary"><%= post.author.name %></a></p>
-                        <div class="text-sm text-gray-500 dark:text-gray-400 flex flex-wrap items-center gap-2">
-                            <time datetime="<%= post.publishedAt %>"><%= post.dateFormatted %></time>
-                            <span aria-hidden="true">•</span>
+                        <p class="font-semibold text-sm text-stone-950 dark:text-white">
+                            <a href="/penulis/<%= post.author.slug %>" class="hover:text-primary"><%= post.author.name %></a>
+                        </p>
+                        <div class="text-xs text-stone-500 dark:text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <time datetime="<%= post.publishedAt %>" class="tabular-nums"><%= post.dateFormatted %></time>
+                            <span aria-hidden="true">·</span>
                             <span><%= post.readingTime %></span>
-                            <span aria-hidden="true">•</span>
-                            <span class="flex items-center gap-1">
-                                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">visibility</span>
-                                <%= post.views.toLocaleString('id-ID') %>
-                            </span>
+                            <% if (site.singleShowViews) { %>
+                                <span aria-hidden="true">·</span>
+                                <span class="inline-flex items-center gap-1 tabular-nums">
+                                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">visibility</span>
+                                    <%= post.views.toLocaleString('id-ID') %> dibaca
+                                </span>
+                            <% } %>
                         </div>
                     </div>
                 </div>
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
                     <%- include('partials/social-share', { shareUrl, shareTitle: post.title, variant: 'compact' }) %>
-                    <a href="/penulis/<%= post.author.slug %>" class="border border-primary text-primary px-4 py-1.5 rounded-lg text-sm font-bold hover:bg-primary hover:text-white transition-all">Ikuti</a>
+                    <button type="button" id="mn-save-article-btn" data-post-id="<%= post.id %>" aria-pressed="false"
+                        class="inline-flex items-center gap-1.5 border border-stone-300 dark:border-zinc-700 text-stone-700 dark:text-zinc-200 px-3 py-1.5 rounded-md text-xs font-semibold hover:border-primary hover:text-primary transition-colors">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true" id="mn-save-article-icon">bookmark_add</span>
+                        <span id="mn-save-article-label">Simpan</span>
+                    </button>
+                    <a href="/dashboard-penulis/edit/<%= post.id %>" class="border border-stone-300 dark:border-zinc-700 text-stone-700 dark:text-zinc-200 px-3 py-1.5 rounded-md text-xs font-semibold hover:border-primary hover:text-primary transition-colors">Edit</a>
                 </div>
+                <script>
+                    (function () {
+                        var btn = document.getElementById('mn-save-article-btn');
+                        var icon = document.getElementById('mn-save-article-icon');
+                        var label = document.getElementById('mn-save-article-label');
+                        if (!btn || !window.mobilenewsSaved) return;
+                        var postId = btn.getAttribute('data-post-id');
+                        function paint(saved) {
+                            btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+                            btn.classList.toggle('bg-primary', saved);
+                            btn.classList.toggle('text-white', saved);
+                            btn.classList.toggle('border-primary', saved);
+                            btn.classList.toggle('text-stone-700', !saved);
+                            btn.classList.toggle('dark:text-zinc-200', !saved);
+                            if (icon) icon.textContent = saved ? 'bookmark_added' : 'bookmark_add';
+                            if (label) label.textContent = saved ? 'Tersimpan' : 'Simpan';
+                        }
+                        paint(window.mobilenewsSaved.has(postId));
+                        btn.addEventListener('click', function () {
+                            paint(window.mobilenewsSaved.toggle(postId));
+                        });
+                    })();
+                </script>
             </div>
 
             <!-- Hero Image -->
             <figure class="mb-10">
-                <div class="aspect-[16/9] w-full bg-gray-100 dark:bg-gray-800 rounded-xl overflow-hidden mb-3">
-                    <img src="<%= post.thumb %>" alt="<%= post.title %>" class="w-full h-full object-cover" fetchpriority="high" loading="eager">
+                <div class="aspect-[16/9] w-full bg-stone-100 dark:bg-zinc-800 rounded-xl overflow-hidden mb-3">
+                    <img src="<%= post.thumb %>" alt="<%= post.title %>" referrerpolicy="no-referrer" class="w-full h-full object-cover" fetchpriority="high" loading="eager">
                 </div>
                 <% if (post.thumbCaption) { %>
-                    <figcaption class="text-sm text-gray-500 italic leading-relaxed"><%= post.thumbCaption %></figcaption>
+                    <figcaption class="text-xs text-stone-500 dark:text-zinc-400 leading-relaxed border-b border-stone-100 dark:border-zinc-800/80 pb-3"><%= post.thumbCaption %></figcaption>
                 <% } %>
             </figure>
 
             <!-- Article Body -->
-            <div class="entry-content prose prose-lg dark:prose-invert max-w-none leading-relaxed text-gray-800 dark:text-gray-200">
-                <p class="text-xl font-medium text-gray-600 dark:text-gray-300"><%= post.excerpt %></p>
-                <% for (const paragraph of post.content) { %>
-                    <p><%= paragraph %></p>
+            <div class="entry-content prose prose-lg dark:prose-invert max-w-prose mx-auto leading-[1.8] text-stone-800 dark:text-zinc-200">
+                <% post.content.forEach((paragraph, index) => { %>
+                    <p class="<%= index === 0 && site.singleDropCap ? 'first-letter:font-heading first-letter:text-5xl first-letter:font-bold first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:leading-none first-letter:text-stone-950 dark:first-letter:text-white' : '' %>"><%= paragraph %></p>
+                <% }) %>
+            </div>
+
+            <!-- Tags -->
+            <div class="max-w-prose mx-auto flex flex-wrap items-center gap-x-4 gap-y-2 mt-10 pt-6 border-t border-stone-200 dark:border-zinc-800 text-xs">
+                <span class="font-semibold uppercase tracking-widest text-stone-400">Topik:</span>
+                <% for (const tag of post.tags || []) { %>
+                    <a class="text-stone-700 dark:text-zinc-300 hover:text-primary font-medium underline decoration-stone-300 dark:decoration-zinc-700 underline-offset-4" href="/tag/<%= slugify(tag) %>">#<%= tag %></a>
                 <% } %>
+            </div>
 
-                <!-- Tags -->
-                <div class="flex flex-wrap gap-2 mt-12 pt-8 border-t border-gray-100 dark:border-gray-800 not-prose">
-                    <% for (const tag of post.tags || []) { %>
-                        <a class="bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-full text-xs font-semibold hover:bg-primary hover:text-white transition-all" href="/tag/<%= slugify(tag) %>">#<%= tag %></a>
-                    <% } %>
+            <!-- Newsletter -->
+            <div class="max-w-prose mx-auto mt-10 bg-stone-900 dark:bg-zinc-900 border border-stone-800 dark:border-zinc-700 p-7 rounded-xl text-white flex flex-col sm:flex-row items-center gap-6">
+                <div class="flex-1 text-center sm:text-left">
+                    <h3 class="font-heading text-xl font-bold mb-1">Jangan Lewatkan Berita Penting</h3>
+                    <p class="text-zinc-300 text-xs leading-relaxed">Ringkasan berita terbaik Indonesia langsung di inbox Anda setiap pagi.</p>
                 </div>
+                <form action="/admin-post.php" method="post" class="w-full sm:w-auto flex gap-2">
+                    <input type="hidden" name="action" value="mobilenews_subscribe">
+                    <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
+                    <input name="newsletter_email" required class="rounded-md border border-stone-700 bg-stone-800 text-white placeholder-stone-400 text-sm px-3.5 py-2 w-full sm:w-52 focus:ring-2 focus:ring-primary" placeholder="nama@email.com" type="email" />
+                    <button type="submit" class="bg-primary text-white text-xs font-semibold uppercase tracking-wider px-4 py-2 rounded-md hover:brightness-110 whitespace-nowrap">Daftar</button>
+                </form>
+            </div>
 
-                <!-- Newsletter -->
-                <div class="mt-12 bg-primary p-8 rounded-2xl text-white flex flex-col md:flex-row items-center gap-8 not-prose">
-                    <div class="flex-1 text-center md:text-left">
-                        <h3 class="text-2xl font-bold mb-2">Jangan Lewatkan Berita Penting</h3>
-                        <p class="text-white/80">Dapatkan ringkasan berita terbaik langsung di inbox Anda setiap pagi.</p>
-                    </div>
-                    <form action="/admin-post.php" method="post" class="w-full md:w-auto flex gap-2">
-                        <input type="hidden" name="action" value="mobilenews_subscribe">
-                        <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
-                        <input name="newsletter_email" required class="rounded-lg border-none text-black px-4 py-2.5 w-full md:w-64 focus:ring-2 focus:ring-accent-yellow" placeholder="Email Anda" type="email" />
-                        <button type="submit" class="bg-accent-yellow text-black font-bold px-6 py-2.5 rounded-lg hover:opacity-90 whitespace-nowrap">Daftar</button>
-                    </form>
+            <!-- Author Bio -->
+            <% if (site.singleShowAuthorBio) { %>
+            <div class="max-w-prose mx-auto mt-10 p-6 bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-xl flex flex-col sm:flex-row gap-5 items-center sm:items-start text-center sm:text-left">
+                <div class="size-16 shrink-0 rounded-full flex items-center justify-center text-white text-xl font-bold" style="background:<%= post.author.bg %>">
+                    <%= post.author.initials %>
                 </div>
+                <div class="flex-1">
+                    <p class="text-[11px] font-semibold uppercase tracking-widest text-primary mb-1"><%= post.author.role %></p>
+                    <h4 class="font-heading text-lg font-bold mb-1.5 text-stone-950 dark:text-white"><a href="/penulis/<%= post.author.slug %>" class="hover:text-primary"><%= post.author.name %></a></h4>
+                    <p class="text-stone-600 dark:text-zinc-400 text-sm leading-relaxed"><%= post.author.bio %></p>
+                </div>
+            </div>
+            <% } %>
 
-                <!-- Author Bio -->
-                <div class="mt-12 p-8 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-2xl flex flex-col md:flex-row gap-6 items-center md:items-start text-center md:text-left not-prose">
-                    <div class="size-24 shrink-0 rounded-full flex items-center justify-center text-white text-2xl font-black border-4 border-white dark:border-zinc-900 shadow-sm" style="background:<%= post.author.bg %>">
-                        <%= post.author.initials %>
-                    </div>
-                    <div class="flex-1">
-                        <h4 class="text-xl font-bold mb-1 text-gray-900 dark:text-white">Ditulis oleh <a href="/penulis/<%= post.author.slug %>" class="hover:text-primary"><%= post.author.name %></a></h4>
-                        <p class="text-xs font-bold uppercase tracking-wider text-primary mb-2"><%= post.author.role %></p>
-                        <p class="text-gray-600 dark:text-gray-400 text-sm leading-relaxed"><%= post.author.bio %></p>
-                    </div>
-                </div>
-
-                <div class="not-prose">
-                    <%- include('partials/social-share', { shareUrl, shareTitle: post.title, variant: 'full' }) %>
-                </div>
+            <div class="max-w-prose mx-auto mt-8">
+                <%- include('partials/social-share', { shareUrl, shareTitle: post.title, variant: 'full' }) %>
             </div>
 
             <!-- Comments Section -->
-            <section id="comments" class="mt-14 pt-10 border-t border-gray-100 dark:border-gray-800">
-                <h3 class="text-2xl font-black mb-6">Komentar (<%= comments.length %>)</h3>
+            <section id="comments" class="max-w-prose mx-auto mt-14 pt-10 border-t border-stone-200 dark:border-zinc-800">
+                <h3 class="font-heading text-2xl font-bold mb-6 text-stone-950 dark:text-white">Komentar <span class="text-stone-400 font-normal tabular-nums">(<%= comments.length %>)</span></h3>
                 <% if (commentStatus === 'success') { %>
-                    <div class="mb-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-400 rounded-xl text-sm font-bold">Komentar Anda berhasil ditambahkan.</div>
+                    <div class="mb-6 p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-md text-sm font-medium" role="status">Komentar Anda berhasil ditambahkan.</div>
                 <% } else if (commentStatus === 'invalid') { %>
-                    <div class="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-xl text-sm font-bold">Mohon isi nama dan komentar dengan lengkap.</div>
+                    <div class="mb-6 p-3.5 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 rounded-md text-sm font-medium" role="alert">Mohon isi nama dan komentar dengan lengkap.</div>
                 <% } %>
 
-                <div class="space-y-4 mb-8">
+                <div class="divide-y divide-stone-200 dark:divide-zinc-800 mb-8">
                     <% for (const c of comments) { %>
-                        <div class="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-gray-800">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="font-bold text-sm dark:text-white"><%= c.author %></span>
-                                <span class="text-xs text-gray-400"><%= c.dateFormatted %></span>
+                        <div class="py-5 first:pt-0">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="font-semibold text-sm text-stone-950 dark:text-white"><%= c.author %></span>
+                                <span class="text-xs text-stone-400 tabular-nums"><%= c.dateFormatted %></span>
                             </div>
-                            <p class="text-sm text-gray-600 dark:text-gray-300 leading-relaxed"><%= c.body %></p>
+                            <p class="text-sm text-stone-600 dark:text-zinc-300 leading-relaxed"><%= c.body %></p>
                         </div>
                     <% } %>
                 </div>
 
-                <form action="/admin-post.php" method="post" class="p-6 rounded-2xl bg-gray-50 dark:bg-zinc-900 border border-gray-100 dark:border-gray-800 space-y-4">
+                <form action="/admin-post.php" method="post" class="p-6 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 space-y-4">
                     <input type="hidden" name="action" value="post_comment">
                     <input type="hidden" name="post_id" value="<%= post.id %>">
                     <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
-                    <h4 class="font-bold text-base dark:text-white">Tulis Komentar</h4>
-                    <input name="author" required placeholder="Nama Anda" class="w-full rounded-xl border-gray-200 dark:bg-zinc-800 dark:border-zinc-700 text-sm">
-                    <textarea name="body" required rows="3" placeholder="Bagikan pendapat Anda..." class="w-full rounded-xl border-gray-200 dark:bg-zinc-800 dark:border-zinc-700 text-sm"></textarea>
-                    <button type="submit" class="bg-primary text-white font-bold text-sm px-6 py-2.5 rounded-xl hover:brightness-110 transition-all">Kirim Komentar</button>
+                    <h4 class="font-heading font-bold text-base text-stone-950 dark:text-white">Tulis Komentar</h4>
+                    <input name="author" required placeholder="Nama Anda" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm focus:ring-primary focus:border-primary">
+                    <textarea name="body" required rows="3" placeholder="Bagikan pendapat Anda..." class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm focus:ring-primary focus:border-primary"></textarea>
+                    <button type="submit" class="bg-primary text-white font-semibold text-xs uppercase tracking-wider px-5 py-2.5 rounded-md hover:brightness-110 transition-all">Kirim Komentar</button>
                 </form>
             </section>
         </article>
@@ -136,28 +182,24 @@
     </div>
 
     <!-- Related News Section -->
-    <section class="mt-16 border-t border-gray-100 dark:border-gray-800 pt-12 pb-16" aria-label="Berita Terkait">
-        <div class="flex items-center justify-between mb-8 gap-4">
-            <h3 class="text-xl font-black flex items-center gap-3">
-                <span class="inline-block w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
-                Berita Terkait
-            </h3>
-            <a href="/kategori/<%= post.categoryObj.slug %>" class="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1">
+    <section class="mt-16 border-t border-stone-200 dark:border-zinc-800 pt-10 pb-8" aria-label="Berita Terkait">
+        <div class="flex items-end justify-between pb-3 mb-7 border-b border-stone-900 dark:border-zinc-200 gap-4">
+            <h3 class="font-heading text-xl font-bold text-stone-950 dark:text-white">Berita Terkait</h3>
+            <a href="/kategori/<%= post.categoryObj.slug %>" class="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 hover:text-primary inline-flex items-center gap-1">
                 Lihat Semua
                 <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
             </a>
         </div>
         <div class="mn-related-grid">
             <% for (const rp of relatedPosts) { %>
-                <a href="<%= rp.url %>" class="mn-related-card">
+                <a href="<%= rp.url %>" class="mn-related-card border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 rounded-xl overflow-hidden">
                     <div class="mn-related-card__thumb">
-                        <img src="<%= rp.thumb %>" alt="<%= rp.title %>" class="mn-related-card__img" loading="lazy">
-                        <span class="mn-related-card__badge"><%= rp.categoryObj.name %></span>
+                        <img src="<%= rp.thumb %>" alt="<%= rp.title %>" referrerpolicy="no-referrer" class="mn-related-card__img" loading="lazy">
                     </div>
                     <div class="mn-related-card__body">
-                        <h4 class="mn-related-card__title"><%= rp.title %></h4>
-                        <div class="mn-related-card__meta">
-                            <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-primary mb-1"><%= rp.categoryObj.name %></p>
+                        <h4 class="mn-related-card__title font-heading"><%= rp.title %></h4>
+                        <div class="mn-related-card__meta tabular-nums">
                             <span><%= rp.timeAgo %></span>
                             <span aria-hidden="true">·</span>
                             <span><%= rp.readingTime %></span>

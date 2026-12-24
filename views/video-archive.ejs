@@ -1,14 +1,12 @@
 <%- include('partials/header') %>
 
 <main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-8">
-    <header class="mb-10">
-        <div class="flex items-center gap-3 mb-2">
-            <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary text-white">
-                <span class="material-symbols-outlined text-xl" aria-hidden="true">play_circle</span>
-            </span>
-            <h1 class="text-3xl md:text-4xl font-black tracking-tight dark:text-white">Video Berita</h1>
+    <header class="mb-8 pb-5 border-b border-stone-900 dark:border-zinc-200 flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-primary mb-1.5">Liputan Visual</p>
+            <h1 class="font-heading text-3xl md:text-5xl font-bold tracking-tight text-stone-950 dark:text-white">Video Berita</h1>
         </div>
-        <p class="text-gray-500 dark:text-gray-400"><%= totalVideos %> video berita tersedia</p>
+        <p class="text-xs text-stone-500 dark:text-zinc-400 tabular-nums"><%= totalVideos %> video tersedia</p>
     </header>
 
     <nav class="flex flex-wrap gap-2 mb-8" aria-label="Filter kategori video">

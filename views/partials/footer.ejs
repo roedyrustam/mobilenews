@@ -1,112 +1,121 @@
-<footer id="newsletter-footer" class="bg-white dark:bg-zinc-900 pt-16 pb-32 border-t border-gray-100 dark:border-white/5 transition-colors duration-300">
+<footer id="newsletter-footer" class="bg-white dark:bg-zinc-900 pt-16 pb-28 xl:pb-14 border-t border-stone-200 dark:border-zinc-800 transition-colors duration-300">
     <div class="container max-w-[1440px] mx-auto px-4 lg:px-10">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8 mb-16">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8 mb-14">
             <!-- Branding & About -->
-            <div class="space-y-6">
+            <div class="space-y-5">
                 <div class="site-branding flex items-center gap-3">
-                    <div class="size-10 text-primary" aria-hidden="true">
+                    <div class="size-8 text-primary" aria-hidden="true">
                         <svg fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
                             <path d="M8.57829 8.57829C5.52816 11.6284 3.451 15.5145 2.60947 19.7452C1.76794 23.9758 2.19984 28.361 3.85056 32.3462C5.50128 36.3314 8.29667 39.7376 11.8832 42.134C15.4698 44.5305 19.6865 45.8096 24 45.8096C28.3135 45.8096 32.5302 44.5305 36.1168 42.134C39.7033 39.7375 42.4987 36.3314 44.1494 32.3462C45.8002 28.361 46.2321 23.9758 45.3905 19.7452C44.549 15.5145 42.4718 11.6284 39.4217 8.57829L24 24L8.57829 8.57829Z" fill="currentColor"></path>
                         </svg>
                     </div>
-                    <span class="text-xl font-black tracking-tighter dark:text-white uppercase"><%= site.name %></span>
+                    <span class="font-heading text-xl font-bold tracking-tight dark:text-white"><%= site.name %></span>
                 </div>
-                <p class="text-gray-500 dark:text-gray-400 text-sm leading-relaxed max-w-xs"><%= site.footerAbout %></p>
-                <div class="flex items-center gap-3">
-                    <a href="<%= site.social.facebook %>" aria-label="Facebook" target="_blank" rel="noopener noreferrer" class="size-10 rounded-xl flex items-center justify-center shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition-all bg-[#1877F2] text-white"><i class="ri-facebook-fill text-lg" aria-hidden="true"></i></a>
-                    <a href="<%= site.social.twitter %>" aria-label="X" target="_blank" rel="noopener noreferrer" class="size-10 rounded-xl flex items-center justify-center shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition-all bg-black text-white dark:bg-white dark:text-black"><i class="ri-twitter-x-fill text-lg" aria-hidden="true"></i></a>
-                    <a href="<%= site.social.instagram %>" aria-label="Instagram" target="_blank" rel="noopener noreferrer" class="size-10 rounded-xl flex items-center justify-center shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition-all bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white"><i class="ri-instagram-line text-lg" aria-hidden="true"></i></a>
-                    <a href="<%= site.social.youtube %>" aria-label="YouTube" target="_blank" rel="noopener noreferrer" class="size-10 rounded-xl flex items-center justify-center shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition-all bg-[#FF0000] text-white"><i class="ri-youtube-fill text-lg" aria-hidden="true"></i></a>
+                <p class="text-stone-600 dark:text-zinc-400 text-sm leading-relaxed max-w-xs"><%= site.footerAbout %></p>
+                <div class="flex items-center gap-2.5">
+                    <a href="<%= site.social.facebook %>" aria-label="Facebook" target="_blank" rel="noopener noreferrer" class="size-9 rounded-md border border-stone-200 dark:border-zinc-700 flex items-center justify-center text-stone-600 dark:text-zinc-300 hover:border-primary hover:text-primary transition-colors"><i class="ri-facebook-fill text-base" aria-hidden="true"></i></a>
+                    <a href="<%= site.social.twitter %>" aria-label="X" target="_blank" rel="noopener noreferrer" class="size-9 rounded-md border border-stone-200 dark:border-zinc-700 flex items-center justify-center text-stone-600 dark:text-zinc-300 hover:border-primary hover:text-primary transition-colors"><i class="ri-twitter-x-fill text-base" aria-hidden="true"></i></a>
+                    <a href="<%= site.social.instagram %>" aria-label="Instagram" target="_blank" rel="noopener noreferrer" class="size-9 rounded-md border border-stone-200 dark:border-zinc-700 flex items-center justify-center text-stone-600 dark:text-zinc-300 hover:border-primary hover:text-primary transition-colors"><i class="ri-instagram-line text-base" aria-hidden="true"></i></a>
+                    <a href="<%= site.social.youtube %>" aria-label="YouTube" target="_blank" rel="noopener noreferrer" class="size-9 rounded-md border border-stone-200 dark:border-zinc-700 flex items-center justify-center text-stone-600 dark:text-zinc-300 hover:border-primary hover:text-primary transition-colors"><i class="ri-youtube-fill text-base" aria-hidden="true"></i></a>
                 </div>
             </div>
 
             <!-- Categories Column -->
             <div class="space-y-4">
-                <h4 class="text-sm font-black uppercase tracking-widest dark:text-white">Kategori</h4>
-                <ul class="space-y-2.5 text-sm text-gray-500 dark:text-gray-400">
+                <h4 class="text-xs font-bold uppercase tracking-widest text-stone-900 dark:text-white">Kategori</h4>
+                <ul class="space-y-2.5 text-sm text-stone-600 dark:text-zinc-400">
                     <% for (const cat of topCategories.slice(0, 6)) { %>
-                        <li><a href="/kategori/<%= cat.slug %>" class="hover:text-primary transition-colors"><%= cat.name %> (<%= cat.count %>)</a></li>
+                        <li><a href="/kategori/<%= cat.slug %>" class="hover:text-primary transition-colors flex items-center justify-between max-w-[190px]"><span><%= cat.name %></span><span class="text-xs text-stone-400 tabular-nums"><%= cat.count %></span></a></li>
                     <% } %>
                 </ul>
             </div>
 
             <!-- Special Pages Column -->
             <div class="space-y-4">
-                <h4 class="text-sm font-black uppercase tracking-widest dark:text-white">Layanan</h4>
-                <ul class="space-y-2.5 text-sm text-gray-500 dark:text-gray-400">
+                <h4 class="text-xs font-bold uppercase tracking-widest text-stone-900 dark:text-white">Redaksi &amp; Layanan</h4>
+                <ul class="space-y-2.5 text-sm text-stone-600 dark:text-zinc-400">
                     <li><a href="/regional" class="hover:text-primary transition-colors">Berita Regional (38 Provinsi)</a></li>
                     <li><a href="/video" class="hover:text-primary transition-colors">Video Berita</a></li>
                     <li><a href="/live-streaming" class="hover:text-primary transition-colors">Siaran Langsung</a></li>
                     <li><a href="/kirim-berita" class="hover:text-primary transition-colors">Kirim Berita Warga</a></li>
-                    <li><a href="/dashboard-penulis" class="hover:text-primary transition-colors">Dashboard Penulis</a></li>
+                    <li><a href="/tersimpan" class="hover:text-primary transition-colors">Artikel Tersimpan</a></li>
+                    <li><a href="/dashboard-penulis" class="hover:text-primary transition-colors">Dashboard Redaksi</a></li>
+                    <li><a href="/kustomizer" class="hover:text-primary transition-colors">Kustomizer Tema</a></li>
                 </ul>
             </div>
 
             <!-- Newsletter -->
-            <div class="space-y-6">
-                <h4 class="text-sm font-black uppercase tracking-widest dark:text-white">Newsletter</h4>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Dapatkan berita terbaru langsung di email Anda setiap hari.</p>
+            <div class="space-y-4">
+                <h4 class="text-xs font-bold uppercase tracking-widest text-stone-900 dark:text-white">Buletin Pagi</h4>
+                <p class="text-sm text-stone-600 dark:text-zinc-400 leading-relaxed">Ringkasan laporan utama Indonesia dikirim langsung ke email Anda setiap pagi.</p>
 
                 <% if (newsletterStatus === 'success') { %>
-                    <div class="text-xs font-bold text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl px-4 py-3">
+                    <div class="text-xs font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-md px-3.5 py-2.5" role="status">
                         Terima kasih! Email Anda sudah terdaftar.
                     </div>
                 <% } else if (newsletterStatus === 'invalid') { %>
-                    <div class="text-xs font-bold text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl px-4 py-3">
+                    <div class="text-xs font-medium text-red-800 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-md px-3.5 py-2.5" role="alert">
                         Alamat email tidak valid.
                     </div>
                 <% } %>
 
-                <form action="/admin-post.php" method="post" class="relative group">
+                <form action="/admin-post.php" method="post" class="flex gap-2">
                     <input type="hidden" name="action" value="mobilenews_subscribe">
                     <label class="sr-only" for="footer-newsletter-email">Email Anda</label>
-                    <input id="footer-newsletter-email" name="newsletter_email" type="email" required placeholder="Email Anda..."
-                        class="w-full bg-gray-50 dark:bg-white/5 border-none rounded-xl py-3 px-4 pr-24 text-xs font-bold focus:ring-2 focus:ring-primary transition-all">
+                    <input id="footer-newsletter-email" name="newsletter_email" type="email" required placeholder="nama@email.com"
+                        class="min-w-0 flex-1 bg-stone-50 dark:bg-zinc-800 border border-stone-300 dark:border-zinc-700 rounded-md py-2 px-3 text-sm focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors dark:text-white">
                     <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
-                    <button type="submit" class="absolute right-2 top-1.5 bottom-1.5 px-4 bg-primary text-white text-[10px] font-black uppercase rounded-lg hover:brightness-110 transition-all">Daftar</button>
+                    <button type="submit" class="px-4 py-2 bg-stone-900 dark:bg-primary text-white text-xs font-semibold rounded-md hover:opacity-90 transition-opacity shrink-0">Daftar</button>
                 </form>
             </div>
         </div>
 
-        <div class="pt-8 border-t border-gray-100 dark:border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
-            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+        <div class="pt-7 border-t border-stone-200 dark:border-zinc-800 flex flex-col md:flex-row items-center justify-between gap-4">
+            <p class="text-xs text-stone-500 dark:text-zinc-400">
                 &copy; <%= year %> <%= site.name %>. <%= site.footerCopyright %>
             </p>
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-                <a href="/privacy-policy" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest hover:text-primary transition-colors">Privacy Policy</a>
-                <a href="/terms-of-service" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest hover:text-primary transition-colors">Terms of Service</a>
-                <a href="/delete-account" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest hover:text-primary transition-colors">Data Deletion</a>
+            <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-stone-500 dark:text-zinc-400">
+                <a href="/feed.xml" class="hover:text-primary transition-colors">RSS Feed</a>
+                <a href="/sitemap.xml" class="hover:text-primary transition-colors">Sitemap</a>
+                <a href="/privacy-policy" class="hover:text-primary transition-colors">Kebijakan Privasi</a>
+                <a href="/terms-of-service" class="hover:text-primary transition-colors">Ketentuan Layanan</a>
+                <a href="/delete-account" class="hover:text-primary transition-colors">Penghapusan Data</a>
+                <% if (site.consentEnable) { %>
+                    <button type="button" data-mobilenews-consent-open class="hover:text-primary transition-colors underline underline-offset-4">
+                        Pengaturan Cookie
+                    </button>
+                <% } %>
             </div>
         </div>
     </div>
 </footer>
 
 <!-- Bottom Navigation (Mobile Only) -->
-<nav id="mobile-bottom-nav" aria-label="Navigasi bawah" class="fixed bottom-0 left-0 right-0 z-[60] bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-gray-100 dark:border-white/5 xl:hidden shadow-[0_-4px_20px_-5px_rgba(0,0,0,0.1)] transition-transform duration-300">
+<nav id="mobile-bottom-nav" aria-label="Navigasi bawah" class="fixed bottom-0 left-0 right-0 z-[60] bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-stone-200 dark:border-zinc-800 xl:hidden shadow-[0_-4px_20px_-5px_rgba(0,0,0,0.08)] transition-transform duration-300">
     <div class="grid grid-cols-5 h-16 max-w-md mx-auto">
-        <a href="/" class="mn-bnav-item <%= isFrontPage ? 'text-primary' : 'text-gray-400 dark:text-gray-500' %>" aria-label="Beranda">
+        <a href="/" class="mn-bnav-item <%= isFrontPage ? 'text-primary' : 'text-stone-400 dark:text-zinc-500' %>" aria-label="Beranda">
             <span class="material-symbols-outlined text-[24px] mb-0.5" aria-hidden="true">home</span>
-            <span class="text-[10px] font-bold uppercase tracking-tight">Beranda</span>
+            <span class="text-[10px] font-semibold">Beranda</span>
         </a>
-        <button type="button" id="mn-bnav-categories" class="mn-bnav-item text-gray-400 dark:text-gray-500" aria-label="Kategori" aria-expanded="false" aria-controls="mn-category-drawer">
+        <button type="button" id="mn-bnav-categories" class="mn-bnav-item text-stone-400 dark:text-zinc-500" aria-label="Kategori" aria-expanded="false" aria-controls="mn-category-drawer">
             <span class="material-symbols-outlined text-[24px] mb-0.5" aria-hidden="true">category</span>
-            <span class="text-[10px] font-bold uppercase tracking-tight">Kategori</span>
+            <span class="text-[10px] font-semibold">Kategori</span>
         </button>
         <div class="relative flex justify-center h-full">
             <a href="/video" class="absolute -top-4 size-14 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30 active:scale-90 transition-all border-4 border-white dark:border-zinc-900" aria-label="Video">
                 <span class="material-symbols-outlined text-[28px]" aria-hidden="true">play_circle</span>
             </a>
             <div class="flex flex-col items-center justify-end h-full pb-1.5">
-                <span class="text-[10px] font-bold uppercase tracking-tight text-primary">Video</span>
+                <span class="text-[10px] font-semibold text-primary">Video</span>
             </div>
         </div>
-        <a href="/?sort=popular" class="mn-bnav-item text-gray-400 dark:text-gray-500" aria-label="Trending">
+        <a href="/?sort=popular" class="mn-bnav-item text-stone-400 dark:text-zinc-500" aria-label="Trending">
             <span class="material-symbols-outlined text-[24px] mb-0.5" aria-hidden="true">trending_up</span>
-            <span class="text-[10px] font-bold uppercase tracking-tight">Trending</span>
+            <span class="text-[10px] font-semibold">Trending</span>
         </a>
-        <button type="button" class="mn-bnav-item mobilenews-search-trigger text-gray-400 dark:text-gray-500" aria-label="Cari">
+        <button type="button" class="mn-bnav-item mobilenews-search-trigger text-stone-400 dark:text-zinc-500" aria-label="Cari">
             <span class="material-symbols-outlined text-[24px] mb-0.5" aria-hidden="true">search</span>
-            <span class="text-[10px] font-bold uppercase tracking-tight">Cari</span>
+            <span class="text-[10px] font-semibold">Cari</span>
         </button>
     </div>
 </nav>
@@ -133,7 +142,7 @@
                             <span class="material-symbols-outlined"><%= cat.icon %></span>
                         </span>
                         <span class="mn-cat-drawer__name"><%= cat.name %></span>
-                        <span class="mn-cat-drawer__count"><%= cat.count %></span>
+                        <span class="mn-cat-drawer__count tabular-nums"><%= cat.count %></span>
                     </a>
                 <% } %>
             </div>
@@ -146,12 +155,13 @@
 </div>
 
 <a href="#" id="scroll-to-top" aria-label="Kembali ke atas"
-    class="fixed bottom-20 right-4 bg-primary text-white w-10 h-10 rounded-full flex items-center justify-center shadow-lg z-[100] hover:-translate-y-1 transition-all duration-300 opacity-0 invisible translate-y-10"
+    class="fixed bottom-20 xl:bottom-6 right-5 bg-stone-900 dark:bg-primary text-white w-10 h-10 rounded-full flex items-center justify-center shadow-lg z-[80] hover:-translate-y-1 transition-all duration-300 opacity-0 invisible translate-y-10"
     title="Kembali ke atas">
-    <span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span>
+    <span class="material-symbols-outlined text-xl" aria-hidden="true">arrow_upward</span>
 </a>
 
 <%- include('search-overlay') %>
+<%- include('consent-banner') %>
 
 <script src="/assets/js/main.min.js" defer></script>
 

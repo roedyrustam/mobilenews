@@ -1,80 +1,399 @@
 <%- include('partials/header') %>
 
+<%
+const noticeMap = {
+    created: { tone: 'success', text: 'Artikel baru berhasil diterbitkan.' },
+    updated: { tone: 'success', text: 'Perubahan berhasil disimpan.' },
+    deleted: { tone: 'info', text: 'Artikel berhasil dihapus.' },
+    approved: { tone: 'success', text: 'Draf warga telah disetujui dan tayang di portal.' },
+    draft_deleted: { tone: 'info', text: 'Draf warga telah dihapus dari antrean.' },
+    video_created: { tone: 'success', text: 'Video baru berhasil ditambahkan.' },
+    video_updated: { tone: 'success', text: 'Data video berhasil diperbarui.' },
+    video_deleted: { tone: 'info', text: 'Video berhasil dihapus.' },
+    comment_deleted: { tone: 'info', text: 'Komentar berhasil dihapus.' },
+    subscriber_deleted: { tone: 'info', text: 'Subscriber berhasil dihapus dari daftar buletin.' },
+    invalid: { tone: 'error', text: 'Data belum lengkap. Pastikan judul dan isi terisi dengan benar.' },
+};
+const activeNotice = noticeMap[notice] || null;
+const vForm = (typeof editingVideo !== 'undefined' && editingVideo) ? editingVideo : null;
+%>
+
 <main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-10">
-    <div class="flex flex-wrap items-center justify-between gap-4 mb-10">
+    <!-- Top Header -->
+    <div class="flex flex-wrap items-end justify-between gap-4 pb-6 mb-8 border-b border-stone-900 dark:border-zinc-200">
         <div>
-            <span class="inline-block bg-primary/10 text-primary text-xs font-bold rounded-full px-3 py-1 mb-2 uppercase tracking-widest">Redaksi</span>
-            <h1 class="text-3xl md:text-4xl font-black dark:text-white">Dashboard Penulis</h1>
+            <p class="text-xs font-bold uppercase tracking-widest text-primary mb-1.5">Meja Redaksi</p>
+            <h1 class="font-heading text-3xl md:text-4xl font-bold text-stone-950 dark:text-white tracking-tight">Dashboard Redaksi</h1>
         </div>
-        <a href="/kirim-berita" class="bg-primary text-white font-bold px-6 py-3 rounded-xl inline-flex items-center gap-2 hover:brightness-110">
-            <span class="material-symbols-outlined text-lg">add</span>
-            Kirim Berita Baru
+        <div class="flex flex-wrap items-center gap-2.5">
+            <a href="/kustomizer" class="px-4 py-2.5 rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-stone-800 dark:text-zinc-100 text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 hover:border-primary transition-colors">
+                <span class="material-symbols-outlined text-base" aria-hidden="true">palette</span>
+                Kustomizer Tema
+            </a>
+            <a href="/dashboard-penulis/baru" class="px-5 py-2.5 rounded-md bg-primary text-white text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5 hover:brightness-110 transition-all">
+                <span class="material-symbols-outlined text-base" aria-hidden="true">add</span>
+                Tulis Artikel Baru
+            </a>
+        </div>
+    </div>
+
+    <% if (activeNotice) { %>
+        <div class="mb-6 p-3.5 rounded-md border text-sm font-medium <%= activeNotice.tone === 'error' ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800 text-red-800 dark:text-red-300' : activeNotice.tone === 'info' ? 'bg-stone-100 dark:bg-zinc-800 border-stone-300 dark:border-zinc-700 text-stone-800 dark:text-zinc-200' : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300' %>" role="status">
+            <%= activeNotice.text %>
+        </div>
+    <% } %>
+
+    <!-- KPI Summary Row -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-10">
+        <div class="bg-white dark:bg-zinc-900 p-5 rounded-xl border border-stone-200 dark:border-zinc-800">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 mb-1">Artikel Tayang</p>
+            <p class="font-heading text-3xl font-bold text-stone-950 dark:text-white tabular-nums"><%= stats.articles %></p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 p-5 rounded-xl border border-stone-200 dark:border-zinc-800">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 mb-1">Draf Warga</p>
+            <p class="font-heading text-3xl font-bold text-amber-600 dark:text-amber-400 tabular-nums"><%= stats.drafts %></p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 p-5 rounded-xl border border-stone-200 dark:border-zinc-800">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 mb-1">Video Berita</p>
+            <p class="font-heading text-3xl font-bold text-stone-950 dark:text-white tabular-nums"><%= stats.videos %></p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 p-5 rounded-xl border border-stone-200 dark:border-zinc-800">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 mb-1">Komentar</p>
+            <p class="font-heading text-3xl font-bold text-stone-950 dark:text-white tabular-nums"><%= stats.comments %></p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 p-5 rounded-xl border border-stone-200 dark:border-zinc-800">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 mb-1">Total Pembaca</p>
+            <p class="font-heading text-3xl font-bold text-primary tabular-nums"><%= stats.views.toLocaleString('id-ID') %></p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 p-5 rounded-xl border border-stone-200 dark:border-zinc-800">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 mb-1">Subscriber</p>
+            <p class="font-heading text-3xl font-bold text-stone-950 dark:text-white tabular-nums"><%= stats.subscribers %></p>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex flex-wrap gap-2 border-b border-stone-200 dark:border-zinc-800 mb-8" aria-label="Tab manajemen redaksi">
+        <a href="/dashboard-penulis?tab=artikel" class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors <%= tab === 'artikel' ? 'border-primary text-primary' : 'border-transparent text-stone-500 hover:text-stone-900 dark:hover:text-white' %>">
+            Artikel (<%= stats.articles %>)
         </a>
-    </div>
+        <a href="/dashboard-penulis?tab=draf" class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors <%= tab === 'draf' ? 'border-primary text-primary' : 'border-transparent text-stone-500 hover:text-stone-900 dark:hover:text-white' %>">
+            Draf Warga (<%= stats.drafts %>)
+        </a>
+        <a href="/dashboard-penulis?tab=video" class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors <%= tab === 'video' ? 'border-primary text-primary' : 'border-transparent text-stone-500 hover:text-stone-900 dark:hover:text-white' %>">
+            Video &amp; Live (<%= stats.videos %>)
+        </a>
+        <a href="/dashboard-penulis?tab=komentar" class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors <%= tab === 'komentar' ? 'border-primary text-primary' : 'border-transparent text-stone-500 hover:text-stone-900 dark:hover:text-white' %>">
+            Komentar (<%= stats.comments %>)
+        </a>
+        <a href="/dashboard-penulis?tab=subscriber" class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors <%= tab === 'subscriber' ? 'border-primary text-primary' : 'border-transparent text-stone-500 hover:text-stone-900 dark:hover:text-white' %>">
+            Subscriber (<%= stats.subscribers %>)
+        </a>
+    </nav>
 
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-12">
-        <div class="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800">
-            <p class="text-xs font-bold uppercase text-gray-400 mb-1">Artikel</p>
-            <p class="text-3xl font-black dark:text-white"><%= stats.articles %></p>
+    <!-- TAB: ARTIKEL -->
+    <% if (tab === 'artikel') { %>
+    <section class="bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 overflow-hidden">
+        <div class="p-4 border-b border-stone-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+            <input type="search" id="mn-admin-search" placeholder="Filter judul atau kategori..." class="w-full sm:w-72 rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm py-2 px-3 dark:text-white">
+            <a href="/feed.xml" target="_blank" rel="noopener" class="text-xs font-semibold text-stone-500 hover:text-primary inline-flex items-center gap-1">
+                <span class="material-symbols-outlined text-base" aria-hidden="true">rss_feed</span>
+                Feed RSS
+            </a>
         </div>
-        <div class="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800">
-            <p class="text-xs font-bold uppercase text-gray-400 mb-1">Video</p>
-            <p class="text-3xl font-black dark:text-white"><%= stats.videos %></p>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left" id="mn-admin-posts-table">
+                <thead class="bg-stone-50 dark:bg-zinc-950 text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-zinc-400 border-b border-stone-200 dark:border-zinc-800">
+                    <tr>
+                        <th class="py-3.5 px-5">Artikel</th>
+                        <th class="py-3.5 px-4">Kategori</th>
+                        <th class="py-3.5 px-4">Wilayah</th>
+                        <th class="py-3.5 px-4 text-right">Dibaca</th>
+                        <th class="py-3.5 px-5 text-right">Tindakan</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100 dark:divide-zinc-800">
+                    <% for (const p of allPosts) { %>
+                    <tr data-filter-text="<%= (p.title + ' ' + p.categoryObj.name + ' ' + p.region).toLowerCase() %>" class="hover:bg-stone-50/70 dark:hover:bg-zinc-800/40 transition-colors">
+                        <td class="py-3.5 px-5">
+                            <div class="flex items-center gap-3.5 min-w-[260px]">
+                                <img src="<%= p.thumb %>" alt="" referrerpolicy="no-referrer" class="w-16 h-10 rounded object-cover shrink-0 bg-stone-100 dark:bg-zinc-800">
+                                <div class="min-w-0">
+                                    <a href="<%= p.url %>" class="font-semibold text-stone-900 dark:text-white hover:text-primary line-clamp-1"><%= p.title %></a>
+                                    <p class="text-[11px] text-stone-500 dark:text-zinc-400">
+                                        <%= p.author.name %> · <span class="tabular-nums"><%= p.dateFormatted %></span>
+                                        <% if (p.editorsPick) { %> · <span class="text-primary font-semibold">Pilihan Redaksi</span><% } %>
+                                    </p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 text-stone-600 dark:text-zinc-300 whitespace-nowrap"><%= p.categoryObj.name %></td>
+                        <td class="py-3.5 px-4 text-stone-600 dark:text-zinc-300 whitespace-nowrap"><%= p.region %></td>
+                        <td class="py-3.5 px-4 text-right font-semibold tabular-nums text-stone-800 dark:text-zinc-200"><%= p.views.toLocaleString('id-ID') %></td>
+                        <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-2">
+                                <a href="/dashboard-penulis/edit/<%= p.id %>?type=post" class="px-3 py-1.5 rounded border border-stone-300 dark:border-zinc-700 text-xs font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors">Edit</a>
+                                <form action="/admin/posts/<%= p.id %>/delete" method="post">
+                                    <button type="submit" data-confirm-btn class="px-3 py-1.5 rounded border border-red-200 dark:border-red-900/60 text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors">Hapus</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <% } %>
+                </tbody>
+            </table>
         </div>
-        <div class="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800">
-            <p class="text-xs font-bold uppercase text-gray-400 mb-1">Total Tayangan</p>
-            <p class="text-3xl font-black text-primary"><%= stats.views.toLocaleString('id-ID') %></p>
-        </div>
-        <div class="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800">
-            <p class="text-xs font-bold uppercase text-gray-400 mb-1">Subscriber</p>
-            <p class="text-3xl font-black dark:text-white"><%= stats.subscribers %></p>
-        </div>
-        <div class="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800">
-            <p class="text-xs font-bold uppercase text-gray-400 mb-1">Draf Warga</p>
-            <p class="text-3xl font-black text-accent-yellow"><%= stats.drafts %></p>
-        </div>
-    </div>
+    </section>
+    <% } %>
 
-    <% if (submissions.length) { %>
-        <section class="mb-12 bg-white dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-6">
-            <h2 class="text-xl font-black mb-4 dark:text-white">Draf Laporan Warga Masuk</h2>
-            <div class="divide-y divide-gray-100 dark:divide-gray-800">
+    <!-- TAB: DRAF WARGA -->
+    <% if (tab === 'draf') { %>
+    <section class="bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 mb-5 border-b border-stone-200 dark:border-zinc-800">
+            <div>
+                <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white">Antrean Draf Laporan Warga</h2>
+                <p class="text-xs text-stone-500 dark:text-zinc-400 mt-0.5">Sunting draf terlebih dahulu atau langsung setujui untuk tayang di beranda.</p>
+            </div>
+            <a href="/kirim-berita" class="text-xs font-semibold text-primary hover:underline">Buka Formulir Kirim Berita →</a>
+        </div>
+
+        <% if (submissions.length) { %>
+            <div class="divide-y divide-stone-200 dark:divide-zinc-800">
                 <% for (const sub of submissions) { %>
-                    <div class="py-4 flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <p class="font-bold dark:text-white"><%= sub.title %></p>
-                            <p class="text-xs text-gray-400"><%= sub.region %> · <%= sub.category %> <%= sub.hasAttachment ? '· Lampiran: ' + sub.attachmentName : '' %></p>
+                    <article class="py-5 first:pt-0 last:pb-0 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                        <div class="min-w-0 max-w-3xl">
+                            <div class="flex flex-wrap items-center gap-x-2 text-[11px] mb-1">
+                                <span class="font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Menunggu Tinjauan</span>
+                                <span class="text-stone-300 dark:text-zinc-700">·</span>
+                                <span class="text-primary font-medium"><%= sub.categoryObj.name %></span>
+                                <span class="text-stone-300 dark:text-zinc-700">·</span>
+                                <span class="text-stone-500 dark:text-zinc-400"><%= sub.region %></span>
+                                <span class="text-stone-300 dark:text-zinc-700">·</span>
+                                <time class="text-stone-500 dark:text-zinc-400 tabular-nums"><%= sub.dateFormatted %></time>
+                            </div>
+                            <h3 class="font-heading text-lg font-bold text-stone-950 dark:text-white mb-1"><%= sub.title %></h3>
+                            <p class="text-sm text-stone-600 dark:text-zinc-400 line-clamp-2 leading-relaxed"><%= sub.excerpt %></p>
+                            <% if (sub.hasAttachment && sub.attachmentName) { %>
+                                <p class="text-xs text-stone-500 mt-1.5">Lampiran foto: <%= sub.attachmentName %></p>
+                            <% } %>
                         </div>
-                        <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-yellow-100 text-yellow-800">Draft</span>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <a href="/dashboard-penulis/edit/<%= sub.id %>?type=draft" class="px-3.5 py-2 rounded-md border border-stone-300 dark:border-zinc-700 text-xs font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors">Edit Draf</a>
+                            <form action="/admin/submissions/<%= sub.id %>/approve" method="post">
+                                <button type="submit" class="px-4 py-2 rounded-md bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors">Setujui &amp; Tayangkan</button>
+                            </form>
+                            <form action="/admin/submissions/<%= sub.id %>/delete" method="post">
+                                <button type="submit" data-confirm-btn class="px-3.5 py-2 rounded-md border border-red-200 dark:border-red-900/60 text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors">Hapus</button>
+                            </form>
+                        </div>
+                    </article>
+                <% } %>
+            </div>
+        <% } else { %>
+            <div class="text-center py-12">
+                <p class="text-sm text-stone-500 dark:text-zinc-400 mb-3">Tidak ada draf warga yang menunggu tinjauan saat ini.</p>
+                <a href="/kirim-berita" class="inline-flex px-4 py-2 rounded-md bg-primary text-white text-xs font-semibold">Simulasi Kirim Laporan Warga</a>
+            </div>
+        <% } %>
+    </section>
+    <% } %>
+
+    <!-- TAB: VIDEO & LIVE -->
+    <% if (tab === 'video') { %>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <section class="lg:col-span-5 bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6 h-fit">
+            <div class="flex items-start justify-between gap-2 mb-1">
+                <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white"><%= vForm ? 'Edit Video' : 'Tambah Video Baru' %></h2>
+                <% if (vForm) { %>
+                    <a href="/dashboard-penulis?tab=video" class="text-xs font-semibold text-stone-500 hover:text-primary">Batal</a>
+                <% } %>
+            </div>
+            <p class="text-xs text-stone-500 dark:text-zinc-400 mb-5">Mendukung tautan YouTube, Vimeo, atau file MP4/WebM langsung.</p>
+            <form action="/admin/videos/save" method="post" class="space-y-4">
+                <input type="hidden" name="id" value="<%= vForm ? vForm.id : 0 %>">
+                <div>
+                    <label for="vid-title" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">Judul Video *</label>
+                    <input id="vid-title" name="title" required minlength="4" value="<%= vForm ? vForm.title : '' %>" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white" placeholder="Contoh: Liputan Uji Coba Kereta Cepat">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="vid-cat" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">Kategori</label>
+                        <input id="vid-cat" name="categoryName" value="<%= vForm ? vForm.categoryName : 'Liputan Khusus' %>" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                    </div>
+                    <div>
+                        <label for="vid-dur" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">Durasi</label>
+                        <input id="vid-dur" name="duration" value="<%= vForm ? vForm.duration : '05:30' %>" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm tabular-nums dark:text-white">
+                    </div>
+                </div>
+                <div>
+                    <label for="vid-embed" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">URL Embed (Opsional)</label>
+                    <input id="vid-embed" name="embedUrl" type="url" value="<%= vForm && vForm.embedUrl ? vForm.embedUrl : '' %>" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white" placeholder="https://www.youtube.com/watch?v=...">
+                </div>
+                <div>
+                    <label for="vid-thumb" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">Poster Thumbnail</label>
+                    <select id="vid-thumb" name="imageUrl" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                        <% for (const m of mediaLibrary) { %>
+                            <option value="<%= m.url %>" <%= vForm && vForm.imageUrl === m.url ? 'selected' : '' %>><%= m.label %></option>
+                        <% } %>
+                    </select>
+                </div>
+                <div>
+                    <label for="vid-excerpt" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">Ringkasan</label>
+                    <textarea id="vid-excerpt" name="excerpt" rows="2" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white" placeholder="Deskripsi singkat video..."><%= vForm ? vForm.excerpt : '' %></textarea>
+                </div>
+                <label class="inline-flex items-center gap-2 text-sm text-stone-700 dark:text-zinc-300 cursor-pointer">
+                    <input type="checkbox" name="isLive" value="1" <%= vForm && vForm.isLive ? 'checked' : '' %> class="rounded border-stone-300 text-primary focus:ring-primary">
+                    <span>Tandai sebagai siaran LIVE</span>
+                </label>
+                <button type="submit" class="w-full py-2.5 rounded-md bg-primary text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition-all">
+                    <%= vForm ? 'Perbarui Video' : 'Simpan Video' %>
+                </button>
+            </form>
+            <div class="mt-5 pt-4 border-t border-stone-100 dark:border-zinc-800">
+                <a href="/live-streaming" class="text-xs font-semibold text-primary hover:underline">Kelola URL Siaran Langsung Utama →</a>
+            </div>
+        </section>
+
+        <section class="lg:col-span-7 bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6">
+            <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white mb-5">Daftar Video</h2>
+            <div class="divide-y divide-stone-100 dark:divide-zinc-800">
+                <% for (const v of videos) { %>
+                    <div class="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <img src="<%= v.thumb %>" alt="" referrerpolicy="no-referrer" class="w-24 h-14 rounded object-cover shrink-0 bg-stone-100 dark:bg-zinc-800">
+                            <div class="min-w-0">
+                                <a href="<%= v.url %>" class="font-semibold text-sm text-stone-900 dark:text-white hover:text-primary line-clamp-1"><%= v.title %></a>
+                                <p class="text-[11px] text-stone-500 dark:text-zinc-400">
+                                    <%= v.categoryName %> · <span class="tabular-nums"><%= v.duration %></span>
+                                    <% if (v.isLive) { %> · <span class="text-red-600 font-bold">LIVE</span><% } %>
+                                    · <span><%= v.embed ? 'Embed Aktif' : 'Poster Saja' %></span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a href="/dashboard-penulis?tab=video&editVideo=<%= v.id %>" class="px-3 py-1.5 rounded border border-stone-300 dark:border-zinc-700 text-xs font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary">Edit</a>
+                            <a href="<%= v.url %>" class="px-3 py-1.5 rounded border border-stone-300 dark:border-zinc-700 text-xs font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary">Buka</a>
+                            <form action="/admin/videos/<%= v.id %>/delete" method="post">
+                                <button type="submit" data-confirm-btn class="px-3 py-1.5 rounded border border-red-200 dark:border-red-900/60 text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40">Hapus</button>
+                            </form>
+                        </div>
                     </div>
                 <% } %>
             </div>
         </section>
+    </div>
     <% } %>
 
-    <section class="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-6 overflow-x-auto">
-        <h2 class="text-xl font-black mb-4 dark:text-white">Artikel Terbaru</h2>
-        <table class="w-full text-sm text-left">
-            <thead class="text-xs uppercase text-gray-400 border-b border-gray-100 dark:border-gray-800">
-                <tr>
-                    <th class="py-3 pr-4">Judul</th>
-                    <th class="py-3 pr-4">Kategori</th>
-                    <th class="py-3 pr-4">Wilayah</th>
-                    <th class="py-3 text-right">Tayangan</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                <% for (const p of recentPosts) { %>
-                    <tr>
-                        <td class="py-3 pr-4 font-bold"><a href="<%= p.url %>" class="hover:text-primary"><%= p.title %></a></td>
-                        <td class="py-3 pr-4 text-gray-500"><%= p.categoryObj.name %></td>
-                        <td class="py-3 pr-4 text-gray-500"><%= p.region %></td>
-                        <td class="py-3 text-right font-bold tabular-nums"><%= p.views.toLocaleString('id-ID') %></td>
-                    </tr>
+    <!-- TAB: KOMENTAR -->
+    <% if (tab === 'komentar') { %>
+    <section class="bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6">
+        <div class="pb-4 mb-5 border-b border-stone-200 dark:border-zinc-800">
+            <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white">Moderasi Komentar Pembaca</h2>
+            <p class="text-xs text-stone-500 dark:text-zinc-400 mt-0.5">Tinjau atau hapus komentar yang tampil di halaman artikel.</p>
+        </div>
+        <% if (comments.length) { %>
+            <div class="divide-y divide-stone-200 dark:divide-zinc-800">
+                <% for (const c of comments) { %>
+                    <article class="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                        <div class="min-w-0 max-w-3xl">
+                            <p class="text-xs text-stone-500 dark:text-zinc-400 mb-1">
+                                <strong class="text-stone-900 dark:text-white"><%= c.author %></strong>
+                                <span aria-hidden="true"> · </span>
+                                <time class="tabular-nums"><%= c.dateFormatted %></time>
+                                <span aria-hidden="true"> · pada </span>
+                                <a href="<%= c.postUrl %>#comments" class="text-primary hover:underline font-medium"><%= c.postTitle %></a>
+                            </p>
+                            <p class="text-sm text-stone-700 dark:text-zinc-300 leading-relaxed"><%= c.body %></p>
+                        </div>
+                        <form action="/admin/comments/<%= c.postId %>/<%= c.id %>/delete" method="post" class="shrink-0">
+                            <button type="submit" data-confirm-btn class="px-3 py-1.5 rounded border border-red-200 dark:border-red-900/60 text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40">Hapus</button>
+                        </form>
+                    </article>
                 <% } %>
-            </tbody>
-        </table>
+            </div>
+        <% } else { %>
+            <p class="text-sm text-stone-500 dark:text-zinc-400 py-8 text-center">Belum ada komentar pembaca.</p>
+        <% } %>
     </section>
+    <% } %>
+
+    <!-- TAB: SUBSCRIBER -->
+    <% if (tab === 'subscriber') { %>
+    <section class="bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 mb-5 border-b border-stone-200 dark:border-zinc-800">
+            <div>
+                <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white">Daftar Subscriber Buletin</h2>
+                <p class="text-xs text-stone-500 dark:text-zinc-400 mt-0.5 tabular-nums"><%= subscribers.length %> alamat email terdaftar</p>
+            </div>
+            <% if (subscribers.length) { %>
+                <a href="/admin/subscribers/export.csv" class="px-4 py-2 rounded-md border border-stone-300 dark:border-zinc-700 text-xs font-semibold uppercase tracking-wider text-stone-800 dark:text-zinc-100 hover:border-primary hover:text-primary inline-flex items-center gap-1.5 transition-colors">
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">download</span>
+                    Ekspor CSV
+                </a>
+            <% } %>
+        </div>
+        <% if (subscribers.length) { %>
+            <ul class="divide-y divide-stone-100 dark:divide-zinc-800 max-w-2xl">
+                <% for (const email of subscribers) { %>
+                    <li class="py-3 text-sm text-stone-700 dark:text-zinc-200 flex items-center justify-between gap-4">
+                        <span class="truncate"><%= email %></span>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Aktif</span>
+                            <form action="/admin/subscribers/delete" method="post">
+                                <input type="hidden" name="email" value="<%= email %>">
+                                <button type="submit" data-confirm-btn class="px-2.5 py-1 rounded border border-red-200 dark:border-red-900/60 text-[11px] font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40">Hapus</button>
+                            </form>
+                        </div>
+                    </li>
+                <% } %>
+            </ul>
+        <% } else { %>
+            <p class="text-sm text-stone-500 dark:text-zinc-400">Belum ada email subscriber baru. Coba daftar melalui formulir Morning Briefing di beranda atau footer.</p>
+        <% } %>
+    </section>
+    <% } %>
 </main>
+
+<script>
+    (function () {
+        // Live table filter for articles tab
+        var search = document.getElementById('mn-admin-search');
+        var rows = document.querySelectorAll('#mn-admin-posts-table tbody tr');
+        if (search && rows.length) {
+            search.addEventListener('input', function () {
+                var q = search.value.trim().toLowerCase();
+                rows.forEach(function (tr) {
+                    var hay = tr.getAttribute('data-filter-text') || '';
+                    tr.style.display = !q || hay.indexOf(q) !== -1 ? '' : 'none';
+                });
+            });
+        }
+
+        // Inline two-step confirm button (avoids browser confirm popups)
+        document.querySelectorAll('[data-confirm-btn]').forEach(function (btn) {
+            var timer = null;
+            btn.addEventListener('click', function (e) {
+                if (btn.getAttribute('data-armed') === '1') return;
+                e.preventDefault();
+                btn.setAttribute('data-armed', '1');
+                btn.dataset.origText = btn.textContent;
+                btn.textContent = 'Yakin?';
+                btn.classList.add('bg-red-600', 'text-white', 'border-red-600');
+                timer = setTimeout(function () {
+                    btn.removeAttribute('data-armed');
+                    btn.textContent = btn.dataset.origText || 'Hapus';
+                    btn.classList.remove('bg-red-600', 'text-white', 'border-red-600');
+                }, 3500);
+            });
+            btn.addEventListener('blur', function () {
+                if (timer) clearTimeout(timer);
+                setTimeout(function () {
+                    btn.removeAttribute('data-armed');
+                    if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+                    btn.classList.remove('bg-red-600', 'text-white', 'border-red-600');
+                }, 150);
+            });
+        });
+    })();
+</script>
 
 <%- include('partials/footer') %>

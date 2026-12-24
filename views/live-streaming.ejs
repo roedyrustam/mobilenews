@@ -2,65 +2,114 @@
 
 <div class="livestream-bg text-white pb-20">
     <main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-10 relative z-10">
-        <div class="flex flex-col md:flex-row md:items-center justify-between py-10 gap-6">
+        <% if (saved) { %>
+            <div class="mb-6 p-3.5 bg-emerald-900/50 border border-emerald-500/40 text-emerald-200 rounded-lg text-sm font-medium" role="status">
+                Pengaturan siaran langsung berhasil disimpan.
+            </div>
+        <% } %>
+
+        <div class="flex flex-col md:flex-row md:items-end justify-between pb-8 mb-8 border-b border-white/10 gap-6">
             <div class="flex-1">
-                <div class="live-indicator mb-4">
-                    <span class="live-dot"></span>
+                <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest mb-3 <%= site.livestreamIsActive ? 'text-red-400' : 'text-zinc-400' %>">
+                    <span class="size-2 rounded-full <%= site.livestreamIsActive ? 'bg-red-500 animate-pulse' : 'bg-zinc-500' %>" aria-hidden="true"></span>
                     <%= site.livestreamBadgeText %>
                 </div>
-                <h1 class="text-3xl md:text-5xl font-black tracking-tight leading-tight">Siaran Langsung Redaksi Mobile News</h1>
+                <h1 class="font-heading text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight leading-tight max-w-4xl">
+                    <%= site.livestreamTitle %>
+                </h1>
             </div>
-            <div class="flex items-center gap-4">
-                <div class="text-right hidden md:block">
-                    <p class="text-xs font-bold text-gray-500 uppercase tracking-widest">Status</p>
-                    <p class="text-2xl font-black text-accent-yellow">LIVE</p>
+            <div class="flex items-center gap-4 shrink-0">
+                <div class="text-left md:text-right">
+                    <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-widest">Status Siaran</p>
+                    <p class="text-xl font-bold <%= site.livestreamIsActive ? 'text-red-400' : 'text-zinc-300' %>">
+                        <%= site.livestreamIsActive ? 'ON AIR' : 'OFFLINE' %>
+                    </p>
                 </div>
             </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
-            <div class="lg:col-span-8">
-                <div class="video-container mb-10 shadow-2xl rounded-2xl overflow-hidden aspect-video bg-black relative">
-                    <img src="/media/video-laporan-langsung-perkembangan-mrt-jakarta.svg" alt="Siaran Langsung Mobile News" class="w-full h-full object-cover">
-                    <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black/90 to-transparent flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <p class="text-xs font-bold uppercase tracking-widest text-accent-yellow mb-1">Sedang Tayang</p>
-                            <p class="text-lg font-black">Laporan Langsung: Perkembangan Infrastruktur &amp; Berita Terkini Nusantara</p>
+            <div class="lg:col-span-8 space-y-8">
+                <div class="shadow-2xl rounded-xl overflow-hidden aspect-video bg-black relative border border-white/10">
+                    <% if (livestreamEmbed && livestreamEmbed.type === 'iframe') { %>
+                        <iframe src="<%= livestreamEmbed.src %>" title="<%= site.livestreamTitle %>"
+                            class="w-full h-full border-0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allowfullscreen></iframe>
+                    <% } else if (livestreamEmbed && livestreamEmbed.type === 'video') { %>
+                        <video controls class="w-full h-full object-cover" poster="/src/assets/images/hero_jakarta_mrt_1798136734466.jpg">
+                            <source src="<%= livestreamEmbed.src %>">
+                        </video>
+                    <% } else { %>
+                        <img src="/src/assets/images/hero_jakarta_mrt_1798136734466.jpg" alt="Siaran Langsung Mobile News" referrerpolicy="no-referrer" class="w-full h-full object-cover opacity-80">
+                        <div class="absolute inset-0 p-6 lg:p-8 bg-gradient-to-t from-black/95 via-black/40 to-transparent flex flex-col justify-end">
+                            <p class="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-1.5">Siap Tayang</p>
+                            <p class="font-heading text-xl lg:text-2xl font-bold mb-2 max-w-2xl"><%= site.livestreamTitle %></p>
+                            <p class="text-sm text-zinc-300 max-w-xl mb-5">Masukkan URL YouTube Live, Vimeo, atau video MP4 melalui panel Pengaturan Siaran di bawah atau di halaman Kustomizer.</p>
+                            <div class="flex flex-wrap gap-3">
+                                <button type="button" onclick="document.getElementById('livestream-settings-drawer').open = true; document.getElementById('ls-embed-url').focus();"
+                                    class="px-4 py-2 rounded-md bg-primary text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition-all">
+                                    Atur URL Embed
+                                </button>
+                                <a href="/video" class="px-4 py-2 rounded-md border border-white/25 text-white text-xs font-semibold uppercase tracking-wider hover:bg-white/10 transition-colors">Arsip Video</a>
+                            </div>
                         </div>
-                        <a href="/video" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-black uppercase">Arsip Video</a>
-                    </div>
+                    <% } %>
                 </div>
 
-                <div class="bg-[#1a1a1a] rounded-3xl p-8 border border-white/5 shadow-xl">
-                    <h2 class="text-xl font-bold mb-6 flex items-center gap-2 text-white">
-                        <span class="material-symbols-outlined text-primary">info</span>
-                        Informasi Tayangan
-                    </h2>
-                    <div class="bg-black/20 p-6 rounded-2xl border border-white/5 italic text-gray-300">
-                        Selamat datang di siaran langsung kami. Pastikan koneksi internet Anda stabil untuk pengalaman menonton terbaik. Jika embed siaran eksternal belum dikonfigurasi, panel di samping menampilkan pembaruan berita terbaru.
-                    </div>
+                <!-- Editorial Broadcast Notes -->
+                <div class="bg-zinc-900/90 rounded-xl p-6 lg:p-7 border border-white/10">
+                    <h2 class="font-heading text-lg font-bold mb-3 text-white">Informasi Tayangan</h2>
+                    <p class="text-sm text-zinc-300 leading-relaxed"><%= site.livestreamDescription %></p>
                 </div>
+
+                <!-- Inline Livestream Settings Drawer -->
+                <details id="livestream-settings-drawer" class="bg-zinc-900/90 rounded-xl p-6 border border-white/10">
+                    <summary class="cursor-pointer text-xs font-bold uppercase tracking-widest text-zinc-200 flex items-center justify-between list-none">
+                        <span class="inline-flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary text-lg" aria-hidden="true">settings_input_antenna</span>
+                            Pengaturan Siaran Langsung
+                        </span>
+                        <span class="text-zinc-400 font-normal normal-case tracking-normal">Kelola URL &amp; Status</span>
+                    </summary>
+                    <form action="/live-streaming/settings" method="post" class="mt-5 pt-5 border-t border-white/10 space-y-4">
+                        <div>
+                            <label for="ls-title" class="block text-xs font-semibold text-zinc-300 mb-1.5">Judul Siaran</label>
+                            <input id="ls-title" name="livestreamTitle" type="text" value="<%= site.livestreamTitle %>"
+                                class="w-full rounded-md bg-black/50 border border-white/15 text-white text-sm px-3.5 py-2 focus:ring-primary focus:border-primary">
+                        </div>
+                        <div>
+                            <label for="ls-embed-url" class="block text-xs font-semibold text-zinc-300 mb-1.5">URL Embed (YouTube Live / Vimeo / MP4)</label>
+                            <input id="ls-embed-url" name="livestreamEmbedUrl" type="url" value="<%= site.livestreamEmbedUrl || '' %>"
+                                placeholder="https://www.youtube.com/watch?v=... atau https://vimeo.com/..."
+                                class="w-full rounded-md bg-black/50 border border-white/15 text-white text-sm px-3.5 py-2 focus:ring-primary focus:border-primary">
+                        </div>
+                        <label class="inline-flex items-center gap-2.5 text-sm text-zinc-200 cursor-pointer">
+                            <input type="checkbox" name="livestreamIsActive" value="1" <%= site.livestreamIsActive ? 'checked' : '' %>
+                                class="rounded border-white/25 bg-black/40 text-primary focus:ring-primary">
+                            <span>Tampilkan indikator LIVE aktif di header</span>
+                        </label>
+                        <div class="flex flex-wrap items-center gap-3 pt-2">
+                            <button type="submit" class="px-5 py-2.5 rounded-md bg-primary text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition-all">Simpan Siaran</button>
+                            <a href="/kustomizer#livestream" class="text-xs text-zinc-400 hover:text-white underline underline-offset-4">Buka di Kustomizer Lengkap →</a>
+                        </div>
+                    </form>
+                </details>
             </div>
 
             <div class="lg:col-span-4 flex flex-col gap-8">
-                <div class="bg-[#1a1a1a] border border-white/5 rounded-3xl overflow-hidden flex flex-col h-full min-h-[460px] shadow-xl">
-                    <div class="bg-[#222] px-6 py-4 border-b border-white/5 flex items-center justify-between">
-                        <h3 class="font-black text-sm uppercase tracking-tighter">Live Updates</h3>
-                        <span class="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded font-bold">ACTIVE</span>
+                <div class="bg-zinc-900/90 border border-white/10 rounded-xl overflow-hidden flex flex-col shadow-xl">
+                    <div class="bg-black/40 px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-white">Laporan Terkini</h3>
+                        <span class="text-[11px] text-amber-400 font-semibold">Redaksi</span>
                     </div>
-                    <div class="p-6 space-y-6 flex-1">
+                    <div class="p-5 divide-y divide-white/10 flex-1">
                         <% for (const u of liveUpdates) { %>
-                            <div class="flex gap-4 group">
-                                <div class="w-1 h-auto bg-primary/20 group-hover:bg-primary transition-colors rounded-full"></div>
-                                <div>
-                                    <time datetime="<%= u.publishedAt %>" class="text-[10px] font-bold text-gray-500 uppercase mb-1 block"><%= u.timeAgo %></time>
-                                    <a href="<%= u.url %>" class="text-sm font-bold text-gray-200 hover:text-primary transition-colors line-clamp-2"><%= u.title %></a>
-                                </div>
+                            <div class="py-4 first:pt-0 last:pb-0">
+                                <time datetime="<%= u.publishedAt %>" class="text-[11px] text-zinc-400 tabular-nums block mb-1"><%= u.timeAgo %> · <%= u.categoryObj.name %></time>
+                                <a href="<%= u.url %>" class="font-heading text-sm font-bold text-zinc-100 hover:text-amber-300 transition-colors line-clamp-2 leading-snug"><%= u.title %></a>
                             </div>
                         <% } %>
-                    </div>
-                    <div class="p-4 bg-[#151515] text-center">
-                        <p class="text-[10px] text-gray-500 font-medium">Pembaruan otomatis dari arus berita terbaru</p>
                     </div>
                 </div>
             </div>

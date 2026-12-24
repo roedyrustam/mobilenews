@@ -1,41 +1,60 @@
 <%
-const encodedUrl = encodeURIComponent(typeof shareUrl !== 'undefined' ? shareUrl : '/');
+const rawShareUrl = typeof shareUrl !== 'undefined' ? shareUrl : '/';
+const encodedUrl = encodeURIComponent(rawShareUrl);
 const encodedTitle = encodeURIComponent(typeof shareTitle !== 'undefined' ? shareTitle : site.name);
 const v = typeof variant !== 'undefined' ? variant : 'compact';
 const networks = [
-  { label: 'Facebook', url: 'https://www.facebook.com/sharer/sharer.php?u=' + encodedUrl, icon: 'ri-facebook-fill', color: 'bg-[#1877F2] text-white' },
-  { label: 'X', url: 'https://twitter.com/intent/tweet?text=' + encodedTitle + '&url=' + encodedUrl, icon: 'ri-twitter-x-fill', color: 'bg-black text-white dark:bg-white dark:text-black' },
-  { label: 'WhatsApp', url: 'https://api.whatsapp.com/send?text=' + encodedTitle + '%20' + encodedUrl, icon: 'ri-whatsapp-line', color: 'bg-[#25D366] text-white' },
-  { label: 'LinkedIn', url: 'https://www.linkedin.com/shareArticle?mini=true&url=' + encodedUrl + '&title=' + encodedTitle, icon: 'ri-linkedin-fill', color: 'bg-[#0A66C2] text-white' },
+  { label: 'Facebook', url: 'https://www.facebook.com/sharer/sharer.php?u=' + encodedUrl, icon: 'ri-facebook-fill' },
+  { label: 'X', url: 'https://twitter.com/intent/tweet?text=' + encodedTitle + '&url=' + encodedUrl, icon: 'ri-twitter-x-fill' },
+  { label: 'WhatsApp', url: 'https://api.whatsapp.com/send?text=' + encodedTitle + '%20' + encodedUrl, icon: 'ri-whatsapp-line' },
+  { label: 'LinkedIn', url: 'https://www.linkedin.com/shareArticle?mini=true&url=' + encodedUrl + '&title=' + encodedTitle, icon: 'ri-linkedin-fill' },
 ];
 %>
 <% if (v === 'full') { %>
-    <div class="static-social-share mt-8 mb-4 p-6 bg-gray-50 dark:bg-white/5 rounded-2xl border border-gray-100 dark:border-white/5 flex flex-col sm:flex-row items-center justify-between gap-6">
-        <div class="flex items-center gap-3">
-            <div class="size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">share</span>
-            </div>
-            <div>
-                <h4 class="text-sm font-black uppercase tracking-wider dark:text-white">Bagikan Berita</h4>
-                <p class="text-[11px] text-gray-500 dark:text-gray-400 font-medium">Bantu sebarkan informasi bermanfaat ini.</p>
-            </div>
+    <div class="static-social-share mt-8 mb-4 p-5 bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div>
+            <h4 class="font-heading text-base font-bold text-stone-950 dark:text-white">Bagikan Artikel</h4>
+            <p class="text-xs text-stone-500 dark:text-zinc-400">Sebarkan laporan ini ke jaringan Anda.</p>
         </div>
-        <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <% for (const net of networks) { %>
                 <a href="<%= net.url %>" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ke <%= net.label %>"
-                    class="flex-1 sm:flex-none h-11 px-4 flex items-center justify-center gap-2 rounded-xl <%= net.color %> hover:brightness-110 active:scale-95 transition-all shadow-sm">
-                    <i class="<%= net.icon %> text-lg" aria-hidden="true"></i>
-                    <span class="text-xs font-bold"><%= net.label %></span>
+                    class="h-9 px-3.5 inline-flex items-center justify-center gap-1.5 rounded-md border border-stone-200 dark:border-zinc-700 text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors text-xs font-semibold">
+                    <i class="<%= net.icon %> text-base" aria-hidden="true"></i>
+                    <span><%= net.label %></span>
                 </a>
             <% } %>
+            <button type="button" data-copy-url="<%= rawShareUrl %>"
+                class="h-9 px-3.5 inline-flex items-center justify-center gap-1.5 rounded-md bg-stone-900 dark:bg-primary text-white text-xs font-semibold hover:opacity-90 transition-opacity">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">link</span>
+                <span>Salin Tautan</span>
+            </button>
         </div>
     </div>
+    <script>
+        document.querySelectorAll('[data-copy-url]').forEach(function (btn) {
+            if (btn.dataset.bound) return;
+            btn.dataset.bound = '1';
+            btn.addEventListener('click', function () {
+                var url = btn.getAttribute('data-copy-url') || window.location.href;
+                var label = btn.querySelector('span:last-child');
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(url).then(function () {
+                        if (label) {
+                            label.textContent = 'Tersalin';
+                            setTimeout(function () { label.textContent = 'Salin Tautan'; }, 1800);
+                        }
+                    }).catch(function () {});
+                }
+            });
+        });
+    </script>
 <% } else { %>
     <div class="static-social-share inline-flex items-center gap-1.5" role="group" aria-label="Bagikan artikel ini">
         <% for (const net of networks) { %>
             <a href="<%= net.url %>" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ke <%= net.label %>"
-                class="inline-flex size-9 items-center justify-center rounded-full shadow-sm hover:brightness-110 hover:-translate-y-0.5 transition-all <%= net.color %>">
-                <i class="<%= net.icon %> text-base" aria-hidden="true"></i>
+                class="inline-flex size-8 items-center justify-center rounded-md border border-stone-200 dark:border-zinc-700 text-stone-600 dark:text-zinc-300 hover:border-primary hover:text-primary transition-colors">
+                <i class="<%= net.icon %> text-sm" aria-hidden="true"></i>
             </a>
         <% } %>
     </div>

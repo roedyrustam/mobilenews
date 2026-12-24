@@ -1,0 +1,119 @@
+<% if (site.consentEnable) { %>
+<aside
+    data-mobilenews-consent-banner
+    hidden
+    role="dialog"
+    aria-modal="false"
+    aria-labelledby="mobilenews-consent-title"
+    class="fixed inset-x-0 bottom-16 xl:bottom-4 z-[90] px-4 pointer-events-none">
+    <div class="max-w-3xl mx-auto pointer-events-auto bg-white dark:bg-zinc-900 border border-stone-300 dark:border-zinc-700 rounded-xl shadow-2xl overflow-hidden">
+        <div class="p-5 sm:p-6">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h2 id="mobilenews-consent-title" tabindex="-1" class="font-heading text-lg font-bold text-stone-900 dark:text-white focus:outline-none">
+                        <%= site.consentBannerTitle %>
+                    </h2>
+                    <p class="mt-1.5 text-xs sm:text-sm text-stone-600 dark:text-zinc-300 leading-relaxed max-w-2xl">
+                        <%= site.consentBannerText %>
+                    </p>
+                </div>
+                <button type="button" id="mn-consent-close" aria-label="Tutup panel cookie"
+                    class="p-1.5 -mt-1 -mr-1 text-stone-400 hover:text-stone-700 dark:hover:text-white rounded-md transition-colors shrink-0">
+                    <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
+                </button>
+            </div>
+
+            <!-- Granular preferences panel -->
+            <div id="mn-consent-prefs" hidden class="mt-5 pt-4 border-t border-stone-200 dark:border-zinc-800 space-y-3">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <p class="text-sm font-semibold text-stone-900 dark:text-white">Cookie Esensial</p>
+                        <p class="text-xs text-stone-500 dark:text-zinc-400">Diperlukan agar navigasi, tema gelap/terang, dan formulir situs berjalan.</p>
+                    </div>
+                    <span class="text-xs font-semibold text-stone-500 dark:text-zinc-400 shrink-0">Selalu aktif</span>
+                </div>
+
+                <label class="flex items-center justify-between gap-4 cursor-pointer pt-2 border-t border-stone-100 dark:border-zinc-800/70">
+                    <div>
+                        <span class="block text-sm font-semibold text-stone-900 dark:text-white">Fungsional</span>
+                        <span class="block text-xs text-stone-500 dark:text-zinc-400">Mengaktifkan cuaca lokal dan deteksi wilayah otomatis.</span>
+                    </div>
+                    <input type="checkbox" data-mobilenews-consent-category="functional"
+                        class="size-4 rounded border-stone-300 text-primary focus:ring-primary shrink-0">
+                </label>
+
+                <label class="flex items-center justify-between gap-4 cursor-pointer pt-2 border-t border-stone-100 dark:border-zinc-800/70">
+                    <div>
+                        <span class="block text-sm font-semibold text-stone-900 dark:text-white">Analitik</span>
+                        <span class="block text-xs text-stone-500 dark:text-zinc-400">Membantu redaksi memahami topik yang paling diminati pembaca.</span>
+                    </div>
+                    <input type="checkbox" data-mobilenews-consent-category="analytics"
+                        class="size-4 rounded border-stone-300 text-primary focus:ring-primary shrink-0">
+                </label>
+
+                <label class="flex items-center justify-between gap-4 cursor-pointer pt-2 border-t border-stone-100 dark:border-zinc-800/70">
+                    <div>
+                        <span class="block text-sm font-semibold text-stone-900 dark:text-white">Pemasaran</span>
+                        <span class="block text-xs text-stone-500 dark:text-zinc-400">Menyesuaikan rekomendasi konten dan sponsor relevan.</span>
+                    </div>
+                    <input type="checkbox" data-mobilenews-consent-category="marketing"
+                        class="size-4 rounded border-stone-300 text-primary focus:ring-primary shrink-0">
+                </label>
+            </div>
+
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <button type="button" id="mn-consent-toggle-prefs" aria-expanded="false" aria-controls="mn-consent-prefs"
+                    class="text-xs font-semibold text-stone-600 dark:text-zinc-300 hover:text-primary underline underline-offset-4">
+                    Atur Preferensi
+                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" data-mobilenews-consent-reject
+                        class="px-3.5 py-2 rounded-md border border-stone-300 dark:border-zinc-700 text-xs font-semibold text-stone-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 transition-colors">
+                        Hanya Esensial
+                    </button>
+                    <button type="button" id="mn-consent-save-btn" data-mobilenews-consent-save hidden
+                        class="px-3.5 py-2 rounded-md border border-primary text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors">
+                        Simpan Pilihan
+                    </button>
+                    <button type="button" data-mobilenews-consent-accept
+                        class="px-4 py-2 rounded-md bg-primary text-white text-xs font-semibold hover:brightness-110 transition-all">
+                        Terima Semua
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<script>
+    (function () {
+        var banner = document.querySelector('[data-mobilenews-consent-banner]');
+        if (!banner || !window.mobilenewsConsent) return;
+
+        var prefs = document.getElementById('mn-consent-prefs');
+        var toggleBtn = document.getElementById('mn-consent-toggle-prefs');
+        var saveBtn = document.getElementById('mn-consent-save-btn');
+        var closeBtn = document.getElementById('mn-consent-close');
+
+        if (!window.mobilenewsConsent.hasChoice()) {
+            banner.hidden = false;
+        }
+
+        if (toggleBtn && prefs) {
+            toggleBtn.addEventListener('click', function () {
+                var open = prefs.hidden;
+                prefs.hidden = !open;
+                if (saveBtn) saveBtn.hidden = !open;
+                toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                toggleBtn.textContent = open ? 'Sembunyikan Preferensi' : 'Atur Preferensi';
+            });
+        }
+
+        if (closeBtn) {
+            closeBtn.addEventListener('click', function () {
+                banner.hidden = true;
+            });
+        }
+    })();
+</script>
+<% } %>
