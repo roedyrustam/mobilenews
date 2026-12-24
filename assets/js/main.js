@@ -874,15 +874,172 @@
     }
 
     /* ---------------------------------------------------------------
-     * PWA service worker (manifest link is printed by inc/pwa.php)
+     * PWA service worker + install prompt + update notification
      * ------------------------------------------------------------- */
     function initPWA() {
         if (!config.sw_url || !('serviceWorker' in navigator) || !window.isSecureContext) {
             return;
         }
+
+        var deferredPrompt = null;
+        var updateBanner   = null;
+
+        // ── Register SW ────────────────────────────────────────────
         window.addEventListener('load', function () {
-            navigator.serviceWorker.register(config.sw_url).catch(function () { /* ignore */ });
+            navigator.serviceWorker.register(config.sw_url, { scope: '/' })
+                .then(function (reg) {
+
+                    // Check for waiting SW (new version available).
+                    function checkForWaiting() {
+                        if (reg.waiting) {
+                            showUpdateBanner(reg.waiting);
+                        }
+                    }
+
+                    checkForWaiting();
+                    reg.addEventListener('updatefound', function () {
+                        var newWorker = reg.installing;
+                        if (!newWorker) return;
+                        newWorker.addEventListener('statechange', function () {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                showUpdateBanner(newWorker);
+                            }
+                        });
+                    });
+
+                    // Auto-check for updates every 60 minutes.
+                    setInterval(function () { reg.update(); }, 60 * 60 * 1000);
+
+                    // Reload when SW activates new version.
+                    var refreshing = false;
+                    navigator.serviceWorker.addEventListener('controllerchange', function () {
+                        if (!refreshing) {
+                            refreshing = true;
+                            window.location.reload();
+                        }
+                    });
+                })
+                .catch(function () { /* SW registration failed — ignore */ });
         });
+
+        // ── Request persistent storage (prevent eviction on mobile) ─
+        if (navigator.storage && navigator.storage.persist) {
+            navigator.storage.persist().catch(function () {});
+        }
+
+        // ── Install prompt (A2HS) ───────────────────────────────────
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            deferredPrompt = e;
+            showInstallChip();
+        });
+
+        window.addEventListener('appinstalled', function () {
+            deferredPrompt = null;
+            hideInstallChip();
+        });
+
+        // ── Show "Update tersedia" banner ───────────────────────────
+        function showUpdateBanner(worker) {
+            if (updateBanner) return;
+            updateBanner = document.createElement('div');
+            updateBanner.id = 'mn-pwa-update-bar';
+            updateBanner.setAttribute('role', 'status');
+            updateBanner.setAttribute('aria-live', 'polite');
+            updateBanner.style.cssText = [
+                'position:fixed', 'bottom:0', 'left:0', 'right:0', 'z-index:9998',
+                'background:var(--color-primary,#168098)', 'color:#fff',
+                'padding:.75rem 1.25rem', 'display:flex', 'align-items:center',
+                'justify-content:space-between', 'gap:1rem',
+                'font-family:inherit', 'font-size:.875rem', 'font-weight:600',
+                'box-shadow:0 -4px 16px rgba(0,0,0,.2)',
+            ].join(';');
+
+            var msg = document.createElement('span');
+            msg.textContent = 'Versi baru tersedia.';
+
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = 'Perbarui Sekarang';
+            btn.style.cssText = [
+                'background:rgba(255,255,255,.2)', 'border:1px solid rgba(255,255,255,.4)',
+                'color:#fff', 'padding:.375rem .875rem', 'border-radius:.5rem',
+                'cursor:pointer', 'font-weight:700', 'font-size:.8125rem',
+                'white-space:nowrap',
+            ].join(';');
+
+            var close = document.createElement('button');
+            close.type = 'button';
+            close.setAttribute('aria-label', 'Tutup');
+            close.textContent = '✕';
+            close.style.cssText = 'background:none;border:none;color:#fff;cursor:pointer;font-size:1rem;padding:.25rem;';
+
+            btn.addEventListener('click', function () {
+                worker.postMessage({ type: 'SKIP_WAITING' });
+            });
+            close.addEventListener('click', function () {
+                if (updateBanner && updateBanner.parentNode) {
+                    updateBanner.parentNode.removeChild(updateBanner);
+                }
+                updateBanner = null;
+            });
+
+            updateBanner.appendChild(msg);
+            updateBanner.appendChild(btn);
+            updateBanner.appendChild(close);
+            document.body.appendChild(updateBanner);
+        }
+
+        // ── Install chip (A2HS) ─────────────────────────────────────
+        function showInstallChip() {
+            if (document.getElementById('mn-pwa-install-chip')) return;
+            var chip = document.createElement('div');
+            chip.id = 'mn-pwa-install-chip';
+            chip.style.cssText = [
+                'position:fixed', 'bottom:5rem', 'right:1rem', 'z-index:9997',
+                'background:var(--color-primary,#168098)', 'color:#fff',
+                'border-radius:9999px', 'padding:.625rem 1.125rem',
+                'font-size:.8125rem', 'font-weight:700', 'cursor:pointer',
+                'box-shadow:0 4px 16px rgba(0,0,0,.2)', 'display:flex',
+                'align-items:center', 'gap:.5rem',
+                'transition:transform .15s ease,opacity .15s ease',
+            ].join(';');
+            chip.setAttribute('role', 'button');
+            chip.setAttribute('aria-label', 'Install aplikasi');
+            chip.setAttribute('tabindex', '0');
+            chip.innerHTML = '<span style="font-size:1.1rem">⬇</span> Pasang Aplikasi';
+
+            function triggerInstall() {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(function () {
+                    deferredPrompt = null;
+                    if (chip.parentNode) chip.parentNode.removeChild(chip);
+                });
+            }
+
+            chip.addEventListener('click', triggerInstall);
+            chip.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerInstall(); }
+            });
+            document.body.appendChild(chip);
+
+            // Auto-hide after 8 seconds if not interacted with
+            setTimeout(function () {
+                if (chip.parentNode) {
+                    chip.style.opacity = '0';
+                    chip.style.transform = 'translateY(8px)';
+                    setTimeout(function () {
+                        if (chip.parentNode) chip.parentNode.removeChild(chip);
+                    }, 300);
+                }
+            }, 8000);
+        }
+
+        function hideInstallChip() {
+            var chip = document.getElementById('mn-pwa-install-chip');
+            if (chip && chip.parentNode) chip.parentNode.removeChild(chip);
+        }
     }
 
     /* Icon fonts render ligature text; hide decorative icons from assistive tech. */
