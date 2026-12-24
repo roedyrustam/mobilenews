@@ -156,6 +156,29 @@
             white-space: nowrap;
             flex-shrink: 0;
         }
+        html[data-focus-mode="true"] .site-header,
+        html[data-focus-mode="true"] #secondary,
+        html[data-focus-mode="true"] #newsletter-footer,
+        html[data-focus-mode="true"] #colophon,
+        html[data-focus-mode="true"] footer.site-footer,
+        html[data-focus-mode="true"] #mobile-bottom-nav,
+        html[data-focus-mode="true"] [aria-label="Berita Terkait"],
+        html[data-focus-mode="true"] .mn-focus-hide {
+            display: none !important;
+        }
+        html[data-focus-mode="true"] .mn-article-layout {
+            display: block !important;
+        }
+        html[data-focus-mode="true"] .mn-article-col {
+            max-width: 740px;
+            margin-left: auto;
+            margin-right: auto;
+            padding-top: 2.5rem;
+            padding-bottom: 4rem;
+        }
+        html[data-focus-mode="true"] #mn-exit-focus {
+            display: inline-flex !important;
+        }
     </style>
 
     <script>
@@ -459,7 +482,7 @@
 
     <!-- Breaking News Ticker -->
     <% if (site.tickerEnable && tickerPosts.length) { %>
-        <div class="bg-stone-900 dark:bg-zinc-900 text-stone-100 border-b border-stone-800 py-2 px-4 lg:px-10 overflow-hidden">
+        <div class="mn-focus-hide bg-stone-900 dark:bg-zinc-900 text-stone-100 border-b border-stone-800 py-2 px-4 lg:px-10 overflow-hidden">
             <div class="max-w-[1440px] mx-auto flex items-center gap-4">
                 <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400 shrink-0 whitespace-nowrap"><%= site.tickerTitle %></span>
                 <span class="text-stone-600 shrink-0" aria-hidden="true">|</span>

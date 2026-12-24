@@ -2,7 +2,7 @@
 
 <main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-8 lg:py-10">
     <!-- Breadcrumbs -->
-    <nav aria-label="Breadcrumb" class="flex items-center gap-2 mb-6 text-xs text-stone-500 dark:text-zinc-400 overflow-hidden whitespace-nowrap">
+    <nav aria-label="Breadcrumb" class="mn-focus-hide flex items-center gap-2 mb-6 text-xs text-stone-500 dark:text-zinc-400 overflow-hidden whitespace-nowrap">
         <a class="hover:text-primary transition-colors shrink-0" href="/">Beranda</a>
         <span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>
         <a class="hover:text-primary transition-colors shrink-0" href="/kategori/<%= post.categoryObj.slug %>"><%= post.categoryObj.name %></a>
@@ -10,8 +10,8 @@
         <span class="truncate"><%= post.title %></span>
     </nav>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
-        <article class="lg:col-span-8 xl:col-span-9">
+    <div class="mn-article-layout grid grid-cols-1 lg:grid-cols-12 gap-12">
+        <article class="mn-article-col lg:col-span-8 xl:col-span-9">
             <div class="flex flex-wrap items-center gap-2 text-xs mb-3">
                 <a href="/kategori/<%= post.categoryObj.slug %>" class="font-bold uppercase tracking-widest text-primary hover:underline">
                     <%= post.categoryObj.name %>
@@ -98,12 +98,98 @@
                 <% } %>
             </figure>
 
+            <!-- Reader Controls: Text Size & Focus Mode -->
+            <div class="max-w-prose mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 py-2.5 border-b border-stone-200 dark:border-zinc-800 text-xs">
+                <div class="inline-flex items-center gap-1" role="group" aria-label="Ukuran teks artikel">
+                    <span class="text-stone-500 dark:text-zinc-400 mr-1.5">Ukuran Teks</span>
+                    <button type="button" data-font-size="sm" class="px-2.5 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary transition-colors">A−</button>
+                    <button type="button" data-font-size="md" class="px-2.5 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary transition-colors">A</button>
+                    <button type="button" data-font-size="lg" class="px-2.5 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary transition-colors">A+</button>
+                </div>
+                <button type="button" id="mn-focus-toggle" aria-pressed="false"
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors">
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">menu_book</span>
+                    <span>Mode Fokus</span>
+                </button>
+            </div>
+
+            <button type="button" id="mn-exit-focus" hidden
+                class="fixed top-5 right-5 z-[95] hidden items-center gap-1.5 px-4 py-2 rounded-md bg-stone-900 dark:bg-zinc-100 text-white dark:text-stone-900 text-xs font-semibold shadow-xl hover:opacity-90">
+                <span class="material-symbols-outlined text-base" aria-hidden="true">close_fullscreen</span>
+                <span>Keluar Mode Fokus</span>
+            </button>
+
             <!-- Article Body -->
-            <div class="entry-content prose prose-lg dark:prose-invert max-w-prose mx-auto leading-[1.8] text-stone-800 dark:text-zinc-200">
+            <div id="mn-article-body" class="entry-content prose prose-lg dark:prose-invert max-w-prose mx-auto leading-[1.8] text-stone-800 dark:text-zinc-200 transition-all">
                 <% post.content.forEach((paragraph, index) => { %>
                     <p class="<%= index === 0 && site.singleDropCap ? 'first-letter:font-heading first-letter:text-5xl first-letter:font-bold first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:leading-none first-letter:text-stone-950 dark:first-letter:text-white' : '' %>"><%= paragraph %></p>
                 <% }) %>
             </div>
+
+            <script>
+                (function () {
+                    var KEY = 'mobilenews_reader_v1';
+                    var body = document.getElementById('mn-article-body');
+                    var root = document.documentElement;
+                    var focusBtn = document.getElementById('mn-focus-toggle');
+                    var exitBtn = document.getElementById('mn-exit-focus');
+                    var sizeButtons = document.querySelectorAll('[data-font-size]');
+                    var sizeMap = { sm: 'prose-base', md: 'prose-lg', lg: 'prose-xl' };
+
+                    var prefs = { size: 'md', focus: false };
+                    try {
+                        var raw = JSON.parse(localStorage.getItem(KEY) || '{}');
+                        if (raw && sizeMap[raw.size]) prefs.size = raw.size;
+                    } catch (e) {}
+
+                    function applySize(size) {
+                        if (!body || !sizeMap[size]) return;
+                        body.classList.remove('prose-base', 'prose-lg', 'prose-xl');
+                        body.classList.add(sizeMap[size]);
+                        sizeButtons.forEach(function (btn) {
+                            var active = btn.getAttribute('data-font-size') === size;
+                            btn.classList.toggle('bg-primary', active);
+                            btn.classList.toggle('text-white', active);
+                            btn.classList.toggle('border-primary', active);
+                            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                        });
+                        prefs.size = size;
+                        try { localStorage.setItem(KEY, JSON.stringify({ size: size })); } catch (e) {}
+                    }
+
+                    function setFocus(on) {
+                        if (on) root.setAttribute('data-focus-mode', 'true');
+                        else root.removeAttribute('data-focus-mode');
+                        if (focusBtn) {
+                            focusBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                            focusBtn.classList.toggle('bg-primary', on);
+                            focusBtn.classList.toggle('text-white', on);
+                            focusBtn.classList.toggle('border-primary', on);
+                        }
+                        if (exitBtn) exitBtn.hidden = !on;
+                    }
+
+                    applySize(prefs.size);
+                    sizeButtons.forEach(function (btn) {
+                        btn.addEventListener('click', function () {
+                            applySize(btn.getAttribute('data-font-size'));
+                        });
+                    });
+                    if (focusBtn) {
+                        focusBtn.addEventListener('click', function () {
+                            setFocus(root.getAttribute('data-focus-mode') !== 'true');
+                        });
+                    }
+                    if (exitBtn) {
+                        exitBtn.addEventListener('click', function () { setFocus(false); });
+                    }
+                    document.addEventListener('keydown', function (e) {
+                        if (e.key === 'Escape' && root.getAttribute('data-focus-mode') === 'true') {
+                            setFocus(false);
+                        }
+                    });
+                })();
+            </script>
 
             <!-- Tags -->
             <div class="max-w-prose mx-auto flex flex-wrap items-center gap-x-4 gap-y-2 mt-10 pt-6 border-t border-stone-200 dark:border-zinc-800 text-xs">
@@ -114,7 +200,7 @@
             </div>
 
             <!-- Newsletter -->
-            <div class="max-w-prose mx-auto mt-10 bg-stone-900 dark:bg-zinc-900 border border-stone-800 dark:border-zinc-700 p-7 rounded-xl text-white flex flex-col sm:flex-row items-center gap-6">
+            <div class="mn-focus-hide max-w-prose mx-auto mt-10 bg-stone-900 dark:bg-zinc-900 border border-stone-800 dark:border-zinc-700 p-7 rounded-xl text-white flex flex-col sm:flex-row items-center gap-6">
                 <div class="flex-1 text-center sm:text-left">
                     <h3 class="font-heading text-xl font-bold mb-1">Jangan Lewatkan Berita Penting</h3>
                     <p class="text-zinc-300 text-xs leading-relaxed">Ringkasan berita terbaik Indonesia langsung di inbox Anda setiap pagi.</p>
@@ -129,7 +215,7 @@
 
             <!-- Author Bio -->
             <% if (site.singleShowAuthorBio) { %>
-            <div class="max-w-prose mx-auto mt-10 p-6 bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-xl flex flex-col sm:flex-row gap-5 items-center sm:items-start text-center sm:text-left">
+            <div class="mn-focus-hide max-w-prose mx-auto mt-10 p-6 bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-xl flex flex-col sm:flex-row gap-5 items-center sm:items-start text-center sm:text-left">
                 <div class="size-16 shrink-0 rounded-full flex items-center justify-center text-white text-xl font-bold" style="background:<%= post.author.bg %>">
                     <%= post.author.initials %>
                 </div>
@@ -141,12 +227,12 @@
             </div>
             <% } %>
 
-            <div class="max-w-prose mx-auto mt-8">
+            <div class="mn-focus-hide max-w-prose mx-auto mt-8">
                 <%- include('partials/social-share', { shareUrl, shareTitle: post.title, variant: 'full' }) %>
             </div>
 
             <!-- Comments Section -->
-            <section id="comments" class="max-w-prose mx-auto mt-14 pt-10 border-t border-stone-200 dark:border-zinc-800">
+            <section id="comments" class="mn-focus-hide max-w-prose mx-auto mt-14 pt-10 border-t border-stone-200 dark:border-zinc-800">
                 <h3 class="font-heading text-2xl font-bold mb-6 text-stone-950 dark:text-white">Komentar <span class="text-stone-400 font-normal tabular-nums">(<%= comments.length %>)</span></h3>
                 <% if (commentStatus === 'success') { %>
                     <div class="mb-6 p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-md text-sm font-medium" role="status">Komentar Anda berhasil ditambahkan.</div>

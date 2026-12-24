@@ -1,5 +1,7 @@
 import express from 'express';
 import path from 'node:path';
+import dns from 'node:dns/promises';
+import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
 import {
@@ -67,6 +69,153 @@ const upload = multer({
 });
 
 const ajaxFormParser = multer().none();
+
+const backupUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 1 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    cb(null, file.mimetype === 'application/json' || /\.json$/i.test(file.originalname || ''));
+  },
+});
+
+const RSS_PRESETS = [
+  { name: 'ANTARA News — Terkini', url: 'https://www.antaranews.com/rss/terkini.xml', category: 'nasional' },
+  { name: 'ANTARA News — Tekno', url: 'https://www.antaranews.com/rss/tekno.xml', category: 'teknologi' },
+  { name: 'ANTARA News — Ekonomi', url: 'https://www.antaranews.com/rss/ekonomi.xml', category: 'ekonomi' },
+  { name: 'CNN Indonesia — Nasional', url: 'https://www.cnnindonesia.com/nasional/rss', category: 'nasional' },
+];
+
+function isPrivateOrReservedIp(ip) {
+  const family = net.isIP(ip);
+  if (family === 4) {
+    const parts = ip.split('.').map((n) => Number.parseInt(n, 10));
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (family === 6) {
+    const low = ip.toLowerCase();
+    if (low === '::1' || low === '::' || low.startsWith('fe80:') || low.startsWith('fc') || low.startsWith('fd')) return true;
+    const mapped = low.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return isPrivateOrReservedIp(mapped[1]);
+    return false;
+  }
+  return true;
+}
+
+async function validateExternalFeedUrl(rawUrl) {
+  let u;
+  try {
+    u = new URL(String(rawUrl || '').trim());
+  } catch {
+    throw new Error('Format URL feed tidak valid.');
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') {
+    throw new Error('Hanya URL HTTP/HTTPS yang diizinkan.');
+  }
+  if (u.username || u.password) {
+    throw new Error('URL dengan kredensial tidak diizinkan.');
+  }
+  const host = u.hostname.toLowerCase();
+  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) {
+    throw new Error('Alamat host internal tidak diizinkan.');
+  }
+  if (net.isIP(host)) {
+    if (isPrivateOrReservedIp(host)) throw new Error('Alamat IP privat tidak diizinkan.');
+    return u;
+  }
+  let records;
+  try {
+    records = await dns.lookup(host, { all: true, verbatim: true });
+  } catch {
+    throw new Error('Domain feed tidak dapat dijangkau.');
+  }
+  if (!records.length || records.some((r) => isPrivateOrReservedIp(r.address))) {
+    throw new Error('Tujuan alamat jaringan feed tidak diizinkan.');
+  }
+  return u;
+}
+
+function decodeXmlEntities(str) {
+  return String(str || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => {
+      const code = Number.parseInt(n, 10);
+      return Number.isFinite(code) && code > 0 && code < 0x10ffff ? String.fromCodePoint(code) : '';
+    });
+}
+
+function stripHtmlToText(str) {
+  return decodeXmlEntities(str)
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractTag(block, tagName) {
+  const re = new RegExp(`<${tagName}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tagName}>`, 'i');
+  const m = block.match(re);
+  return m ? m[1] : '';
+}
+
+function parseRssOrAtom(xml, maxItems = 12) {
+  const text = String(xml || '');
+  const items = [];
+  const rssBlocks = [...text.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)].map((m) => m[1]);
+  const atomBlocks = rssBlocks.length
+    ? []
+    : [...text.matchAll(/<entry(?:\s[^>]*)?>([\s\S]*?)<\/entry>/gi)].map((m) => m[1]);
+  const blocks = rssBlocks.length ? rssBlocks : atomBlocks;
+
+  for (const block of blocks.slice(0, maxItems)) {
+    const title = stripHtmlToText(extractTag(block, 'title')).slice(0, 160);
+    if (!title) continue;
+
+    let link = stripHtmlToText(extractTag(block, 'link'));
+    if (!link) {
+      const hrefMatch = block.match(/<link[^>]*href=["']([^"']+)["'][^>]*>/i);
+      if (hrefMatch) link = decodeXmlEntities(hrefMatch[1]).trim();
+    }
+    const safeLink = safeUrl(link);
+
+    const rawDesc =
+      extractTag(block, 'description') ||
+      extractTag(block, 'content:encoded') ||
+      extractTag(block, 'summary') ||
+      extractTag(block, 'content');
+    const summary = stripHtmlToText(rawDesc).slice(0, 480);
+
+    const rawDate = extractTag(block, 'pubDate') || extractTag(block, 'published') || extractTag(block, 'updated');
+    const parsedDate = rawDate ? new Date(stripHtmlToText(rawDate)) : null;
+    const pubDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate.toISOString() : new Date().toISOString();
+
+    let imageUrl = '';
+    const mediaMatch = block.match(/<(?:media:content|media:thumbnail|enclosure)[^>]*url=["']([^"']+)["'][^>]*>/i);
+    if (mediaMatch) {
+      const candidate = decodeXmlEntities(mediaMatch[1]).trim();
+      if (/\.(jpe?g|png|webp|gif)(\?|$)/i.test(candidate) || /image/i.test(mediaMatch[0])) {
+        imageUrl = safeUrl(candidate);
+      }
+    }
+
+    items.push({ title, link: safeLink, summary, pubDate, imageUrl });
+  }
+  return items;
+}
+
+const RSS_PREVIEW_CACHE = new Map();
 
 function escXml(str) {
   return String(str ?? '')
@@ -693,17 +842,32 @@ app.get('/kirim-berita', (req, res) => {
 // --- Editorial Dashboard (CMS) ---
 app.get('/dashboard-penulis', (req, res) => {
   const totalViews = POSTS.reduce((sum, p) => sum + (p.views || 0), 0);
-  const tab = ['artikel', 'draf', 'video', 'komentar', 'subscriber'].includes(req.query.tab) ? req.query.tab : 'artikel';
+  const tab = ['artikel', 'draf', 'video', 'komentar', 'subscriber', 'rss', 'backup'].includes(req.query.tab)
+    ? req.query.tab
+    : 'artikel';
   const notice = typeof req.query.notice === 'string' ? req.query.notice : '';
   const editVideoId = Number.parseInt(String(req.query.editVideo || '0'), 10);
   const editingVideo = editVideoId > 0 ? VIDEOS.find((v) => v.id === editVideoId) || null : null;
   const allComments = listAllComments();
+  const rssError = typeof req.query.rssError === 'string' ? req.query.rssError : '';
+  const rssKey = typeof req.query.rssKey === 'string' ? req.query.rssKey : '';
+  const rssPreview = rssKey ? RSS_PREVIEW_CACHE.get(rssKey) || null : null;
+  const existingTitles = new Set([
+    ...POSTS.map((p) => p.title.toLowerCase()),
+    ...CITIZEN_SUBMISSIONS.map((s) => s.title.toLowerCase()),
+  ]);
 
   res.render('author-dashboard', {
     pageTitle: `Dashboard Redaksi — ${SITE.name}`,
     tab,
     notice,
     editingVideo,
+    rssPresets: RSS_PRESETS,
+    rssError,
+    rssKey,
+    rssPreview,
+    existingTitles: [...existingTitles],
+    importedCount: Number.parseInt(String(req.query.imported || '0'), 10) || 0,
     stats: {
       articles: POSTS.length,
       videos: VIDEOS.length,
@@ -963,6 +1127,265 @@ app.get('/admin/subscribers/export.csv', (_req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="mobilenews-subscribers.csv"');
   res.send(header + rows + (rows ? '\n' : ''));
+});
+
+// --- RSS Feed Importer into Editorial Drafts ---
+app.post('/admin/rss/fetch', async (req, res) => {
+  const feedUrl = String(req.body?.feedUrl || '').trim();
+  const pastedXml = String(req.body?.rawXml || '').trim();
+  const category = getCategory(req.body?.category)?.slug || 'nasional';
+  const limit = Math.min(20, Math.max(1, Number.parseInt(String(req.body?.limit || '8'), 10) || 8));
+
+  try {
+    let xml = '';
+    let sourceLabel = 'XML Feed Tempelan';
+
+    if (pastedXml) {
+      if (pastedXml.length > 1500000) throw new Error('Ukuran XML terlalu besar (maksimal 1,5 MB).');
+      xml = pastedXml;
+    } else if (feedUrl) {
+      const target = await validateExternalFeedUrl(feedUrl);
+      sourceLabel = target.hostname;
+      const response = await fetch(target.href, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(6000),
+        headers: {
+          'User-Agent': 'MobileNewsRSSImporter/1.0',
+          Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9',
+        },
+      });
+      if (response.status >= 300 && response.status < 400) {
+        const loc = response.headers.get('location');
+        if (!loc) throw new Error('Feed melakukan pengalihan tanpa alamat tujuan.');
+        const redirected = await validateExternalFeedUrl(new URL(loc, target.href).href);
+        const r2 = await fetch(redirected.href, {
+          redirect: 'manual',
+          signal: AbortSignal.timeout(6000),
+          headers: { 'User-Agent': 'MobileNewsRSSImporter/1.0' },
+        });
+        if (!r2.ok) throw new Error(`Gagal memuat feed (${r2.status}).`);
+        const raw = await r2.text();
+        if (raw.length > 2000000) throw new Error('Ukuran feed terlalu besar.');
+        xml = raw;
+      } else {
+        if (!response.ok) throw new Error(`Server feed merespons status ${response.status}.`);
+        const raw = await response.text();
+        if (raw.length > 2000000) throw new Error('Ukuran feed terlalu besar.');
+        xml = raw;
+      }
+    } else {
+      throw new Error('Pilih preset feed, masukkan URL RSS/Atom, atau tempel isi XML.');
+    }
+
+    const parsed = parseRssOrAtom(xml, limit);
+    if (!parsed.length) {
+      throw new Error('Tidak ditemukan item berita valid dalam feed RSS/Atom tersebut.');
+    }
+
+    const key = `rss_${Date.now().toString(36)}`;
+    if (RSS_PREVIEW_CACHE.size > 10) {
+      const firstKey = RSS_PREVIEW_CACHE.keys().next().value;
+      RSS_PREVIEW_CACHE.delete(firstKey);
+    }
+    RSS_PREVIEW_CACHE.set(key, { sourceLabel, category, feedUrl, items: parsed });
+    return res.redirect(`/dashboard-penulis?tab=rss&rssKey=${encodeURIComponent(key)}`);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Gagal membaca feed RSS.';
+    return res.redirect(`/dashboard-penulis?tab=rss&rssError=${encodeURIComponent(msg)}`);
+  }
+});
+
+app.post('/admin/rss/import', (req, res) => {
+  const key = String(req.body?.rssKey || '');
+  const preview = RSS_PREVIEW_CACHE.get(key);
+  if (!preview) {
+    return res.redirect('/dashboard-penulis?tab=rss&rssError=' + encodeURIComponent('Pratinjau feed sudah kedaluwarsa. Muat ulang feed terlebih dahulu.'));
+  }
+
+  const rawSelected = req.body?.selected;
+  const indices = (Array.isArray(rawSelected) ? rawSelected : rawSelected !== undefined ? [rawSelected] : [])
+    .map((n) => Number.parseInt(String(n), 10))
+    .filter((n) => Number.isFinite(n) && n >= 0 && n < preview.items.length);
+
+  if (!indices.length) {
+    return res.redirect(`/dashboard-penulis?tab=rss&rssKey=${encodeURIComponent(key)}&rssError=${encodeURIComponent('Pilih minimal satu berita untuk diimpor.')}`);
+  }
+
+  const category = getCategory(req.body?.category)?.slug || preview.category || 'nasional';
+  const existingTitles = new Set([
+    ...POSTS.map((p) => p.title.toLowerCase()),
+    ...CITIZEN_SUBMISSIONS.map((s) => s.title.toLowerCase()),
+  ]);
+
+  let imported = 0;
+  for (const idx of indices) {
+    const item = preview.items[idx];
+    if (!item || existingTitles.has(item.title.toLowerCase())) continue;
+    existingTitles.add(item.title.toLowerCase());
+    const id = nextPostId();
+    const paragraphs = [];
+    if (item.summary) paragraphs.push(item.summary);
+    if (item.link) paragraphs.push(`Sumber referensi RSS: ${item.link}`);
+    if (!paragraphs.length) paragraphs.push(item.title);
+
+    CITIZEN_SUBMISSIONS.unshift({
+      id,
+      slug: `${slugify(item.title)}-${id}`,
+      title: item.title,
+      excerpt: (item.summary || item.title).slice(0, 160),
+      content: paragraphs,
+      category,
+      tags: ['Impor RSS', getCategory(category)?.name || 'Berita'],
+      authorSlug: AUTHORS[0].slug,
+      region: SITE.geoDefaultRegion,
+      city: SITE.geoDefaultCity,
+      views: 1,
+      publishedAt: item.pubDate || new Date().toISOString(),
+      imageUrl: safeUrl(item.imageUrl) || '',
+      thumbLabel: 'DRAF RSS',
+      thumbCaption: item.title,
+      reporterName: `Impor RSS (${preview.sourceLabel})`,
+      status: 'draft',
+    });
+    imported++;
+  }
+
+  RSS_PREVIEW_CACHE.delete(key);
+  return res.redirect(`/dashboard-penulis?tab=draf&notice=rss_imported&imported=${imported}`);
+});
+
+// --- Local JSON Backup Export / Import (no external database required) ---
+app.get('/admin/backup.json', (_req, res) => {
+  const commentsObj = {};
+  for (const [postId, list] of COMMENTS.entries()) {
+    commentsObj[String(postId)] = list;
+  }
+  const snapshot = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    site: SITE,
+    posts: POSTS,
+    submissions: CITIZEN_SUBMISSIONS,
+    videos: VIDEOS,
+    subscribers: [...SUBSCRIBERS],
+    comments: commentsObj,
+  };
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="mobilenews-backup.json"');
+  res.send(JSON.stringify(snapshot, null, 2));
+});
+
+app.post('/admin/backup/import', backupUpload.single('backup_file'), (req, res) => {
+  try {
+    if (!req.file?.buffer) {
+      return res.redirect('/dashboard-penulis?tab=backup&notice=backup_invalid');
+    }
+    const parsed = JSON.parse(req.file.buffer.toString('utf8'));
+    if (!parsed || typeof parsed !== 'object' || parsed.version !== 1) {
+      return res.redirect('/dashboard-penulis?tab=backup&notice=backup_invalid');
+    }
+
+    if (parsed.site && typeof parsed.site === 'object') {
+      updateSiteOptions({
+        ...parsed.site,
+        siteName: parsed.site.name,
+        siteDescription: parsed.site.description,
+      });
+    }
+
+    const cleanPost = (p) => ({
+      id: Number.parseInt(String(p.id), 10) || nextPostId(),
+      slug: slugify(String(p.slug || p.title || 'berita')) || `berita-${nextPostId()}`,
+      title: String(p.title || '').trim().slice(0, 180),
+      excerpt: String(p.excerpt || '').trim().slice(0, 320),
+      content: Array.isArray(p.content) ? p.content.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 40) : [],
+      category: getCategory(p.category)?.slug || 'nasional',
+      tags: Array.isArray(p.tags) ? p.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 12) : [],
+      authorSlug: AUTHORS.find((a) => a.slug === p.authorSlug)?.slug || AUTHORS[0].slug,
+      region: String(p.region || SITE.geoDefaultRegion).slice(0, 80),
+      city: String(p.city || SITE.geoDefaultCity).slice(0, 80),
+      views: Math.max(0, Number.parseInt(String(p.views || 0), 10) || 0),
+      publishedAt: !Number.isNaN(new Date(p.publishedAt).getTime()) ? new Date(p.publishedAt).toISOString() : new Date().toISOString(),
+      imageUrl: safeUrl(p.imageUrl),
+      thumbLabel: String(p.thumbLabel || 'BERITA').slice(0, 32),
+      thumbCaption: String(p.thumbCaption || '').slice(0, 200),
+      featured: Boolean(p.featured),
+      editorsPick: Boolean(p.editorsPick),
+      status: p.status === 'draft' ? 'draft' : 'published',
+    });
+
+    if (Array.isArray(parsed.posts) && parsed.posts.length > 0 && parsed.posts.length <= 200) {
+      const cleaned = parsed.posts.map(cleanPost).filter((p) => p.title && p.content.length);
+      if (cleaned.length) {
+        POSTS.length = 0;
+        POSTS.push(...cleaned);
+      }
+    }
+
+    if (Array.isArray(parsed.submissions) && parsed.submissions.length <= 200) {
+      const cleaned = parsed.submissions.map(cleanPost).filter((p) => p.title);
+      CITIZEN_SUBMISSIONS.length = 0;
+      CITIZEN_SUBMISSIONS.push(...cleaned);
+    }
+
+    if (Array.isArray(parsed.videos) && parsed.videos.length <= 100) {
+      const cleanedV = parsed.videos
+        .map((v) => ({
+          id: Number.parseInt(String(v.id), 10) || nextVideoId(),
+          slug: slugify(String(v.slug || v.title || 'video')),
+          title: String(v.title || '').trim().slice(0, 160),
+          category: slugify(String(v.category || v.categoryName || 'video')) || 'video',
+          categoryName: String(v.categoryName || 'Liputan Khusus').slice(0, 60),
+          duration: String(v.duration || '05:00').slice(0, 16),
+          isLive: Boolean(v.isLive),
+          authorSlug: AUTHORS.find((a) => a.slug === v.authorSlug)?.slug || AUTHORS[0].slug,
+          publishedAt: !Number.isNaN(new Date(v.publishedAt).getTime()) ? new Date(v.publishedAt).toISOString() : new Date().toISOString(),
+          excerpt: String(v.excerpt || '').slice(0, 300),
+          content: Array.isArray(v.content) ? v.content.map(String).slice(0, 20) : [],
+          tags: Array.isArray(v.tags) ? v.tags.map(String).slice(0, 10) : [],
+          imageUrl: safeUrl(v.imageUrl) || MEDIA_LIBRARY[0].url,
+          embedUrl: safeUrl(v.embedUrl),
+          color: Array.isArray(v.color) && v.color.length === 2 ? [String(v.color[0]), String(v.color[1])] : ['#0f172a', '#168098'],
+        }))
+        .filter((v) => v.title);
+      if (cleanedV.length) {
+        VIDEOS.length = 0;
+        VIDEOS.push(...cleanedV);
+      }
+    }
+
+    if (Array.isArray(parsed.subscribers) && parsed.subscribers.length <= 500) {
+      SUBSCRIBERS.clear();
+      for (const email of parsed.subscribers) {
+        const clean = String(email || '').trim().toLowerCase();
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) SUBSCRIBERS.add(clean);
+      }
+    }
+
+    if (parsed.comments && typeof parsed.comments === 'object') {
+      COMMENTS.clear();
+      for (const [postIdKey, list] of Object.entries(parsed.comments)) {
+        const pid = Number.parseInt(postIdKey, 10);
+        if (!Number.isFinite(pid) || !Array.isArray(list)) continue;
+        COMMENTS.set(
+          pid,
+          list
+            .slice(0, 100)
+            .map((c) => ({
+              id: Number.parseInt(String(c.id), 10) || Date.now(),
+              author: String(c.author || 'Pembaca').slice(0, 80),
+              date: !Number.isNaN(new Date(c.date).getTime()) ? new Date(c.date).toISOString() : new Date().toISOString(),
+              body: String(c.body || '').slice(0, 1500),
+            }))
+            .filter((c) => c.body)
+        );
+      }
+    }
+
+    return res.redirect('/dashboard-penulis?tab=backup&notice=backup_restored');
+  } catch {
+    return res.redirect('/dashboard-penulis?tab=backup&notice=backup_invalid');
+  }
 });
 
 // --- Theme Customizer ---

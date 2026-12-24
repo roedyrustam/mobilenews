@@ -12,10 +12,14 @@ const noticeMap = {
     video_deleted: { tone: 'info', text: 'Video berhasil dihapus.' },
     comment_deleted: { tone: 'info', text: 'Komentar berhasil dihapus.' },
     subscriber_deleted: { tone: 'info', text: 'Subscriber berhasil dihapus dari daftar buletin.' },
+    rss_imported: { tone: 'success', text: (typeof importedCount !== 'undefined' && importedCount > 0 ? importedCount : 0) + ' berita dari RSS berhasil diimpor sebagai draf.' },
+    backup_restored: { tone: 'success', text: 'Backup JSON berhasil dipulihkan ke portal.' },
+    backup_invalid: { tone: 'error', text: 'File backup tidak valid. Pastikan menggunakan file JSON hasil ekspor Mobile News.' },
     invalid: { tone: 'error', text: 'Data belum lengkap. Pastikan judul dan isi terisi dengan benar.' },
 };
 const activeNotice = noticeMap[notice] || null;
 const vForm = (typeof editingVideo !== 'undefined' && editingVideo) ? editingVideo : null;
+const dupSet = new Set(typeof existingTitles !== 'undefined' && Array.isArray(existingTitles) ? existingTitles : []);
 %>
 
 <main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-10">
@@ -87,6 +91,12 @@ const vForm = (typeof editingVideo !== 'undefined' && editingVideo) ? editingVid
         </a>
         <a href="/dashboard-penulis?tab=subscriber" class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors <%= tab === 'subscriber' ? 'border-primary text-primary' : 'border-transparent text-stone-500 hover:text-stone-900 dark:hover:text-white' %>">
             Subscriber (<%= stats.subscribers %>)
+        </a>
+        <a href="/dashboard-penulis?tab=rss" class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors <%= tab === 'rss' ? 'border-primary text-primary' : 'border-transparent text-stone-500 hover:text-stone-900 dark:hover:text-white' %>">
+            Impor RSS
+        </a>
+        <a href="/dashboard-penulis?tab=backup" class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors <%= tab === 'backup' ? 'border-primary text-primary' : 'border-transparent text-stone-500 hover:text-stone-900 dark:hover:text-white' %>">
+            Backup Data
         </a>
     </nav>
 
@@ -350,6 +360,148 @@ const vForm = (typeof editingVideo !== 'undefined' && editingVideo) ? editingVid
             <p class="text-sm text-stone-500 dark:text-zinc-400">Belum ada email subscriber baru. Coba daftar melalui formulir Morning Briefing di beranda atau footer.</p>
         <% } %>
     </section>
+    <% } %>
+
+    <!-- TAB: IMPOR RSS -->
+    <% if (tab === 'rss') { %>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <section class="lg:col-span-5 bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6 space-y-5 h-fit">
+            <div>
+                <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white mb-1">Ambil Feed RSS / Atom</h2>
+                <p class="text-xs text-stone-500 dark:text-zinc-400">Berita yang diimpor masuk ke antrean <strong>Draf Warga</strong> agar dapat disunting sebelum tayang.</p>
+            </div>
+
+            <% if (typeof rssError !== 'undefined' && rssError) { %>
+                <div class="p-3 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 text-xs font-medium" role="alert">
+                    <%= rssError %>
+                </div>
+            <% } %>
+
+            <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-zinc-400 mb-2">Preset Media Indonesia</p>
+                <div class="flex flex-wrap gap-2">
+                    <% for (const preset of (typeof rssPresets !== 'undefined' ? rssPresets : [])) { %>
+                        <button type="button" data-rss-url="<%= preset.url %>" data-rss-cat="<%= preset.category %>"
+                            class="px-3 py-1.5 rounded-md border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 text-xs font-medium text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors">
+                            <%= preset.name %>
+                        </button>
+                    <% } %>
+                </div>
+            </div>
+
+            <form action="/admin/rss/fetch" method="post" class="space-y-4">
+                <div>
+                    <label for="rss-feed-url" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">URL Feed RSS / Atom</label>
+                    <input id="rss-feed-url" name="feedUrl" type="url" placeholder="https://www.antaranews.com/rss/terkini.xml"
+                        class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="rss-cat" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">Kategori Tujuan</label>
+                        <select id="rss-cat" name="category" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm dark:text-white">
+                            <% for (const cat of categories) { %>
+                                <option value="<%= cat.slug %>"><%= cat.name %></option>
+                            <% } %>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="rss-limit" class="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400 mb-1">Maks. Item</label>
+                        <input id="rss-limit" name="limit" type="number" min="1" max="20" value="8" class="w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-sm tabular-nums dark:text-white">
+                    </div>
+                </div>
+                <details class="rounded-md border border-stone-200 dark:border-zinc-700 p-3 bg-stone-50/60 dark:bg-zinc-950/40">
+                    <summary class="cursor-pointer text-xs font-semibold text-stone-700 dark:text-zinc-300">Atau tempel XML RSS/Atom secara manual</summary>
+                    <textarea name="rawXml" rows="5" placeholder="<rss><channel><item><title>...</title></item></channel></rss>"
+                        class="mt-3 w-full rounded-md border-stone-300 dark:bg-zinc-800 dark:border-zinc-700 text-xs font-mono dark:text-white"></textarea>
+                </details>
+                <button type="submit" class="w-full py-2.5 rounded-md bg-primary text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition-all">
+                    Muat Pratinjau Feed
+                </button>
+            </form>
+        </section>
+
+        <section class="lg:col-span-7 bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6">
+            <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white mb-1">Pratinjau Item Feed</h2>
+            <% if (typeof rssPreview !== 'undefined' && rssPreview && rssPreview.items.length) { %>
+                <p class="text-xs text-stone-500 dark:text-zinc-400 mb-4">Sumber: <strong><%= rssPreview.sourceLabel %></strong> · <span class="tabular-nums"><%= rssPreview.items.length %></span> item ditemukan</p>
+                <form action="/admin/rss/import" method="post" class="space-y-4">
+                    <input type="hidden" name="rssKey" value="<%= rssKey %>">
+                    <input type="hidden" name="category" value="<%= rssPreview.category %>">
+                    <div class="divide-y divide-stone-200 dark:divide-zinc-800 border-y border-stone-200 dark:border-zinc-800">
+                        <% rssPreview.items.forEach((item, idx) => { const isDup = dupSet.has(item.title.toLowerCase()); %>
+                            <label class="flex items-start gap-3.5 py-4 cursor-pointer <%= isDup ? 'opacity-60' : '' %>">
+                                <input type="checkbox" name="selected" value="<%= idx %>" <%= isDup ? 'disabled' : 'checked' %>
+                                    class="mt-1 size-4 rounded border-stone-300 text-primary focus:ring-primary shrink-0">
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-heading font-bold text-sm text-stone-950 dark:text-white leading-snug">
+                                        <%= item.title %>
+                                        <% if (isDup) { %><span class="ml-2 text-[11px] font-sans font-semibold text-amber-700 dark:text-amber-400">(Sudah ada)</span><% } %>
+                                    </p>
+                                    <% if (item.summary) { %>
+                                        <p class="text-xs text-stone-600 dark:text-zinc-400 line-clamp-2 mt-1 leading-relaxed"><%= item.summary %></p>
+                                    <% } %>
+                                    <% if (item.link) { %>
+                                        <p class="text-[11px] text-stone-400 truncate mt-1"><%= item.link %></p>
+                                    <% } %>
+                                </div>
+                            </label>
+                        <% }) %>
+                    </div>
+                    <button type="submit" class="px-6 py-2.5 rounded-md bg-emerald-700 text-white text-xs font-semibold uppercase tracking-wider hover:bg-emerald-800 transition-colors">
+                        Impor Item Terpilih ke Draf Warga
+                    </button>
+                </form>
+            <% } else { %>
+                <p class="text-sm text-stone-500 dark:text-zinc-400 py-10 text-center">Pilih salah satu preset atau masukkan URL/XML feed di samping untuk melihat daftar berita sebelum diimpor.</p>
+            <% } %>
+        </section>
+    </div>
+    <script>
+        document.querySelectorAll('[data-rss-url]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var urlInput = document.getElementById('rss-feed-url');
+                var catInput = document.getElementById('rss-cat');
+                if (urlInput) urlInput.value = btn.getAttribute('data-rss-url') || '';
+                if (catInput && btn.getAttribute('data-rss-cat')) catInput.value = btn.getAttribute('data-rss-cat');
+            });
+        });
+    </script>
+    <% } %>
+
+    <!-- TAB: BACKUP DATA JSON -->
+    <% if (tab === 'backup') { %>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <section class="bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6 flex flex-col justify-between gap-5">
+            <div>
+                <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white mb-2">Unduh Backup Data (JSON)</h2>
+                <p class="text-sm text-stone-600 dark:text-zinc-400 leading-relaxed">
+                    Simpan salinan seluruh artikel, draf warga, video, komentar, daftar subscriber, dan pengaturan Kustomizer Tema ke komputer Anda agar dapat dipulihkan kembali kapan saja.
+                </p>
+            </div>
+            <div>
+                <a href="/admin/backup.json" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-stone-900 dark:bg-primary text-white text-xs font-semibold uppercase tracking-wider hover:opacity-90 transition-opacity">
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">download</span>
+                    Unduh mobilenews-backup.json
+                </a>
+            </div>
+        </section>
+
+        <section class="bg-white dark:bg-zinc-900 rounded-xl border border-stone-200 dark:border-zinc-800 p-6 space-y-4">
+            <div>
+                <h2 class="font-heading text-xl font-bold text-stone-950 dark:text-white mb-2">Pulihkan Backup (JSON)</h2>
+                <p class="text-sm text-stone-600 dark:text-zinc-400 leading-relaxed">
+                    Unggah file JSON hasil ekspor sebelumnya (maksimal 1 MB) untuk memulihkan isi portal secara instan.
+                </p>
+            </div>
+            <form action="/admin/backup/import" method="post" enctype="multipart/form-data" class="space-y-4">
+                <input type="file" name="backup_file" accept="application/json,.json" required
+                    class="block w-full text-xs text-stone-600 dark:text-zinc-300 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border file:border-stone-300 dark:file:border-zinc-700 file:text-xs file:font-semibold file:bg-stone-50 dark:file:bg-zinc-800 file:text-stone-800 dark:file:text-zinc-100 hover:file:border-primary">
+                <button type="submit" class="px-5 py-2.5 rounded-md bg-primary text-white text-xs font-semibold uppercase tracking-wider hover:brightness-110 transition-all">
+                    Pulihkan Data Sekarang
+                </button>
+            </form>
+        </section>
+    </div>
     <% } %>
 </main>
 
