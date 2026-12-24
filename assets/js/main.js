@@ -894,6 +894,28 @@
         });
     }
 
+    /* ---------------------------------------------------------------
+     * Header height CSS variable — keeps sidebar sticky offset correct
+     * when header height changes (sticky header shrinks, etc.)
+     * ------------------------------------------------------------- */
+    function initHeaderHeightVar() {
+        var header = document.querySelector('.site-header');
+        if (!header) return;
+
+        function update() {
+            document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px');
+        }
+
+        update();
+
+        // ResizeObserver keeps the var accurate if header changes size.
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(update).observe(header);
+        } else {
+            window.addEventListener('resize', update, { passive: true });
+        }
+    }
+
     function initHistoryBack() {
         document.querySelectorAll('[data-history-back]').forEach(function (button) {
             button.addEventListener('click', function () {
@@ -919,5 +941,6 @@
         initPWA();
         initHistoryBack();
         initDecorativeIcons();
+        initHeaderHeightVar();
     });
 })();

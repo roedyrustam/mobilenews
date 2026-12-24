@@ -71,7 +71,7 @@ get_header();
                 if ($latest_posts->have_posts()):
                     while ($latest_posts->have_posts()):
                         $latest_posts->the_post();
-                        get_template_part('template-parts/content', 'card');
+                        get_template_part('template-parts/content', 'card', array('layout' => 'grid'));
                     endwhile;
                     wp_reset_postdata();
                 endif;

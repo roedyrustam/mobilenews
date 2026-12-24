@@ -607,6 +607,133 @@
     }
 
     /* =========================================================
+     * HEADER HEIGHT CSS VARIABLE
+     * Diset oleh JS di main.js; fallback ke 4rem (64px).
+     * Dipakai oleh sidebar sticky dan elemen lain yang perlu
+     * offset dari bawah header.
+     * ========================================================= */
+    :root {
+        --header-height: 4rem;
+    }
+
+    /* =========================================================
+     * COMMENT LIST STYLING
+     * WordPress wp_list_comments() menghasilkan <li> dengan class
+     * .comment, .pingback, .bypostauthor. Styled di sini agar
+     * konsisten dengan desain tema.
+     * ========================================================= */
+    .comments-area .comment-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .comments-area .comment-body {
+        display: flex;
+        gap: 1rem;
+        padding: 1.25rem 0;
+        border-bottom: 1px solid #f3f4f6;
+    }
+
+    .dark .comments-area .comment-body {
+        border-color: rgba(255,255,255,0.06);
+    }
+
+    .comments-area .comment-author .avatar {
+        border-radius: 9999px;
+        flex-shrink: 0;
+    }
+
+    .comments-area .comment-meta {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.5rem;
+    }
+
+    .comments-area .comment-author .fn {
+        font-weight: 700;
+        font-size: 0.9375rem;
+        color: #111827;
+    }
+
+    .dark .comments-area .comment-author .fn {
+        color: #f4f4f5;
+    }
+
+    .comments-area .comment-metadata a {
+        font-size: 0.75rem;
+        color: #9ca3af;
+        text-decoration: none;
+    }
+
+    .comments-area .comment-content {
+        font-size: 0.9375rem;
+        line-height: 1.65;
+        color: #374151;
+    }
+
+    .dark .comments-area .comment-content {
+        color: #d4d4d8;
+    }
+
+    .comments-area .comment-content p {
+        margin-bottom: 0.75rem;
+    }
+
+    .comments-area .comment-content p:last-child {
+        margin-bottom: 0;
+    }
+
+    .comments-area .reply {
+        margin-top: 0.5rem;
+    }
+
+    .comments-area .comment-reply-link {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--color-primary, #168098);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        transition: opacity 0.15s ease;
+    }
+
+    .comments-area .comment-reply-link:hover {
+        opacity: 0.8;
+        text-decoration: underline;
+    }
+
+    .comments-area .bypostauthor > .comment-body .fn::after {
+        content: 'Penulis';
+        font-size: 0.625rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #fff;
+        background: var(--color-primary, #168098);
+        padding: 0.1rem 0.4rem;
+        border-radius: 0.25rem;
+        margin-left: 0.4rem;
+        vertical-align: middle;
+    }
+
+    /* Nested replies */
+    .comments-area .children {
+        list-style: none;
+        margin: 0 0 0 3.5rem;
+        padding: 0;
+        border-left: 2px solid #f3f4f6;
+        padding-left: 1rem;
+    }
+
+    .dark .comments-area .children {
+        border-color: rgba(255,255,255,0.06);
+    }
+
+    /* =========================================================
      * RELATED POSTS — INLINE (in-content "Baca Juga")
      * ========================================================= */
     .mn-related-inline {

@@ -60,14 +60,12 @@ get_header();
                 $container_class = ($archive_layout === 'grid') ? 'grid grid-cols-1 md:grid-cols-2 gap-8' : 'space-y-10';
                 ?>
                 <div id="mobilenews-archive-posts-container" class="<?php echo esc_attr($container_class); ?>">
-                    <?php
-                    while (have_posts()):
-                        the_post();
-                        // For grid layout, we might want to pass a flag or use a different template part if needed,
-                        // but here we'll assume content-card can handle both or we adjust its classes.
-                        get_template_part('template-parts/content', 'card', ['layout' => $archive_layout]);
-                    endwhile;
-                    ?>
+                <?php
+                while (have_posts()):
+                    the_post();
+                    get_template_part('template-parts/content', 'card', array('layout' => $archive_layout));
+                endwhile;
+                ?>
                 </div>
 
                 <?php
@@ -82,22 +80,25 @@ get_header();
                 }
                 ?>
 
-                <!-- Load More / Pagination -->
+            <!-- Load More / Pagination -->
                 <?php if ($wp_query->max_num_pages > 1): ?>
                     <div class="mt-16 flex justify-center">
-                        <button type="button" id="mobilenews-load-more" data-page="1" data-max-page="<?php echo esc_attr($wp_query->max_num_pages); ?>"
+                        <button type="button"
+                            id="mobilenews-load-more"
+                            data-page="1"
+                            data-max-page="<?php echo esc_attr($wp_query->max_num_pages); ?>"
                             class="group relative inline-flex items-center gap-3 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-900 dark:text-white px-10 py-4 rounded-2xl font-bold transition-all hover:border-primary hover:shadow-xl hover:shadow-primary/5 active:scale-95">
-                            <span>Muat Berita Lainnya</span>
-                            <i class="ri-refresh-line text-lg group-hover:rotate-180 transition-transform duration-500"
-                                id="load-more-spinner"></i>
+                            <span><?php esc_html_e('Muat Berita Lainnya', 'mobilenews'); ?></span>
+                            <span class="material-symbols-outlined text-lg group-hover:rotate-180 transition-transform duration-500"
+                                  id="load-more-spinner" aria-hidden="true">refresh</span>
                         </button>
                     </div>
                 <?php endif; ?>
 
             <?php else: ?>
                 <div class="text-center py-20 bg-gray-50 dark:bg-gray-900 rounded-3xl">
-                    <i class="ri-article-line text-6xl text-gray-200 mb-4 block"></i>
-                    <p class="text-gray-500 text-xl font-medium">Belum ada berita dalam kategori ini.</p>
+                    <span class="material-symbols-outlined text-6xl text-gray-200 dark:text-gray-700 mb-4 block" aria-hidden="true">article</span>
+                    <p class="text-gray-500 text-xl font-medium"><?php esc_html_e('Belum ada berita dalam kategori ini.', 'mobilenews'); ?></p>
                 </div>
             <?php endif; ?>
         </div>

@@ -11,7 +11,7 @@ if (!is_active_sidebar('main-sidebar')) {
 <aside id="secondary" class="widget-area lg:col-span-4 xl:col-span-3 space-y-8">
 
     <!-- Wrapper for Sticky Functionality -->
-    <div class="sticky top-24 space-y-8">
+    <div class="sticky space-y-8" style="top: calc(var(--header-height, 4rem) + 1rem)">
         <?php
         // Sidebar Ad Slot
         if (function_exists('mobilenews_render_ad')) {
