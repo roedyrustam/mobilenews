@@ -274,9 +274,6 @@
                 getWeatherOpenMeteo(widget, location);
             });
     }
-                getWeatherOpenMeteo(widget, location);
-            });
-    }
 
     function getLocalNews(city) {
         var grid = document.getElementById('local-news-grid');
