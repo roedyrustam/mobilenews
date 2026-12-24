@@ -211,21 +211,24 @@ if ($bottomnav_enabled):
     <div class="grid grid-cols-5 h-16 max-w-md mx-auto">
         <!-- 1. Beranda -->
         <a href="<?php echo esc_url(home_url('/')); ?>"
-           class="flex flex-col items-center justify-end w-full h-full pb-1.5 text-primary group"
-           aria-label="<?php echo esc_attr($item1_label); ?>">
+           class="mn-bnav-item <?php echo is_front_page() ? 'text-primary' : 'text-gray-400 dark:text-gray-500'; ?>"
+           aria-label="<?php echo esc_attr($item1_label); ?>"
+           <?php echo is_front_page() ? 'aria-current="page"' : ''; ?>>
             <span class="material-symbols-outlined text-[24px] mb-0.5 transition-transform group-active:scale-90" aria-hidden="true">home</span>
             <span class="text-[10px] font-bold uppercase tracking-tight"><?php echo esc_html($item1_label); ?></span>
         </a>
 
-        <!-- 2. Explore (configurable) -->
+        <!-- 2. Kategori — buka category drawer atau link ke URL -->
         <?php if (!empty($item2_url)): ?>
         <a href="<?php echo esc_url($item2_url); ?>"
-           class="flex flex-col items-center justify-end w-full h-full pb-1.5 text-gray-400 dark:text-gray-500 hover:text-primary transition-all group"
+           class="mn-bnav-item text-gray-400 dark:text-gray-500"
            aria-label="<?php echo esc_attr($item2_label); ?>">
         <?php else: ?>
-        <button type="button" id="mobile-explore-trigger"
-                class="flex flex-col items-center justify-end w-full h-full pb-1.5 text-gray-400 dark:text-gray-500 hover:text-primary transition-all group"
-                aria-label="<?php echo esc_attr($item2_label); ?>">
+        <button type="button" id="mn-bnav-categories"
+                class="mn-bnav-item text-gray-400 dark:text-gray-500"
+                aria-label="<?php echo esc_attr($item2_label); ?>"
+                aria-expanded="false"
+                aria-controls="mn-category-drawer">
         <?php endif; ?>
             <span class="material-symbols-outlined text-[24px] mb-0.5 transition-transform group-active:scale-90" aria-hidden="true"><?php echo esc_html($item2_icon); ?></span>
             <span class="text-[10px] font-bold uppercase tracking-tight"><?php echo esc_html($item2_label); ?></span>
@@ -255,17 +258,13 @@ if ($bottomnav_enabled):
             <span class="text-[10px] font-bold uppercase tracking-tight"><?php echo esc_html($item4_label); ?></span>
         </a>
 
-        <!-- 5. Akun -->
-        <a href="<?php echo is_user_logged_in() ? esc_url(get_edit_profile_url()) : esc_url(wp_login_url(get_permalink())); ?>"
-            class="flex flex-col items-center justify-end w-full h-full pb-1.5 text-gray-400 dark:text-gray-500 hover:text-primary dark:hover:text-primary transition-all group"
+        <!-- 5. Search -->
+        <button type="button"
+            class="mn-bnav-item mobilenews-search-trigger text-gray-400 dark:text-gray-500"
             aria-label="<?php echo esc_attr($item5_label); ?>">
-            <?php if (is_user_logged_in()): ?>
-                <?php echo get_avatar(get_current_user_id(), 24, '', '', array('class' => 'rounded-full mb-0.5 border-2 border-transparent group-hover:border-primary transition-all')); ?>
-            <?php else: ?>
-                <span class="material-symbols-outlined text-[24px] mb-0.5 transition-transform group-active:scale-90" aria-hidden="true">account_circle</span>
-            <?php endif; ?>
+            <span class="material-symbols-outlined text-[24px] mb-0.5 transition-transform group-active:scale-90" aria-hidden="true">search</span>
             <span class="text-[10px] font-bold uppercase tracking-tight"><?php echo esc_html($item5_label); ?></span>
-        </a>
+        </button>
     </div>
 </nav>
 <?php endif; ?>
