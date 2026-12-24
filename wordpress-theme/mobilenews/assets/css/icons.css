@@ -1,0 +1,61 @@
+/* Self-hosted icon fonts: Material Symbols Outlined + Remix Icon v4.2.0
+ * Generated for the Mobile News theme - no third-party font CDN requests. */
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url('../fonts/material-symbols-outlined.woff2') format('woff2');
+}
+@layer base {
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+}
+@font-face {
+  font-family: "remixicon";
+  src: url("../fonts/remixicon.woff2") format("woff2"),
+       url("../fonts/remixicon.woff") format("woff");
+  font-display: swap;
+  font-style: normal;
+  font-weight: normal;
+}
+@layer components {
+[class^="ri-"], [class*=" ri-"] {
+  font-family: 'remixicon' !important;
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.ri-arrow-left-s-line:before { content: "\ea64"; }
+.ri-arrow-right-s-line:before { content: "\ea6e"; }
+.ri-article-line:before { content: "\ea7e"; }
+.ri-chat-3-line:before { content: "\eb51"; }
+.ri-chat-off-line:before { content: "\eb65"; }
+.ri-facebook-fill:before { content: "\ecbc"; }
+.ri-global-line:before { content: "\edcf"; }
+.ri-instagram-line:before { content: "\ee66"; }
+.ri-linkedin-fill:before { content: "\eeb5"; }
+.ri-mail-send-line:before { content: "\eefc"; }
+.ri-pencil-line:before { content: "\efe0"; }
+.ri-quill-pen-line:before { content: "\f04a"; }
+.ri-refresh-line:before { content: "\f064"; }
+.ri-send-plane-fill:before { content: "\f0d9"; }
+.ri-whatsapp-line:before { content: "\f2bc"; }
+.ri-youtube-fill:before { content: "\f2d4"; }
+.ri-tiktok-fill:before { content: "\f372"; }
+.ri-twitter-x-fill:before { content: "\f3e6"; }
+}

@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'node:fs';
 import path from 'node:path';
 import dns from 'node:dns/promises';
 import net from 'node:net';
@@ -1252,6 +1253,14 @@ app.post('/admin/rss/import', (req, res) => {
 
   RSS_PREVIEW_CACHE.delete(key);
   return res.redirect(`/dashboard-penulis?tab=draf&notice=rss_imported&imported=${imported}`);
+});
+
+app.get('/download/mobilenews-wp.zip', (_req, res) => {
+  const zipPath = path.join(__dirname, 'public', 'downloads', 'mobilenews.zip');
+  if (!fs.existsSync(zipPath)) {
+    return res.status(404).type('text/plain').send('Paket tema WordPress belum tersedia.');
+  }
+  return res.download(zipPath, 'mobilenews.zip');
 });
 
 // --- Local JSON Backup Export / Import (no external database required) ---
