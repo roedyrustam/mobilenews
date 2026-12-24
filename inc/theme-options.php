@@ -378,6 +378,10 @@ function mobilenews_theme_section_analytics_cb()
 {
     echo '<p class="description">Insert tracking codes (Google Analytics, GTM) or custom JavaScript here.</p>';
 }
+function mobilenews_theme_section_video_cb()
+{
+    echo '<p class="description">Settings for the Video Berita (mn_video) post type. The center button on the mobile bottom nav automatically links to the video archive. Flush permalinks after changing archive settings (Settings &rarr; Permalinks &rarr; Save).</p>';
+}
 function mobilenews_theme_section_privacy_cb()
 {
     echo '<p class="description">Cookie consent banner, Google Consent Mode v2 signals, script gating and privacy tools. Third parties that may receive visitor data: ipwho.is (server-side region lookup), ipapi.co (browser location fallback), api.open-meteo.com and api.openweathermap.org (weather), Google (Analytics/AdSense). WordPress Tools &gt; Export/Erase Personal Data and the suggested Privacy Policy content are registered automatically.</p>';

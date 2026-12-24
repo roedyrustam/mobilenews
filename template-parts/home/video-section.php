@@ -1,14 +1,25 @@
 <?php
 /**
- * Homepage Video Section — menampilkan 4 video terbaru.
- *
- * Ditampilkan di content-dynamic.php jika post type mn_video aktif
- * dan ada minimal 1 video yang dipublikasikan.
+ * Homepage Video Section — menampilkan video terbaru.
  *
  * @package MobileNews
  */
 
-$video_count = max(1, min(8, (int) apply_filters('mobilenews_homepage_video_count', 4)));
+// Respect theme option toggle
+if (function_exists('mobilenews_get_option') && !mobilenews_get_option('video_homepage_enable', true)) {
+    return;
+}
+
+$video_count = function_exists('mobilenews_get_option')
+    ? max(1, min(8, (int) mobilenews_get_option('video_homepage_count', 4)))
+    : 4;
+
+$section_title = function_exists('mobilenews_get_option')
+    ? mobilenews_get_option('video_homepage_title', '')
+    : '';
+if ('' === trim($section_title)) {
+    $section_title = __('Video Berita', 'mobilenews');
+}
 
 $video_query = new WP_Query(array(
     'post_type'           => 'mn_video',
@@ -34,7 +45,7 @@ $archive_url = function_exists('mobilenews_get_video_archive_url')
             <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-primary text-white shrink-0">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_circle</span>
             </span>
-            <?php esc_html_e('Video Berita', 'mobilenews'); ?>
+            <?php echo esc_html($section_title); ?>
         </h2>
         <a href="<?php echo esc_url($archive_url); ?>"
            class="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1 shrink-0">

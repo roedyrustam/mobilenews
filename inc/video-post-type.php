@@ -399,7 +399,7 @@ function mobilenews_video_schema()
 add_action('wp_head', 'mobilenews_video_schema');
 
 /* =====================================================================
- * 7. pre_get_posts: filter by video category on archive page
+ * 7. pre_get_posts: archive pagination + category filter
  * =================================================================== */
 function mobilenews_video_archive_pre_get($query)
 {
@@ -407,8 +407,20 @@ function mobilenews_video_archive_pre_get($query)
         return;
     }
 
+    if (!$query->is_post_type_archive('mn_video')) {
+        return;
+    }
+
+    // Posts per page from theme options.
+    if (function_exists('mobilenews_get_option')) {
+        $ppp = (int) mobilenews_get_option('video_archive_posts_per_page', 12);
+        if ($ppp > 0) {
+            $query->set('posts_per_page', $ppp);
+        }
+    }
+
     // Handle /video/?cat=slug filter chip clicks.
-    if ($query->is_post_type_archive('mn_video') && !empty($_GET['cat'])) { // phpcs:ignore WordPress.Security.NonceVerification
+    if (!empty($_GET['cat'])) { // phpcs:ignore WordPress.Security.NonceVerification
         $cat_slug = sanitize_key(wp_unslash($_GET['cat'])); // phpcs:ignore WordPress.Security.NonceVerification
         if ('' !== $cat_slug) {
             $query->set('tax_query', array(array(
