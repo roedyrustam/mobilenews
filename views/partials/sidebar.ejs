@@ -1,0 +1,46 @@
+<aside id="secondary" class="widget-area lg:col-span-4 xl:col-span-3 space-y-8">
+    <div class="sticky top-24 space-y-8">
+        <!-- Trending / Terpopuler Section -->
+        <div class="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-6 shadow-sm">
+            <h3 class="text-xl font-black mb-6 flex items-center gap-2 border-b-2 border-gray-100 dark:border-gray-800 pb-3">
+                <span class="text-red-500 material-symbols-outlined">trending_up</span>
+                Sedang Hangat
+            </h3>
+            <div class="flex flex-col gap-6">
+                <% trendingPosts.forEach((tp, idx) => { %>
+                    <article class="flex gap-4 items-start group">
+                        <span aria-hidden="true" class="text-4xl font-black text-gray-200 dark:text-gray-700 leading-[0.8] group-hover:text-primary transition-colors -mt-1 select-none">
+                            <%= String(idx + 1).padStart(2, '0') %>
+                        </span>
+                        <div>
+                            <h3 class="font-bold text-sm leading-snug mb-1 group-hover:text-primary transition-colors line-clamp-2">
+                                <a href="<%= tp.url %>"><%= tp.title %></a>
+                            </h3>
+                            <span class="text-[10px] text-gray-400 font-bold uppercase tracking-wider"><%= tp.categoryObj.name %></span>
+                        </div>
+                    </article>
+                <% }) %>
+            </div>
+        </div>
+
+        <!-- Weather Widget -->
+        <div class="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-6 shadow-sm">
+            <h3 class="text-sm font-black uppercase tracking-widest mb-4 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-lg">cloud</span>
+                Cuaca Lokal
+            </h3>
+            <div id="weather-widget" class="text-sm text-gray-500 dark:text-gray-400">Memuat info cuaca...</div>
+        </div>
+
+        <!-- Quick Citizen Journalism Card -->
+        <div class="bg-primary/10 border border-primary/20 rounded-2xl p-6">
+            <span class="material-symbols-outlined text-primary text-3xl mb-2">campaign</span>
+            <h3 class="font-black text-lg mb-2 dark:text-white">Ada Peristiwa di Sekitarmu?</h3>
+            <p class="text-xs text-gray-600 dark:text-gray-300 mb-4 leading-relaxed">Kirim laporan foto dan berita warga langsung ke meja redaksi kami.</p>
+            <a href="/kirim-berita" class="inline-flex items-center gap-2 bg-primary text-white text-xs font-black uppercase tracking-wider px-5 py-2.5 rounded-xl hover:brightness-110 transition-all">
+                Kirim Berita
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+            </a>
+        </div>
+    </div>
+</aside>

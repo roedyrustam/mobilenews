@@ -4,9 +4,8 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@source "../*.php";
-@source "../inc/*.php";
-@source "../template-parts/**/*.php";
+@source "../views/**/*.ejs";
+@source "../server.js";
 @source "../assets/js/*.js";
 
 @theme {

@@ -1,0 +1,90 @@
+<div id="mobilenews-search-overlay" role="dialog" aria-modal="true" aria-label="Pencarian berita" aria-hidden="true" inert class="search-overlay">
+    <div class="search-overlay__bar">
+        <div class="search-overlay__bar-inner">
+            <div class="flex items-center gap-2 text-primary min-w-0">
+                <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">search</span>
+                <span class="font-bold text-sm text-gray-900 dark:text-white truncate"><%= site.name %></span>
+            </div>
+            <button type="button" id="mobilenews-search-close" aria-label="Tutup pencarian" class="search-overlay__close">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="search-overlay__body">
+        <div class="search-overlay__content">
+            <form role="search" action="/" method="get" class="search-overlay__form">
+                <h2 class="search-overlay__heading">Apa yang ingin Anda baca hari ini?</h2>
+                <div class="search-overlay__input-wrap">
+                    <span class="material-symbols-outlined search-overlay__input-icon" aria-hidden="true">search</span>
+                    <label for="mobilenews-search-input" class="sr-only">Cari berita</label>
+                    <input id="mobilenews-search-input" name="s" type="search" autocomplete="off" spellcheck="false"
+                        placeholder="Cari berita, topik, atau tren terbaru…"
+                        class="search-overlay__input" aria-autocomplete="list" aria-controls="mn-live-results" aria-expanded="false" />
+                    <span class="search-overlay__input-hint" aria-hidden="true"><kbd>Enter</kbd></span>
+                    <button type="submit" class="search-overlay__submit" aria-label="Cari">
+                        <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                    </button>
+                </div>
+            </form>
+
+            <div id="mn-live-results" class="hidden rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden bg-white dark:bg-gray-900 shadow-sm mb-2" role="region" aria-label="Hasil pencarian" aria-live="polite"></div>
+
+            <div id="mn-search-recent" class="search-overlay__cols">
+                <aside class="search-overlay__aside">
+                    <section>
+                        <h3 class="search-overlay__section-label">
+                            <span class="material-symbols-outlined" aria-hidden="true">trending_up</span>
+                            Sedang Populer
+                        </h3>
+                        <div class="search-overlay__tags">
+                            <% for (const tag of popularTags) { %>
+                                <a class="search-overlay__tag" href="/tag/<%= tag.slug %>"><%= tag.name %></a>
+                            <% } %>
+                        </div>
+                    </section>
+                    <section>
+                        <h3 class="search-overlay__section-label">
+                            <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
+                            Kategori Utama
+                        </h3>
+                        <ul class="search-overlay__cat-list">
+                            <% for (const cat of topCategories) { %>
+                                <li>
+                                    <a href="/kategori/<%= cat.slug %>" class="search-overlay__cat-link">
+                                        <span class="truncate"><%= cat.name %></span>
+                                        <span class="search-overlay__cat-count"><%= cat.count %></span>
+                                    </a>
+                                </li>
+                            <% } %>
+                        </ul>
+                    </section>
+                </aside>
+
+                <section class="search-overlay__recent">
+                    <h3 class="search-overlay__section-label">
+                        <span class="material-symbols-outlined" aria-hidden="true">article</span>
+                        Berita Terbaru
+                    </h3>
+                    <% for (const rp of recentOverlayPosts) { %>
+                        <article class="search-overlay__post">
+                            <a href="<%= rp.url %>" class="search-overlay__post-link">
+                                <div class="search-overlay__post-thumb">
+                                    <img src="<%= rp.thumb %>" alt="<%= rp.title %>" class="search-overlay__post-img" loading="lazy">
+                                </div>
+                                <div class="search-overlay__post-body">
+                                    <div class="search-overlay__post-meta">
+                                        <span class="search-overlay__post-cat"><%= rp.categoryObj.name %></span>
+                                        <span aria-hidden="true">·</span>
+                                        <time datetime="<%= rp.publishedAt %>" class="search-overlay__post-date"><%= rp.dateFormatted %></time>
+                                    </div>
+                                    <h4 class="search-overlay__post-title"><%= rp.title %></h4>
+                                </div>
+                            </a>
+                        </article>
+                    <% } %>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>

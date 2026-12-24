@@ -1,0 +1,43 @@
+<%- include('partials/header') %>
+
+<main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-8">
+    <header class="mb-10">
+        <div class="flex items-center gap-3 mb-2">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary text-white">
+                <span class="material-symbols-outlined text-xl" aria-hidden="true">play_circle</span>
+            </span>
+            <h1 class="text-3xl md:text-4xl font-black tracking-tight dark:text-white">Video Berita</h1>
+        </div>
+        <p class="text-gray-500 dark:text-gray-400"><%= totalVideos %> video berita tersedia</p>
+    </header>
+
+    <nav class="flex flex-wrap gap-2 mb-8" aria-label="Filter kategori video">
+        <a href="/video" class="mn-video-chip <%= !activeCat ? 'mn-video-chip--active' : '' %>">Semua</a>
+        <% for (const vcat of videoCats) { %>
+            <a href="/video?cat=<%= vcat.slug %>" class="mn-video-chip <%= activeCat === vcat.slug ? 'mn-video-chip--active' : '' %>">
+                <%= vcat.name %>
+                <span class="mn-video-chip__count"><%= vcat.count %></span>
+            </a>
+        <% } %>
+    </nav>
+
+    <% if (videos.length) { const first = videos[0]; const rest = first.isLive ? videos.slice(1) : videos; %>
+        <% if (first.isLive) { %>
+            <div class="mb-8">
+                <%- include('partials/video-card', { video: first, layout: 'featured' }) %>
+            </div>
+        <% } %>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <% for (const video of rest) { %>
+                <%- include('partials/video-card', { video, layout: 'grid' }) %>
+            <% } %>
+        </div>
+    <% } else { %>
+        <div class="text-center py-24 bg-gray-50 dark:bg-gray-900 rounded-3xl">
+            <span class="material-symbols-outlined text-6xl text-gray-200 dark:text-gray-700 block mb-4" aria-hidden="true">video_library</span>
+            <h2 class="text-xl font-bold text-gray-500">Belum ada video tersedia.</h2>
+        </div>
+    <% } %>
+</main>
+
+<%- include('partials/footer') %>

@@ -2,12 +2,14 @@
   "name": "mobilenews-theme",
   "version": "2.13.0",
   "private": true,
-  "description": "Build tooling for the Mobile News WordPress theme",
+  "type": "module",
+  "description": "Mobile News — migrated WordPress news theme running on Node.js (Express + EJS)",
   "scripts": {
-    "dev": "tailwindcss -i ./src/tailwind.css -o ./assets/css/tailwind.css --watch",
+    "dev": "node server.js",
+    "start": "node server.js",
     "minify:js": "terser assets/js/main.js -o assets/js/main.min.js --compress --mangle --comments false",
     "build": "tailwindcss -i ./src/tailwind.css -o ./assets/css/tailwind.css --minify && terser assets/js/main.js -o assets/js/main.min.js --compress --mangle --comments false",
-    "lint:php": "php -l functions.php"
+    "lint": "node --check server.js && node --check data/store.js"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.1.0",
@@ -15,5 +17,10 @@
     "@tailwindcss/typography": "^0.5.16",
     "tailwindcss": "^4.1.0",
     "terser": "^5.51.4"
+  },
+  "dependencies": {
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "multer": "^2.5.0"
   }
 }

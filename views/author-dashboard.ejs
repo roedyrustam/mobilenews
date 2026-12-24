@@ -1,0 +1,80 @@
+<%- include('partials/header') %>
+
+<main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-10">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-10">
+        <div>
+            <span class="inline-block bg-primary/10 text-primary text-xs font-bold rounded-full px-3 py-1 mb-2 uppercase tracking-widest">Redaksi</span>
+            <h1 class="text-3xl md:text-4xl font-black dark:text-white">Dashboard Penulis</h1>
+        </div>
+        <a href="/kirim-berita" class="bg-primary text-white font-bold px-6 py-3 rounded-xl inline-flex items-center gap-2 hover:brightness-110">
+            <span class="material-symbols-outlined text-lg">add</span>
+            Kirim Berita Baru
+        </a>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-12">
+        <div class="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800">
+            <p class="text-xs font-bold uppercase text-gray-400 mb-1">Artikel</p>
+            <p class="text-3xl font-black dark:text-white"><%= stats.articles %></p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800">
+            <p class="text-xs font-bold uppercase text-gray-400 mb-1">Video</p>
+            <p class="text-3xl font-black dark:text-white"><%= stats.videos %></p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800">
+            <p class="text-xs font-bold uppercase text-gray-400 mb-1">Total Tayangan</p>
+            <p class="text-3xl font-black text-primary"><%= stats.views.toLocaleString('id-ID') %></p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800">
+            <p class="text-xs font-bold uppercase text-gray-400 mb-1">Subscriber</p>
+            <p class="text-3xl font-black dark:text-white"><%= stats.subscribers %></p>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-gray-100 dark:border-gray-800">
+            <p class="text-xs font-bold uppercase text-gray-400 mb-1">Draf Warga</p>
+            <p class="text-3xl font-black text-accent-yellow"><%= stats.drafts %></p>
+        </div>
+    </div>
+
+    <% if (submissions.length) { %>
+        <section class="mb-12 bg-white dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-6">
+            <h2 class="text-xl font-black mb-4 dark:text-white">Draf Laporan Warga Masuk</h2>
+            <div class="divide-y divide-gray-100 dark:divide-gray-800">
+                <% for (const sub of submissions) { %>
+                    <div class="py-4 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <p class="font-bold dark:text-white"><%= sub.title %></p>
+                            <p class="text-xs text-gray-400"><%= sub.region %> · <%= sub.category %> <%= sub.hasAttachment ? '· Lampiran: ' + sub.attachmentName : '' %></p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-yellow-100 text-yellow-800">Draft</span>
+                    </div>
+                <% } %>
+            </div>
+        </section>
+    <% } %>
+
+    <section class="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-6 overflow-x-auto">
+        <h2 class="text-xl font-black mb-4 dark:text-white">Artikel Terbaru</h2>
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase text-gray-400 border-b border-gray-100 dark:border-gray-800">
+                <tr>
+                    <th class="py-3 pr-4">Judul</th>
+                    <th class="py-3 pr-4">Kategori</th>
+                    <th class="py-3 pr-4">Wilayah</th>
+                    <th class="py-3 text-right">Tayangan</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                <% for (const p of recentPosts) { %>
+                    <tr>
+                        <td class="py-3 pr-4 font-bold"><a href="<%= p.url %>" class="hover:text-primary"><%= p.title %></a></td>
+                        <td class="py-3 pr-4 text-gray-500"><%= p.categoryObj.name %></td>
+                        <td class="py-3 pr-4 text-gray-500"><%= p.region %></td>
+                        <td class="py-3 text-right font-bold tabular-nums"><%= p.views.toLocaleString('id-ID') %></td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,86 @@
+<%- include('partials/header') %>
+
+<main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <article class="lg:col-span-8 xl:col-span-9">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-2 mb-6 text-sm overflow-hidden whitespace-nowrap">
+                <a class="text-primary font-medium hover:underline shrink-0" href="/">Beranda</a>
+                <span class="text-gray-400 material-symbols-outlined text-xs shrink-0">chevron_right</span>
+                <a class="text-primary font-medium hover:underline shrink-0" href="/video">Video Berita</a>
+                <span class="text-gray-400 material-symbols-outlined text-xs shrink-0">chevron_right</span>
+                <span class="text-gray-500 dark:text-gray-400 truncate"><%= video.title %></span>
+            </nav>
+
+            <div class="flex items-center gap-2 mb-4 flex-wrap">
+                <a href="/video?cat=<%= video.category %>" class="inline-block text-[10px] font-black uppercase px-2.5 py-1 rounded bg-primary text-white tracking-wide"><%= video.categoryName %></a>
+                <% if (video.isLive) { %>
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase px-2.5 py-1 rounded bg-red-600 text-white animate-pulse">
+                        <span class="w-1.5 h-1.5 rounded-full bg-white" aria-hidden="true"></span>
+                        LIVE
+                    </span>
+                <% } %>
+            </div>
+
+            <h1 class="text-3xl md:text-4xl font-black leading-tight tracking-tight mb-5 dark:text-white"><%= video.title %></h1>
+
+            <div class="flex flex-wrap items-center gap-3 text-sm text-gray-500 dark:text-gray-400 mb-6 pb-6 border-b border-gray-100 dark:border-gray-800">
+                <span class="inline-flex size-8 rounded-full items-center justify-center text-white text-xs font-black" style="background:<%= video.author.bg %>"><%= video.author.initials %></span>
+                <span class="font-semibold text-gray-700 dark:text-gray-300"><%= video.author.name %></span>
+                <span aria-hidden="true">·</span>
+                <time datetime="<%= video.publishedAt %>"><%= video.dateFormatted %></time>
+                <span aria-hidden="true">·</span>
+                <span class="inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">timer</span>
+                    <%= video.duration %>
+                </span>
+            </div>
+
+            <figure class="mb-8">
+                <div class="aspect-video rounded-2xl overflow-hidden shadow-xl bg-black relative">
+                    <img src="<%= video.thumb %>" alt="<%= video.title %>" class="w-full h-full object-cover">
+                    <div class="absolute bottom-4 left-4 right-4 bg-black/60 backdrop-blur-md text-white text-xs px-4 py-2.5 rounded-xl flex items-center justify-between">
+                        <span>Pratinjau Video · Durasi <%= video.duration %></span>
+                        <a href="/live-streaming" class="font-bold text-accent-yellow hover:underline">Buka Siaran Langsung →</a>
+                    </div>
+                </div>
+            </figure>
+
+            <div class="entry-content prose prose-lg dark:prose-invert max-w-none leading-relaxed text-gray-800 dark:text-gray-200">
+                <p class="font-medium"><%= video.excerpt %></p>
+                <% for (const p of video.content) { %>
+                    <p><%= p %></p>
+                <% } %>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mt-10 pt-8 border-t border-gray-100 dark:border-gray-800">
+                <% for (const tag of video.tags || []) { %>
+                    <a class="bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-full text-xs font-semibold hover:bg-primary hover:text-white transition-all" href="/tag/<%= slugify(tag) %>">#<%= tag %></a>
+                <% } %>
+            </div>
+
+            <% if (moreVideos.length) { %>
+            <section class="mt-14 pt-10 border-t border-gray-100 dark:border-gray-800">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-black dark:text-white flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary" aria-hidden="true">video_library</span>
+                        Video Lainnya
+                    </h3>
+                    <a href="/video" class="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1">
+                        Lihat Semua
+                        <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
+                    </a>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <% for (const mv of moreVideos) { %>
+                        <%- include('partials/video-card', { video: mv, layout: 'grid' }) %>
+                    <% } %>
+                </div>
+            </section>
+            <% } %>
+        </article>
+
+        <%- include('partials/sidebar') %>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

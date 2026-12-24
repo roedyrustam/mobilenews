@@ -1,0 +1,48 @@
+<% for (const post of posts) { %>
+<article class="group cursor-pointer bg-white dark:bg-white/5 rounded-3xl overflow-hidden border border-gray-100 dark:border-white/10 transition-all hover:shadow-2xl hover:shadow-primary/5 hover:-translate-y-1 <%= layout === 'grid' ? 'flex flex-col' : 'flex flex-col md:flex-row gap-6 p-4 md:p-6' %>">
+    <div class="relative overflow-hidden <%= layout === 'grid' ? 'aspect-video w-full' : 'aspect-video md:w-72 shrink-0 rounded-2xl' %>">
+        <a href="<%= post.url %>" class="absolute inset-0 z-0 block" tabindex="-1" aria-hidden="true">
+            <img src="<%= post.thumb %>" alt="<%= post.title %>" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="lazy">
+        </a>
+        <% if (layout === 'grid') { %>
+            <a href="/kategori/<%= post.categoryObj.slug %>" class="absolute top-4 left-4 z-10 bg-primary text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-md shadow-lg">
+                <%= post.categoryObj.name %>
+            </a>
+        <% } %>
+    </div>
+    <div class="flex-1 flex flex-col justify-center <%= layout === 'grid' ? 'p-6' : '' %>">
+        <% if (layout !== 'grid') { %>
+            <div class="flex items-center gap-3 mb-3">
+                <a href="/kategori/<%= post.categoryObj.slug %>" class="text-[10px] font-black uppercase bg-primary/10 text-primary px-2 py-0.5 rounded"><%= post.categoryObj.name %></a>
+                <span class="flex items-center gap-1 text-[11px] text-gray-400 font-bold uppercase tracking-tight">
+                    <span class="material-symbols-outlined text-xs" aria-hidden="true">schedule</span>
+                    <time datetime="<%= post.publishedAt %>"><%= post.timeAgo %></time>
+                </span>
+            </div>
+        <% } %>
+        <h3 class="<%= layout === 'grid' ? 'text-lg md:text-xl' : 'text-xl md:text-2xl' %> font-black mb-3 group-hover:text-primary transition-colors leading-tight">
+            <a href="<%= post.url %>"><%= post.title %></a>
+        </h3>
+        <% if (layout === 'grid') { %>
+            <div class="flex items-center gap-3 text-xs text-gray-400 font-medium mb-4">
+                <span class="flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
+                    <time datetime="<%= post.publishedAt %>"><%= post.timeAgo %></time>
+                </span>
+                <span class="w-1 h-1 bg-gray-300 dark:bg-gray-600 rounded-full"></span>
+                <span class="flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">person</span>
+                    <%= post.author.name %>
+                </span>
+            </div>
+        <% } %>
+        <p class="text-gray-600 dark:text-gray-400 text-sm mb-4 line-clamp-2 leading-relaxed"><%= post.excerpt %></p>
+        <% if (layout !== 'grid') { %>
+            <a href="<%= post.url %>" class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-widest text-primary hover:gap-2 transition-all">
+                Baca Selengkapnya
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+            </a>
+        <% } %>
+    </div>
+</article>
+<% } %>

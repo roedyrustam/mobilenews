@@ -1,0 +1,58 @@
+<%- include('partials/header') %>
+
+<main id="main-content" class="max-w-[1440px] mx-auto w-full px-6 py-12">
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 mb-10 text-sm">
+        <a class="text-gray-500 hover:text-primary transition-colors flex items-center gap-1" href="/">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">home</span> Beranda
+        </a>
+        <span class="material-symbols-outlined text-gray-300 text-sm" aria-hidden="true">chevron_right</span>
+        <span class="text-gray-900 dark:text-white font-bold" aria-current="page">Hasil Pencarian</span>
+    </nav>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+        <div class="lg:col-span-8 xl:col-span-9">
+            <header class="mb-12">
+                <span class="inline-block px-3 py-1 bg-primary/10 text-primary text-xs font-bold rounded-full mb-4 uppercase tracking-widest">Pencarian</span>
+                <h1 class="text-4xl md:text-5xl font-black leading-tight tracking-tight">
+                    Hasil untuk: <span class="text-primary italic">&ldquo;<%= query %>&rdquo;</span>
+                </h1>
+                <p class="text-gray-500 mt-4">Ditemukan <%= totalPosts %> berita yang relevan.</p>
+            </header>
+
+            <% if (posts.length) { %>
+                <div class="space-y-10">
+                    <%- include('partials/post-card-list', { posts, layout: 'list' }) %>
+                </div>
+                <% if (maxPages > 1) { %>
+                    <nav class="navigation pagination" aria-label="Halaman pencarian">
+                        <div class="nav-links">
+                            <% for (let p = 1; p <= maxPages; p++) { %>
+                                <% if (p === page) { %>
+                                    <span class="page-numbers current"><%= p %></span>
+                                <% } else { %>
+                                    <a class="page-numbers" href="/?s=<%= encodeURIComponent(query) %>&page=<%= p %>"><%= p %></a>
+                                <% } %>
+                            <% } %>
+                        </div>
+                    </nav>
+                <% } %>
+            <% } else { %>
+                <div class="text-center py-24 bg-gray-50 dark:bg-gray-900 rounded-3xl border-2 border-dashed border-gray-100 dark:border-gray-800">
+                    <div class="size-24 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl">
+                        <span class="material-symbols-outlined text-4xl text-gray-300">search</span>
+                    </div>
+                    <h2 class="text-2xl font-black mb-4">Tidak Menemukan Apapun</h2>
+                    <p class="text-gray-500 max-w-md mx-auto mb-8">Maaf, kami tidak menemukan berita yang cocok dengan kata kunci tersebut. Coba gunakan kata kunci lain.</p>
+                    <form action="/" method="get" class="max-w-md mx-auto flex gap-2 px-4">
+                        <input name="s" type="search" value="<%= query %>" placeholder="Cari berita..." class="flex-1 rounded-xl border-gray-200 dark:bg-zinc-800 dark:border-zinc-700">
+                        <button type="submit" class="bg-primary text-white font-bold px-6 rounded-xl">Cari</button>
+                    </form>
+                </div>
+            <% } %>
+        </div>
+
+        <%- include('partials/sidebar') %>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

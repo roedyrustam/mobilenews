@@ -1,0 +1,29 @@
+<% for (const post of posts) { %>
+<article class="flex flex-col md:flex-row gap-6 group cursor-pointer border-b border-gray-100 dark:border-gray-800 pb-6 last:border-0 last:pb-0">
+    <a href="<%= post.url %>" class="md:w-64 aspect-video rounded-xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 block relative" tabindex="-1" aria-hidden="true">
+        <img src="<%= post.thumb %>" alt="<%= post.title %>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+    </a>
+    <div class="flex-1 flex flex-col justify-center">
+        <div class="flex flex-wrap items-center gap-y-2 gap-x-4 mb-3">
+            <a href="/kategori/<%= post.categoryObj.slug %>" class="text-[10px] font-black uppercase bg-primary/10 text-primary px-2.5 py-1 rounded-md hover:bg-primary hover:text-white transition-all">
+                <%= post.categoryObj.name %>
+            </a>
+            <div class="flex items-center gap-3 text-xs text-gray-400 font-medium">
+                <span class="flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
+                    <time datetime="<%= post.publishedAt %>"><%= post.timeAgo %></time>
+                </span>
+                <span class="w-1 h-1 bg-gray-300 dark:bg-gray-600 rounded-full" aria-hidden="true"></span>
+                <span class="flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">person</span>
+                    <a href="/penulis/<%= post.author.slug %>" class="hover:text-primary"><%= post.author.name %></a>
+                </span>
+            </div>
+        </div>
+        <h3 class="text-xl lg:text-2xl font-black mb-3 group-hover:text-primary transition-colors leading-tight">
+            <a href="<%= post.url %>"><%= post.title %></a>
+        </h3>
+        <p class="text-gray-600 dark:text-gray-400 text-sm md:text-base mb-2 line-clamp-2 font-medium leading-relaxed"><%= post.excerpt %></p>
+    </div>
+</article>
+<% } %>

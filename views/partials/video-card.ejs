@@ -1,0 +1,29 @@
+<% const cardLayout = typeof layout !== 'undefined' ? layout : 'grid'; %>
+<article class="mn-video-card mn-video-card--<%= cardLayout %>">
+    <a href="<%= video.url %>" class="mn-video-card__media" aria-label="<%= video.title %>">
+        <img src="<%= video.thumb %>" alt="<%= video.title %>" class="mn-video-card__thumb" loading="lazy" width="480" height="270">
+        <div class="mn-video-card__play" aria-hidden="true">
+            <span class="material-symbols-outlined">play_arrow</span>
+        </div>
+        <% if (video.duration) { %>
+            <span class="mn-video-card__duration"><%= video.duration %></span>
+        <% } %>
+        <% if (video.isLive) { %>
+            <span class="mn-video-card__live">
+                <span class="mn-video-card__live-dot" aria-hidden="true"></span>
+                LIVE
+            </span>
+        <% } %>
+    </a>
+    <div class="mn-video-card__body">
+        <a href="/video?cat=<%= video.category %>" class="mn-video-card__cat"><%= video.categoryName %></a>
+        <h3 class="mn-video-card__title"><a href="<%= video.url %>"><%= video.title %></a></h3>
+        <div class="mn-video-card__meta">
+            <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+            <time datetime="<%= video.publishedAt %>"><%= video.timeAgo %></time>
+        </div>
+        <% if (cardLayout === 'featured') { %>
+            <p class="mn-video-card__excerpt"><%= video.excerpt %></p>
+        <% } %>
+    </div>
+</article>

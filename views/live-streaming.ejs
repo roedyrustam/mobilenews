@@ -1,0 +1,71 @@
+<%- include('partials/header') %>
+
+<div class="livestream-bg text-white pb-20">
+    <main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-10 relative z-10">
+        <div class="flex flex-col md:flex-row md:items-center justify-between py-10 gap-6">
+            <div class="flex-1">
+                <div class="live-indicator mb-4">
+                    <span class="live-dot"></span>
+                    <%= site.livestreamBadgeText %>
+                </div>
+                <h1 class="text-3xl md:text-5xl font-black tracking-tight leading-tight">Siaran Langsung Redaksi Mobile News</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden md:block">
+                    <p class="text-xs font-bold text-gray-500 uppercase tracking-widest">Status</p>
+                    <p class="text-2xl font-black text-accent-yellow">LIVE</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div class="lg:col-span-8">
+                <div class="video-container mb-10 shadow-2xl rounded-2xl overflow-hidden aspect-video bg-black relative">
+                    <img src="/media/video-laporan-langsung-perkembangan-mrt-jakarta.svg" alt="Siaran Langsung Mobile News" class="w-full h-full object-cover">
+                    <div class="absolute inset-x-0 bottom-0 p-6 bg-gradient-to-t from-black/90 to-transparent flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-widest text-accent-yellow mb-1">Sedang Tayang</p>
+                            <p class="text-lg font-black">Laporan Langsung: Perkembangan Infrastruktur &amp; Berita Terkini Nusantara</p>
+                        </div>
+                        <a href="/video" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-black uppercase">Arsip Video</a>
+                    </div>
+                </div>
+
+                <div class="bg-[#1a1a1a] rounded-3xl p-8 border border-white/5 shadow-xl">
+                    <h2 class="text-xl font-bold mb-6 flex items-center gap-2 text-white">
+                        <span class="material-symbols-outlined text-primary">info</span>
+                        Informasi Tayangan
+                    </h2>
+                    <div class="bg-black/20 p-6 rounded-2xl border border-white/5 italic text-gray-300">
+                        Selamat datang di siaran langsung kami. Pastikan koneksi internet Anda stabil untuk pengalaman menonton terbaik. Jika embed siaran eksternal belum dikonfigurasi, panel di samping menampilkan pembaruan berita terbaru.
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-4 flex flex-col gap-8">
+                <div class="bg-[#1a1a1a] border border-white/5 rounded-3xl overflow-hidden flex flex-col h-full min-h-[460px] shadow-xl">
+                    <div class="bg-[#222] px-6 py-4 border-b border-white/5 flex items-center justify-between">
+                        <h3 class="font-black text-sm uppercase tracking-tighter">Live Updates</h3>
+                        <span class="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded font-bold">ACTIVE</span>
+                    </div>
+                    <div class="p-6 space-y-6 flex-1">
+                        <% for (const u of liveUpdates) { %>
+                            <div class="flex gap-4 group">
+                                <div class="w-1 h-auto bg-primary/20 group-hover:bg-primary transition-colors rounded-full"></div>
+                                <div>
+                                    <time datetime="<%= u.publishedAt %>" class="text-[10px] font-bold text-gray-500 uppercase mb-1 block"><%= u.timeAgo %></time>
+                                    <a href="<%= u.url %>" class="text-sm font-bold text-gray-200 hover:text-primary transition-colors line-clamp-2"><%= u.title %></a>
+                                </div>
+                            </div>
+                        <% } %>
+                    </div>
+                    <div class="p-4 bg-[#151515] text-center">
+                        <p class="text-[10px] text-gray-500 font-medium">Pembaruan otomatis dari arus berita terbaru</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<%- include('partials/footer') %>
