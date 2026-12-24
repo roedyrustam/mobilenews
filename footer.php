@@ -184,15 +184,18 @@ if ($bottomnav_enabled):
     $item2_label  = mobilenews_get_option('bottomnav_item2_label', 'Explore');
     $item2_icon   = mobilenews_get_option('bottomnav_item2_icon', 'explore');
     $item2_url    = mobilenews_get_option('bottomnav_item2_url', '');
-    $center_label = mobilenews_get_option('bottomnav_center_label', 'Live');
-    $center_url   = mobilenews_get_option('bottomnav_center_url', mobilenews_get_option('live_streaming_url', '#'));
-    $center_icon  = mobilenews_get_option('bottomnav_center_icon', 'live_tv');
+    $center_label = mobilenews_get_option('bottomnav_center_label', 'Video');
+    $center_url   = mobilenews_get_option('bottomnav_center_url', '');
+    $center_icon  = mobilenews_get_option('bottomnav_center_icon', 'play_circle');
     $item4_label  = mobilenews_get_option('bottomnav_item4_label', 'Trending');
     $item4_icon   = mobilenews_get_option('bottomnav_item4_icon', 'trending_up');
     $item4_url    = mobilenews_get_option('bottomnav_item4_url', '');
     $item5_label  = mobilenews_get_option('bottomnav_item5_label', 'Akun');
+    // Default center → video archive
     if (empty($center_url)) {
-        $center_url = '#';
+        $center_url = function_exists('mobilenews_get_video_archive_url')
+            ? mobilenews_get_video_archive_url()
+            : home_url('/video/');
     }
     if (empty($item4_url)) {
         $item4_url = add_query_arg('sort', 'popular', home_url('/'));

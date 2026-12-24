@@ -63,6 +63,7 @@ function mobilenews_load_modules()
         'inc/ad-injection.php',
         'inc/paywall.php',
         'inc/pwa.php',
+        'inc/video-post-type.php',
 
         // 5. Updater (class only)
         'inc/class-github-updater.php',
