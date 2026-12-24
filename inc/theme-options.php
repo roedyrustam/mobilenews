@@ -167,6 +167,12 @@ function mobilenews_theme_settings_init()
 
     // --- Section: Archive Settings ---
     add_settings_section('mobilenews_theme_section_archive', 'Archive Settings', 'mobilenews_theme_section_archive_cb', 'mobilenews_theme_options');
+    // --- Section: Video Settings ---
+    add_settings_section('mobilenews_theme_section_video', 'Video Berita Settings', 'mobilenews_theme_section_video_cb', 'mobilenews_theme_options');
+    add_settings_field('video_homepage_enable', 'Show Video Section on Homepage', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_video', ['label_for' => 'video_homepage_enable', 'default' => true]);
+    add_settings_field('video_homepage_count', 'Videos on Homepage', 'mobilenews_theme_field_number_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_video', ['label_for' => 'video_homepage_count', 'default' => 4]);
+    add_settings_field('video_homepage_title', 'Homepage Section Title', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_video', ['label_for' => 'video_homepage_title']);
+    add_settings_field('video_archive_posts_per_page', 'Videos Per Page (Archive)', 'mobilenews_theme_field_numeric_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_video', ['label_for' => 'video_archive_posts_per_page', 'min' => '4', 'max' => '48', 'step' => '4', 'default' => '12']);
     // --- Section: Livestream Settings ---
     add_settings_section('mobilenews_theme_section_livestream', 'Livestream & Real-time Settings', 'mobilenews_theme_section_livestream_cb', 'mobilenews_theme_options');
     add_settings_field('livestream_is_active', 'Status Live Global', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_livestream', ['label_for' => 'livestream_is_active', 'default' => false]);

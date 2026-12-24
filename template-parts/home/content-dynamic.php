@@ -23,6 +23,10 @@
     }
     ?>
 
+    <!-- Video Berita Section (hanya tampil jika CPT mn_video aktif & ada konten) -->
+    <?php if (post_type_exists('mn_video')): ?>
+        <?php get_template_part('template-parts/home/video-section'); ?>
+    <?php endif; ?>
 
     <!-- Editor's Picks Section -->
     <?php if (mobilenews_get_option('homepage_editors_pick_enable', true)): ?>
