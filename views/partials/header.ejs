@@ -179,6 +179,37 @@
         html[data-focus-mode="true"] #mn-exit-focus {
             display: inline-flex !important;
         }
+        @media print {
+            html, body {
+                background: #ffffff !important;
+                color: #111111 !important;
+            }
+            .site-header,
+            #secondary,
+            #newsletter-footer,
+            #mobile-bottom-nav,
+            #mobile-menu-container,
+            #mobile-menu-overlay,
+            #search-overlay,
+            #reading-progress-container,
+            #scroll-to-top,
+            #mn-exit-focus,
+            #comments,
+            .mn-focus-hide,
+            .mn-reader-toolbar,
+            [aria-label="Berita Terkait"] {
+                display: none !important;
+            }
+            .mn-article-layout {
+                display: block !important;
+            }
+            .mn-article-col {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+        }
     </style>
 
     <script>

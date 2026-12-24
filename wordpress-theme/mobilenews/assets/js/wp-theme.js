@@ -236,6 +236,134 @@
       });
     }
 
+    /* ── AJAX Live Search (WordPress admin-ajax.php) ─────────── */
+    var liveStatus = document.getElementById('mn-live-search-status');
+    var liveResults = document.getElementById('mn-live-search-results');
+    var searchTimer = null;
+
+    function clearLiveResults() {
+      if (liveResults) while (liveResults.firstChild) liveResults.removeChild(liveResults.firstChild);
+      if (liveStatus) liveStatus.textContent = '';
+    }
+
+    function renderLiveResults(items, total, query) {
+      if (!liveResults || !liveStatus) return;
+      clearLiveResults();
+      if (!items.length) {
+        liveStatus.textContent = 'Tidak ada berita untuk "' + query + '".';
+        return;
+      }
+      liveStatus.textContent = 'Menampilkan ' + items.length + ' dari ' + total + ' hasil untuk "' + query + '"';
+      items.forEach(function (item) {
+        var row = document.createElement('a');
+        row.href = item.url || '#';
+        row.className = 'flex items-center gap-3 py-3 hover:bg-stone-50 dark:hover:bg-zinc-800/60 px-2 rounded-lg transition-colors';
+
+        if (item.thumb) {
+          var img = document.createElement('img');
+          img.src = item.thumb;
+          img.alt = item.title || '';
+          img.className = 'w-16 h-12 rounded object-cover shrink-0 bg-stone-100 dark:bg-zinc-800';
+          img.loading = 'lazy';
+          row.appendChild(img);
+        }
+
+        var body = document.createElement('div');
+        body.className = 'min-w-0 flex-1';
+
+        var meta = document.createElement('p');
+        meta.className = 'text-[10px] font-bold uppercase tracking-wider text-primary';
+        meta.textContent = (item.category || 'Berita') + (item.date ? ' · ' + item.date : '');
+
+        var title = document.createElement('p');
+        title.className = 'font-heading font-bold text-sm text-stone-950 dark:text-white line-clamp-2 leading-snug';
+        title.textContent = item.title || '';
+
+        body.appendChild(meta);
+        body.appendChild(title);
+        row.appendChild(body);
+        liveResults.appendChild(row);
+      });
+    }
+
+    if (searchInput && liveResults && window.mobilenewsWP && window.mobilenewsWP.ajaxUrl) {
+      searchInput.addEventListener('input', function () {
+        var q = searchInput.value.trim();
+        if (searchTimer) clearTimeout(searchTimer);
+        if (q.length < 2) {
+          clearLiveResults();
+          return;
+        }
+        if (liveStatus) liveStatus.textContent = 'Mencari...';
+        searchTimer = setTimeout(function () {
+          var url = window.mobilenewsWP.ajaxUrl
+            + '?action=mobilenews_live_search&nonce=' + encodeURIComponent(window.mobilenewsWP.searchNonce || '')
+            + '&q=' + encodeURIComponent(q);
+          fetch(url, { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (json) {
+              if (json && json.success && json.data) {
+                renderLiveResults(json.data.items || [], json.data.total || 0, q);
+              } else {
+                clearLiveResults();
+              }
+            })
+            .catch(function () {
+              if (liveStatus) liveStatus.textContent = 'Gagal memuat hasil pencarian.';
+            });
+        }, 280);
+      });
+    }
+
+    /* ── Listen to Article (Web Speech API, id-ID) ───────────── */
+    var ttsBtn = document.getElementById('mn-tts-toggle');
+    var ttsIcon = document.getElementById('mn-tts-icon');
+    var ttsLabel = document.getElementById('mn-tts-label');
+    var printBtn = document.getElementById('mn-print-btn');
+
+    if (printBtn) {
+      printBtn.addEventListener('click', function () { window.print(); });
+    }
+
+    if (ttsBtn && readerBody) {
+      if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance === 'undefined') {
+        ttsBtn.style.display = 'none';
+      } else {
+        var speaking = false;
+        function paintTts(active) {
+          speaking = active;
+          ttsBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          ttsBtn.classList.toggle('bg-primary', active);
+          ttsBtn.classList.toggle('text-white', active);
+          ttsBtn.classList.toggle('border-primary', active);
+          if (ttsIcon) ttsIcon.textContent = active ? 'stop_circle' : 'volume_up';
+          if (ttsLabel) ttsLabel.textContent = active ? 'Berhenti' : 'Dengarkan';
+        }
+        ttsBtn.addEventListener('click', function () {
+          if (speaking) {
+            window.speechSynthesis.cancel();
+            paintTts(false);
+            return;
+          }
+          var heading = document.querySelector('article h1');
+          var fullText = (heading ? heading.textContent + '. ' : '') + (readerBody.innerText || readerBody.textContent || '');
+          fullText = fullText.replace(/\s+/g, ' ').trim();
+          if (!fullText) return;
+          window.speechSynthesis.cancel();
+          var utter = new window.SpeechSynthesisUtterance(fullText);
+          utter.lang = 'id-ID';
+          utter.rate = 1.0;
+          utter.onend = function () { paintTts(false); };
+          utter.onerror = function () { paintTts(false); };
+          paintTts(true);
+          window.speechSynthesis.speak(utter);
+        });
+        window.addEventListener('beforeunload', function () {
+          window.speechSynthesis.cancel();
+        });
+      }
+    }
+
     /* ── Escape key closes active modal/drawer/focus ─────────── */
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;

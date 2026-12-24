@@ -10,6 +10,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <aside id="secondary" class="lg:col-span-4 xl:col-span-3 space-y-8" aria-label="<?php esc_attr_e( 'Sidebar', 'mobilenews' ); ?>">
+	<?php
+	if ( function_exists( 'mobilenews_render_ad_slot' ) ) {
+		mobilenews_render_ad_slot( 'sidebar' );
+	}
+	?>
 	<?php if ( is_active_sidebar( 'sidebar-1' ) ) : ?>
 		<?php dynamic_sidebar( 'sidebar-1' ); ?>
 	<?php else : ?>

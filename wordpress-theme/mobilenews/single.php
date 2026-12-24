@@ -89,17 +89,27 @@ $mn_drop_cap   = (bool) mobilenews_get_option( 'show_drop_cap', true );
 				<?php endif; ?>
 
 				<!-- Reader Controls -->
-				<div class="max-w-prose mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 py-2.5 border-b border-stone-200 dark:border-zinc-800 text-xs">
+				<div class="mn-focus-hide mn-reader-toolbar max-w-prose mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 py-2.5 border-b border-stone-200 dark:border-zinc-800 text-xs">
 					<div class="inline-flex items-center gap-1" role="group" aria-label="<?php esc_attr_e( 'Ukuran teks artikel', 'mobilenews' ); ?>">
 						<span class="text-stone-500 dark:text-zinc-400 mr-1.5"><?php esc_html_e( 'Ukuran Teks', 'mobilenews' ); ?></span>
 						<button type="button" data-font-size="sm" class="px-2.5 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary transition-colors">A&minus;</button>
 						<button type="button" data-font-size="md" class="px-2.5 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary transition-colors">A</button>
 						<button type="button" data-font-size="lg" class="px-2.5 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary transition-colors">A+</button>
 					</div>
-					<button type="button" id="mn-focus-toggle" aria-pressed="false" class="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors">
-						<span class="material-symbols-outlined text-[15px]" aria-hidden="true">menu_book</span>
-						<span><?php esc_html_e( 'Mode Fokus', 'mobilenews' ); ?></span>
-					</button>
+					<div class="flex flex-wrap items-center gap-1.5">
+						<button type="button" id="mn-tts-toggle" aria-pressed="false" class="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors">
+							<span class="material-symbols-outlined text-[15px]" aria-hidden="true" id="mn-tts-icon">volume_up</span>
+							<span id="mn-tts-label"><?php esc_html_e( 'Dengarkan', 'mobilenews' ); ?></span>
+						</button>
+						<button type="button" id="mn-print-btn" class="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors">
+							<span class="material-symbols-outlined text-[15px]" aria-hidden="true">print</span>
+							<span><?php esc_html_e( 'Cetak', 'mobilenews' ); ?></span>
+						</button>
+						<button type="button" id="mn-focus-toggle" aria-pressed="false" class="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors">
+							<span class="material-symbols-outlined text-[15px]" aria-hidden="true">menu_book</span>
+							<span><?php esc_html_e( 'Mode Fokus', 'mobilenews' ); ?></span>
+						</button>
+					</div>
 				</div>
 
 				<button type="button" id="mn-exit-focus" hidden class="fixed top-5 right-5 z-[95] hidden items-center gap-1.5 px-4 py-2 rounded-md bg-stone-900 dark:bg-zinc-100 text-white dark:text-stone-900 text-xs font-semibold shadow-xl hover:opacity-90">
@@ -111,6 +121,14 @@ $mn_drop_cap   = (bool) mobilenews_get_option( 'show_drop_cap', true );
 					<?php the_content(); ?>
 					<?php wp_link_pages(); ?>
 				</div>
+
+				<?php
+				if ( function_exists( 'mobilenews_render_ad_slot' ) ) {
+					echo '<div class="max-w-prose mx-auto">';
+					mobilenews_render_ad_slot( 'in_article' );
+					echo '</div>';
+				}
+				?>
 
 				<?php $mn_tags = get_the_tags(); ?>
 				<?php if ( $mn_tags ) : ?>

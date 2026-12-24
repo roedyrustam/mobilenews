@@ -362,3 +362,46 @@ html[data-focus-mode="true"] #mn-exit-focus {
     visibility: visible !important;
     transform: translateY(0) !important;
 }
+
+/* Clean print reading mode */
+@media print {
+    html, body {
+        background: #ffffff !important;
+        color: #111111 !important;
+        font-size: 11.5pt !important;
+    }
+    .site-header,
+    #secondary,
+    #newsletter-footer,
+    #mobile-menu-container,
+    #mobile-menu-overlay,
+    #search-overlay,
+    #mn-consent-banner,
+    #reading-progress-container,
+    #scroll-to-top,
+    #mn-exit-focus,
+    #comments,
+    .mn-ad-slot,
+    .mn-focus-hide,
+    .mn-reader-toolbar,
+    [aria-label="Berita Terkait"] {
+        display: none !important;
+    }
+    .mn-article-layout {
+        display: block !important;
+    }
+    .mn-article-col {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    a {
+        color: #111111 !important;
+        text-decoration: none !important;
+    }
+    figure img {
+        max-height: 360px !important;
+        width: auto !important;
+    }
+}

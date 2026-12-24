@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MOBILENEWS_VERSION', '2.15.0' );
+define( 'MOBILENEWS_VERSION', '2.16.0' );
 define( 'MOBILENEWS_DIR', get_template_directory() );
 define( 'MOBILENEWS_URI', get_template_directory_uri() );
 
@@ -17,6 +17,9 @@ require_once MOBILENEWS_DIR . '/inc/template-tags.php';
 require_once MOBILENEWS_DIR . '/inc/customizer.php';
 require_once MOBILENEWS_DIR . '/inc/schema-seo.php';
 require_once MOBILENEWS_DIR . '/inc/video-cpt.php';
+require_once MOBILENEWS_DIR . '/inc/ajax-search.php';
+require_once MOBILENEWS_DIR . '/inc/citizen-submit.php';
+require_once MOBILENEWS_DIR . '/inc/ads.php';
 
 /**
  * Configure theme defaults and register support for WordPress features.
@@ -122,6 +125,16 @@ function mobilenews_enqueue_assets() {
 		array(),
 		MOBILENEWS_VERSION,
 		true
+	);
+
+	wp_localize_script(
+		'mobilenews-wp-js',
+		'mobilenewsWP',
+		array(
+			'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
+			'searchNonce' => wp_create_nonce( 'mobilenews_search_nonce' ),
+			'homeUrl'     => home_url( '/' ),
+		)
 	);
 
 	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {

@@ -98,19 +98,31 @@
                 <% } %>
             </figure>
 
-            <!-- Reader Controls: Text Size & Focus Mode -->
-            <div class="max-w-prose mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 py-2.5 border-b border-stone-200 dark:border-zinc-800 text-xs">
+            <!-- Reader Controls: Text Size, Listen, Print & Focus Mode -->
+            <div class="mn-focus-hide mn-reader-toolbar max-w-prose mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 py-2.5 border-b border-stone-200 dark:border-zinc-800 text-xs">
                 <div class="inline-flex items-center gap-1" role="group" aria-label="Ukuran teks artikel">
                     <span class="text-stone-500 dark:text-zinc-400 mr-1.5">Ukuran Teks</span>
                     <button type="button" data-font-size="sm" class="px-2.5 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary transition-colors">A−</button>
                     <button type="button" data-font-size="md" class="px-2.5 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary transition-colors">A</button>
                     <button type="button" data-font-size="lg" class="px-2.5 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary transition-colors">A+</button>
                 </div>
-                <button type="button" id="mn-focus-toggle" aria-pressed="false"
-                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors">
-                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">menu_book</span>
-                    <span>Mode Fokus</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" id="mn-tts-toggle" aria-pressed="false"
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true" id="mn-tts-icon">volume_up</span>
+                        <span id="mn-tts-label">Dengarkan</span>
+                    </button>
+                    <button type="button" id="mn-print-btn"
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">print</span>
+                        <span>Cetak</span>
+                    </button>
+                    <button type="button" id="mn-focus-toggle" aria-pressed="false"
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-stone-300 dark:border-zinc-700 font-semibold text-stone-700 dark:text-zinc-200 hover:border-primary hover:text-primary transition-colors">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">menu_book</span>
+                        <span>Mode Fokus</span>
+                    </button>
+                </div>
             </div>
 
             <button type="button" id="mn-exit-focus" hidden
@@ -182,6 +194,50 @@
                     }
                     if (exitBtn) {
                         exitBtn.addEventListener('click', function () { setFocus(false); });
+                    }
+                    var printBtn = document.getElementById('mn-print-btn');
+                    if (printBtn) {
+                        printBtn.addEventListener('click', function () { window.print(); });
+                    }
+                    var ttsBtn = document.getElementById('mn-tts-toggle');
+                    var ttsIcon = document.getElementById('mn-tts-icon');
+                    var ttsLabel = document.getElementById('mn-tts-label');
+                    if (ttsBtn && body) {
+                        if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance === 'undefined') {
+                            ttsBtn.style.display = 'none';
+                        } else {
+                            var speaking = false;
+                            function paintTts(active) {
+                                speaking = active;
+                                ttsBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                                ttsBtn.classList.toggle('bg-primary', active);
+                                ttsBtn.classList.toggle('text-white', active);
+                                ttsBtn.classList.toggle('border-primary', active);
+                                if (ttsIcon) ttsIcon.textContent = active ? 'stop_circle' : 'volume_up';
+                                if (ttsLabel) ttsLabel.textContent = active ? 'Berhenti' : 'Dengarkan';
+                            }
+                            ttsBtn.addEventListener('click', function () {
+                                if (speaking) {
+                                    window.speechSynthesis.cancel();
+                                    paintTts(false);
+                                    return;
+                                }
+                                var h1 = document.querySelector('article h1');
+                                var txt = ((h1 ? h1.textContent + '. ' : '') + (body.innerText || body.textContent || '')).replace(/\s+/g, ' ').trim();
+                                if (!txt) return;
+                                window.speechSynthesis.cancel();
+                                var u = new window.SpeechSynthesisUtterance(txt);
+                                u.lang = 'id-ID';
+                                u.rate = 1.0;
+                                u.onend = function () { paintTts(false); };
+                                u.onerror = function () { paintTts(false); };
+                                paintTts(true);
+                                window.speechSynthesis.speak(u);
+                            });
+                            window.addEventListener('beforeunload', function () {
+                                window.speechSynthesis.cancel();
+                            });
+                        }
                     }
                     document.addEventListener('keydown', function (e) {
                         if (e.key === 'Escape' && root.getAttribute('data-focus-mode') === 'true') {

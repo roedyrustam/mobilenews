@@ -18,6 +18,9 @@ $mn_socials          = array(
 	'instagram' => array( 'Instagram', 'ri-instagram-line' ),
 	'youtube'   => array( 'YouTube', 'ri-youtube-fill' ),
 );
+if ( function_exists( 'mobilenews_render_ad_slot' ) ) {
+	mobilenews_render_ad_slot( 'footer' );
+}
 ?>
 <footer id="newsletter-footer" class="bg-white dark:bg-zinc-900 pt-16 pb-16 border-t border-stone-200 dark:border-zinc-800 transition-colors duration-300">
 	<div class="max-w-[1440px] mx-auto px-4 lg:px-10">
@@ -131,9 +134,11 @@ $mn_socials          = array(
 		</div>
 		<form role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>" class="flex gap-2">
 			<label for="search-overlay-input" class="sr-only"><?php esc_html_e( 'Kata kunci pencarian', 'mobilenews' ); ?></label>
-			<input id="search-overlay-input" type="search" name="s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php esc_attr_e( 'Ketik judul atau topik...', 'mobilenews' ); ?>" class="flex-1 rounded-md border border-stone-300 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 px-4 py-2.5 text-sm text-stone-900 dark:text-white">
+			<input id="search-overlay-input" type="search" name="s" autocomplete="off" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php esc_attr_e( 'Ketik minimal 2 huruf untuk mencari...', 'mobilenews' ); ?>" class="flex-1 rounded-md border border-stone-300 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 px-4 py-2.5 text-sm text-stone-900 dark:text-white">
 			<button type="submit" class="bg-primary text-white text-xs font-semibold uppercase tracking-wider px-5 py-2.5 rounded-md hover:brightness-110 shrink-0"><?php esc_html_e( 'Cari', 'mobilenews' ); ?></button>
 		</form>
+		<div id="mn-live-search-status" class="text-xs text-stone-500 dark:text-zinc-400 mt-3 empty:hidden" aria-live="polite"></div>
+		<div id="mn-live-search-results" class="mt-3 divide-y divide-stone-100 dark:divide-zinc-800 max-h-80 overflow-y-auto"></div>
 	</div>
 </div>
 

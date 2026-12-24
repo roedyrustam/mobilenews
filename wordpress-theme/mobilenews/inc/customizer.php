@@ -289,5 +289,193 @@ function mobilenews_customize_register( $wp_customize ) {
 			)
 		);
 	}
+
+	// Section: Siaran Langsung (Live Streaming).
+	$wp_customize->add_section(
+		'mobilenews_livestream',
+		array(
+			'title' => esc_html__( 'Siaran Langsung', 'mobilenews' ),
+			'panel' => 'mobilenews_panel',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'mobilenews_live_active',
+		array(
+			'default'           => false,
+			'sanitize_callback' => 'mobilenews_sanitize_checkbox',
+		)
+	);
+	$wp_customize->add_control(
+		'mobilenews_live_active',
+		array(
+			'label'   => esc_html__( 'Status Sedang LIVE (tampilkan lencana merah)', 'mobilenews' ),
+			'section' => 'mobilenews_livestream',
+			'type'    => 'checkbox',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'mobilenews_live_title',
+		array(
+			'default'           => 'Siaran Langsung Redaksi',
+			'sanitize_callback' => 'sanitize_text_field',
+		)
+	);
+	$wp_customize->add_control(
+		'mobilenews_live_title',
+		array(
+			'label'   => esc_html__( 'Judul Siaran Langsung', 'mobilenews' ),
+			'section' => 'mobilenews_livestream',
+			'type'    => 'text',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'mobilenews_live_url',
+		array(
+			'default'           => '',
+			'sanitize_callback' => 'esc_url_raw',
+		)
+	);
+	$wp_customize->add_control(
+		'mobilenews_live_url',
+		array(
+			'label'   => esc_html__( 'URL Stream (YouTube, Vimeo, atau MP4)', 'mobilenews' ),
+			'section' => 'mobilenews_livestream',
+			'type'    => 'url',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'mobilenews_live_schedule',
+		array(
+			'default'           => 'Setiap hari pukul 08.00 & 19.00 WIB',
+			'sanitize_callback' => 'sanitize_text_field',
+		)
+	);
+	$wp_customize->add_control(
+		'mobilenews_live_schedule',
+		array(
+			'label'   => esc_html__( 'Jadwal Siaran', 'mobilenews' ),
+			'section' => 'mobilenews_livestream',
+			'type'    => 'text',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'mobilenews_live_description',
+		array(
+			'default'           => 'Saksikan laporan langsung, wawancara khusus, dan diskusi redaksi terkini.',
+			'sanitize_callback' => 'sanitize_textarea_field',
+		)
+	);
+	$wp_customize->add_control(
+		'mobilenews_live_description',
+		array(
+			'label'   => esc_html__( 'Deskripsi Siaran', 'mobilenews' ),
+			'section' => 'mobilenews_livestream',
+			'type'    => 'textarea',
+		)
+	);
+
+	// Section: Iklan & Banner.
+	$wp_customize->add_section(
+		'mobilenews_ads',
+		array(
+			'title' => esc_html__( 'Iklan & Banner', 'mobilenews' ),
+			'panel' => 'mobilenews_panel',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'mobilenews_ads_enable',
+		array(
+			'default'           => false,
+			'sanitize_callback' => 'mobilenews_sanitize_checkbox',
+		)
+	);
+	$wp_customize->add_control(
+		'mobilenews_ads_enable',
+		array(
+			'label'   => esc_html__( 'Aktifkan Slot Iklan & Banner', 'mobilenews' ),
+			'section' => 'mobilenews_ads',
+			'type'    => 'checkbox',
+		)
+	);
+
+	$ad_slots = array(
+		'header'     => __( 'Banner Atas (Header)', 'mobilenews' ),
+		'in_article' => __( 'Di Dalam Artikel', 'mobilenews' ),
+		'sidebar'    => __( 'Sidebar', 'mobilenews' ),
+		'footer'     => __( 'Atas Footer', 'mobilenews' ),
+	);
+
+	foreach ( $ad_slots as $slot_key => $slot_label ) {
+		$wp_customize->add_setting(
+			'mobilenews_ad_' . $slot_key . '_image',
+			array(
+				'default'           => '',
+				'sanitize_callback' => 'esc_url_raw',
+			)
+		);
+		$wp_customize->add_control(
+			'mobilenews_ad_' . $slot_key . '_image',
+			array(
+				'label'   => esc_html( $slot_label . ' — URL Gambar' ),
+				'section' => 'mobilenews_ads',
+				'type'    => 'url',
+			)
+		);
+
+		$wp_customize->add_setting(
+			'mobilenews_ad_' . $slot_key . '_link',
+			array(
+				'default'           => '',
+				'sanitize_callback' => 'esc_url_raw',
+			)
+		);
+		$wp_customize->add_control(
+			'mobilenews_ad_' . $slot_key . '_link',
+			array(
+				'label'   => esc_html( $slot_label . ' — Tautan Tujuan' ),
+				'section' => 'mobilenews_ads',
+				'type'    => 'url',
+			)
+		);
+
+		$wp_customize->add_setting(
+			'mobilenews_ad_' . $slot_key . '_alt',
+			array(
+				'default'           => 'Iklan',
+				'sanitize_callback' => 'sanitize_text_field',
+			)
+		);
+		$wp_customize->add_control(
+			'mobilenews_ad_' . $slot_key . '_alt',
+			array(
+				'label'   => esc_html( $slot_label . ' — Teks Alt' ),
+				'section' => 'mobilenews_ads',
+				'type'    => 'text',
+			)
+		);
+
+		$wp_customize->add_setting(
+			'mobilenews_ad_' . $slot_key . '_code',
+			array(
+				'default'           => '',
+				'sanitize_callback' => 'wp_kses_post',
+			)
+		);
+		$wp_customize->add_control(
+			'mobilenews_ad_' . $slot_key . '_code',
+			array(
+				'label'       => esc_html( $slot_label . ' — HTML Banner Opsional' ),
+				'description' => esc_html__( 'Opsional jika tidak memakai URL gambar (hanya elemen HTML banner yang aman).', 'mobilenews' ),
+				'section'     => 'mobilenews_ads',
+				'type'        => 'textarea',
+			)
+		);
+	}
 }
 add_action( 'customize_register', 'mobilenews_customize_register' );

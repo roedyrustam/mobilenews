@@ -207,4 +207,8 @@ if ( $mn_show_ticker ) :
 	endif;
 	wp_reset_postdata();
 endif;
+
+if ( function_exists( 'mobilenews_render_ad_slot' ) ) {
+	mobilenews_render_ad_slot( 'header' );
+}
 ?>
