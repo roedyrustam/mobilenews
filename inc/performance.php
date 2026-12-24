@@ -4,6 +4,10 @@
  * Removes unnecessary WordPress bloat.
  */
 
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 // 1. Disable Emojis (JS/CSS)
 if (!function_exists('mobilenews_disable_emojis')) {
     function mobilenews_disable_emojis()

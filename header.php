@@ -338,14 +338,15 @@ body_class($body_classes); ?>>
     <?php
     if (function_exists('mobilenews_get_option') && mobilenews_get_option('ticker_enable')):
         $ticker_title = mobilenews_get_option('ticker_title', 'Breaking News');
-        $ticker_cat = mobilenews_get_option('ticker_category');
+        $ticker_cat   = mobilenews_get_option('ticker_category');
         $ticker_count = mobilenews_get_option('ticker_count', 5);
-        $ticker_args = array(
-            'posts_per_page' => $ticker_count,
-            'ignore_sticky_posts' => 1
+        $ticker_args  = array(
+            'posts_per_page'      => $ticker_count,
+            'ignore_sticky_posts' => 1,
+            'no_found_rows'       => true,
         );
         if ($ticker_cat) {
-            $ticker_args['cat'] = $ticker_cat;
+            $ticker_args['cat'] = absint($ticker_cat);
         }
         $ticker = new WP_Query($ticker_args);
 

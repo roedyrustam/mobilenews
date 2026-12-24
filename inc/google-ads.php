@@ -142,17 +142,6 @@ function mobilenews_render_adsense_unit($slot)
 /**
  * Whether any ad slot uses the AdSense type.
  */
-function mobilenews_has_adsense_units()
-{
-    $slots = array('header', 'below_ticker', 'sidebar', 'after_title', 'after_content', 'in_article', 'homepage_mid', 'sticky_footer');
-    foreach ($slots as $slot) {
-        if ('adsense' === mobilenews_get_option("ads_{$slot}_type", 'code')) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /* -------------------------------------------------------------------------
  * Virtual /ads.txt
  * ---------------------------------------------------------------------- */

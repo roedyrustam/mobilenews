@@ -644,17 +644,14 @@ function mobilenews_ajax_consent_record()
     $table = mobilenews_consent_log_table_name();
 
     // Cap at 10,000 rows — delete oldest batch when exceeded.
-    $count = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-        $wpdb->prepare('SELECT COUNT(*) FROM `%1s`', $table) // phpcs:ignore WordPress.DB.PreparedSQL
-    );
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL
+    $count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$table}`" );
     if ($count >= 10000) {
-        $oldest = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-            $wpdb->prepare('SELECT id FROM `%1s` ORDER BY id ASC LIMIT 500,1', $table) // phpcs:ignore WordPress.DB.PreparedSQL
-        );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL
+        $oldest = (int) $wpdb->get_var( "SELECT id FROM `{$table}` ORDER BY id ASC LIMIT 500,1" );
         if ($oldest > 0) {
-            $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-                $wpdb->prepare('DELETE FROM `%1s` WHERE id < %d', $table, $oldest) // phpcs:ignore WordPress.DB.PreparedSQL
-            );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL
+            $wpdb->query( $wpdb->prepare( "DELETE FROM `{$table}` WHERE id < %d", $oldest ) );
         }
     }
 
@@ -819,7 +816,7 @@ function mobilenews_privacy_erase($email_address, $page = 1)
         $table       = mobilenews_consent_log_table_name();
         $hash        = mobilenews_hash_client_ip($ip);
         $log_removed = (int) $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-            $wpdb->prepare('DELETE FROM `%1s` WHERE ip_hash = %s', $table, $hash) // phpcs:ignore WordPress.DB.PreparedSQL
+            $wpdb->prepare( "DELETE FROM `{$table}` WHERE ip_hash = %s", $hash ) // phpcs:ignore WordPress.DB.PreparedSQL
         );
         $removed += $log_removed;
     }

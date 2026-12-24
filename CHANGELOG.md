@@ -2,7 +2,70 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.13.0] - 2026-12-24
+## [2.14.0] - 2026-12-24 — Production Release
+
+### Security Fixes (CRITICAL)
+- **`inc/consent.php`**: Empat query SQL dengan placeholder `%1s` yang tidak valid diganti dengan interpolasi `{$table}` yang aman (nama tabel internal bukan input user). Query cap/prune 10.000 baris dan GDPR data-deletion sekarang berjalan dengan benar — sebelumnya gagal diam-diam karena WordPress `prepare()` tidak mengenal `%1s` sebagai placeholder valid.
+
+### New Features
+- **Video Berita (Custom Post Type `mn_video`)**:
+  - Register CPT `/video/` + taxonomy `mn_video_cat` via `inc/video-post-type.php`.
+  - Meta box editor: sumber (YouTube/Vimeo/iframe), URL, durasi, badge LIVE.
+  - **Auto-import thumbnail YouTube**: saat video disimpan, job WP-Cron download `maxresdefault.jpg` → `sddefault` → `hqdefault` (dengan validasi dimensi agar tidak import placeholder 1×1) dan set sebagai featured image. Thumbnail extrenal YouTube tetap sebagai fallback sementara sebelum cron jalan.
+  - `mobilenews_get_video_embed()`: builder iframe yang aman (YouTube via `youtube-nocookie.com`, Vimeo dengan `dnt=1`, iframe custom via `wp_kses`).
+  - Schema.org `VideoObject` JSON-LD otomatis pada single video.
+  - Video ikut muncul di hasil pencarian WordPress.
+  - `archive-mn_video.php`: halaman daftar video dengan filter chip kategori (via `pre_get_posts`), featured card untuk video LIVE, grid 4 kolom, pagination. `posts_per_page` dikontrol dari Theme Options.
+  - `single-mn_video.php`: halaman detail dengan embed, meta, related videos, komentar, sidebar.
+  - `template-parts/content-video-card.php`: card video dengan 3 layout (grid/list/featured), play overlay, duration badge, live badge.
+  - Homepage section `template-parts/home/video-section.php`: tampilkan video terbaru di bawah hero, dikontrol dari Theme Options.
+  - Theme Options → **Video Berita Settings**: toggle homepage section, jumlah video, judul section, posts per page archive.
+
+- **Bottom Navigation diperbarui**:
+  - Item ke-5 (Login/Akun) **dihapus** → diganti **Cari** (membuka search overlay).
+  - Item ke-2 "Explore" → **Kategori** dengan **Category Drawer** (bottom sheet M3 Emphasized Decelerate easing).
+  - Center button default: `live_tv/Live` → `play_circle/Video` → mengarah ke archive `/video/`.
+  - Category drawer: grid kategori, jumlah artikel, link "Semua Berita", tutup via backdrop/Escape/close button, `inert` + `aria-hidden` untuk accessibility.
+
+- **Rekomendasi berita tersematkan di 2 titik** (single post):
+  - **Inline "Baca Juga"**: disematkan otomatis setelah paragraf ke-3 via `the_content` filter, 3 artikel kompak dengan border kiri primary.
+  - **Bottom related posts**: grid `mn-related-card` dengan thumbnail 16:9, badge kategori, hover zoom, waktu + estimasi baca, link "Lihat Semua".
+  - Kedua cache di-bust saat artikel di-save via `save_post`.
+
+- **Skeleton Loader**: loading text diganti animasi shimmer saat menunggu AJAX local news.
+
+- **Font modern baru**: Plus Jakarta Sans (heading default) dan Instrument Serif diunduh dan didaftarkan sebagai self-hosted woff2.
+
+- **Dummy Ads visual**: mock ads dengan gradient gelap per slot, brand fiktif, tombol CTA — tiga layout (tall/short/standard) sesuai IAB dimensions.
+
+- **CSS `--header-height` dinamis**: diset via `ResizeObserver` JS, dipakai sidebar sticky offset.
+
+- **Category Drawer** (`#mn-category-drawer`): bottom sheet dengan grid kategori, animasi M3 easing, backdrop blur, accessibility penuh.
+
+### Performance Fixes
+- `header.php` ticker `WP_Query`: tambah `no_found_rows => true`, `absint()` pada cat ID.
+- `inc/ajax-handlers.php` local news fallback query: tambah `no_found_rows => true`.
+- Related posts inline cache key `mobilenews_inline_related_*` di-bust saat `save_post`.
+
+### Dead Code Removal
+- `mobilenews_get_publisher_logo_url()` di `inc/schema.php` dihapus (tidak dipanggil di manapun; semua pemanggil sudah pakai `mobilenews_get_publisher_logo_data()`).
+- `mobilenews_has_adsense_units()` di `inc/google-ads.php` dihapus.
+- `mobilenews_get_font_slug()` di `inc/enqueue-scripts.php` dihapus.
+- `template-parts/content-search.php` dipindahkan ke `_deprecated/` (tidak direferensikan oleh template mana pun).
+
+### Code Quality
+- `inc/performance.php`: tambah guard `if (!defined('ABSPATH')) { exit; }`.
+- `template-livestream.php` dijadikan alias/wrapper ke `page-live-streaming.php` (menghilangkan duplikasi logika identik antara dua template).
+- `mobilenews_bust_related_cache()` sekarang juga bust `mobilenews_inline_related_*` keys.
+- Semua `%1s` placeholder SQL di `consent.php` diperbaiki ke interpolasi `{$table}`.
+- `archive.php` load more: ganti `ri-refresh-line` → `material-symbols-outlined` untuk konsistensi icon system.
+
+### Documentation
+- `BLUEPRINT.md` diperbarui lengkap: arsitektur direktori, DB schema (custom table + wp_options), semua endpoint AJAX, newsletter double opt-in flow, security measures, CSS architecture, font list, PWA, performance features, versioning.
+- `CHANGELOG.md` ini diperbarui.
+- `style.css` versi bumped ke `2.14.0`, `Tested up to: 6.7`.
+
+
 ### Added - Consent, Privacy Hooks & Privacy-Aware Geo
 - **New `inc/consent.php` module**:
   - Cookie consent banner (`#mobilenews-consent-banner`) with Accept All, Reject Non-Essential, granular category checkboxes (Functional, Analytics, Marketing), expandable details, third-party sharing disclosure, and footer "Cookie Settings" reopen control.

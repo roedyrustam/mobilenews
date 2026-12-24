@@ -82,15 +82,6 @@ function mobilenews_get_publisher_logo_data()
 }
 
 /**
- * Resolve the publisher logo URL from theme options, custom logo or site icon.
- */
-function mobilenews_get_publisher_logo_url()
-{
-    $logo = mobilenews_get_publisher_logo_data();
-    return isset($logo['url']) ? $logo['url'] : '';
-}
-
-/**
  * Print a JSON-LD block safely.
  */
 function mobilenews_print_json_ld($schema)

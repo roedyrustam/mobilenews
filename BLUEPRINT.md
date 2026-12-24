@@ -46,28 +46,38 @@ WordPress Core
     │   │                       mobilenews_estimated_reading_time(), etc.
     │   ├── class-mobilenews-mega-menu-walker.php  Desktop mega menu (CSS-only hover)
     │   ├── class-mobilenews-mobile-walker.php     Mobile drawer nav
+    │   ├── video-post-type.php CPT mn_video + taxonomy + meta box + YouTube auto-thumb
+    │   │                       + schema VideoObject + pre_get_posts archive filter
     │   └── class-github-updater.php               Auto-update from GitHub releases
     │
     ├── /template-parts
-    │   ├── search-overlay.php  Full-screen search (solid bg, CSS state machine)
-    │   ├── social-share.php    Share buttons (compact / full variants)
-    │   ├── content-card.php    Universal post card (grid/list/compact layouts)
-    │   ├── content.php         Standard post loop content
-    │   ├── content-search.php  Search result item
-    │   ├── content-stream.php  Stream/ticker item
-    │   └── home/               Homepage section partials
+    │   ├── search-overlay.php       Full-screen search (solid bg, CSS state machine)
+    │   ├── social-share.php         Share buttons (compact / full variants)
+    │   ├── content-card.php         Universal post card (grid/list/compact layouts)
+    │   ├── content-video-card.php   Video card (grid/list/featured), play overlay,
+    │   │                            duration/live badge, YouTube thumbnail fallback
+    │   ├── related-inline.php       Inline "Baca Juga" (injected via the_content filter)
+    │   ├── content.php              Standard post loop content
+    │   ├── content-stream.php       Stream/ticker item
+    │   └── home/                    Homepage section partials
     │       ├── hero-grid.php
     │       ├── editors-picks.php
     │       ├── quick-read.php
     │       ├── category-spotlight.php
     │       ├── content-dynamic.php
-    │       └── latest-stream.php
+    │       ├── latest-stream.php
+    │       └── video-section.php    Latest videos grid (CPT mn_video)
+    │
+    ├── /_deprecated/                Dead files preserved for reference
+    │   └── content-search.php       Replaced by content-card.php layout=list
     │
     ├── /assets
     │   ├── css/tailwind.css   Compiled Tailwind v4 (minified, `npm run build`)
     │   ├── css/main.css       @layer components: search overlay, mega menu,
     │   │                       article prose, ticker, etc.
-    │   ├── css/fonts.css      @font-face for 7 self-hosted Google Fonts
+    │   ├── css/fonts.css      @font-face untuk 9 self-hosted Google Fonts
+    │   │                       (Plus Jakarta Sans, Instrument Serif, Inter,
+    │   │                       Epilogue, Lora, Merriweather, Noto Sans, Open Sans, Roboto)
     │   ├── css/icons.css      Material Symbols Outlined + Remix Icon
     │   ├── css/blocks.css     Block editor overrides
     │   ├── css/admin.css      Admin panel styles
@@ -232,3 +242,4 @@ assets (css/js/fonts/images) → stale-while-revalidate with versioned cache nam
 | 1.2.0   | Ads Manager, Citizen News, Widgets |
 | 2.2.x   | Ad settings fixes |
 | 2.13.0  | Mega menu CSS rewrite, search overlay fix, weather API proxy, newsletter double opt-in, consent log → custom DB table, CSS injection hardening, Cloudflare IP validation, related posts cache, SEO plugin guard, theme.json sync |
+| 2.14.0  | Video Berita CPT (YouTube auto-thumbnail, archive, single, homepage section), bottom nav redesign (Kategori drawer + Search, hapus Login), inline "Baca Juga" + bottom related grid, skeleton loader, font baru (Plus Jakarta Sans + Instrument Serif), dummy ads visual, CSS `--header-height` dinamis, CRITICAL SQL fix (`%1s` → `{$table}`), dead code removal, `inc/performance.php` ABSPATH guard |

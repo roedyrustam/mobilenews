@@ -201,10 +201,11 @@ function mobilenews_get_local_news()
         $is_fallback = !empty($result['is_fallback']);
     } else {
         $query = new WP_Query(array(
-            'post_type' => 'post',
-            'posts_per_page' => $limit,
-            'post_status' => 'publish',
+            'post_type'           => 'post',
+            'posts_per_page'      => $limit,
+            'post_status'         => 'publish',
             'ignore_sticky_posts' => 1,
+            'no_found_rows'       => true,
         ));
         $is_fallback = true;
     }

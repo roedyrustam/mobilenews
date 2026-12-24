@@ -1,133 +1,14 @@
 <?php
 /**
  * Template Name: Live Stream (Modern News)
+ *
+ * Alias untuk "Live Streaming (Theme Integrated)".
+ * Semua logika ada di page-live-streaming.php.
+ * File ini dipertahankan agar halaman yang sudah menggunakan
+ * template ini tidak perlu diganti ulang.
+ *
+ * @package MobileNews
  */
 
-get_header();
-
-// Fetch Livestream Settings
-$live_is_active = mobilenews_get_option('livestream_is_active', true);
-$live_badge_text = mobilenews_get_option('livestream_badge_text', 'LIVE STREAMING');
-$live_video_embed = mobilenews_get_option('livestream_embed', '');
-$live_chat_embed = mobilenews_get_option('livestream_chat_embed', '');
-
-?>
-
-
-<div class="livestream-bg text-white pb-20">
-    <main id="main-content" class="max-w-[1440px] mx-auto px-4 lg:px-10 py-10 relative z-10">
-        <?php mobilenews_breadcrumbs(); ?>
-        <?php if (function_exists('mobilenews_render_ad')) echo mobilenews_render_ad('below_ticker'); ?>
-        
-        <!-- Live Header Info -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between py-10 gap-6">
-            <div class="flex-1">
-                <?php if ($live_is_active) : ?>
-                <div class="live-indicator mb-4">
-                    <span class="live-dot"></span>
-                    <?php echo esc_html($live_badge_text); ?>
-                </div>
-                <?php endif; ?>
-                <h1 class="text-3xl md:text-5xl font-black tracking-tight leading-tight">
-                    <?php the_title(); ?>
-                </h1>
-            </div>
-            
-            <div class="flex items-center gap-4">
-                <div class="text-right hidden md:block">
-                    <p class="text-xs font-bold text-gray-500 uppercase tracking-widest">Status</p>
-                    <p class="text-2xl font-black <?php echo $live_is_active ? 'text-accent-yellow' : 'text-gray-600'; ?>">
-                        <?php echo $live_is_active ? 'LIVE' : 'OFFLINE'; ?>
-                    </p>
-                </div>
-                <?php get_template_part('template-parts/social-share'); ?>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
-            <!-- Continuous Video Column -->
-            <div class="lg:col-span-8">
-                <div class="video-container mb-10 shadow-2xl">
-                    <?php 
-                    if (!empty($live_video_embed)) {
-                        echo $live_video_embed;
-                    } else {
-                        // Fallback to Content for Video Embed
-                        while (have_posts()) : the_post();
-                            the_content();
-                        endwhile; 
-                    }
-                    ?>
-                </div>
-
-                <?php if (function_exists('mobilenews_render_ad')) echo mobilenews_render_ad('after_content'); ?>
-
-                <div class="bg-[#1a1a1a] rounded-3xl p-8 border border-white/5 shadow-xl">
-                    <h2 class="text-xl font-bold mb-6 flex items-center gap-2 text-white">
-                        <span class="material-symbols-outlined text-primary">info</span>
-                        Informasi Tayangan
-                    </h2>
-                    <div class="prose prose-invert max-w-none text-gray-400">
-                        <?php if (has_excerpt()) : ?>
-                            <p class="text-lg text-white mb-6"><?php echo esc_html(wp_strip_all_tags(get_the_excerpt())); ?></p>
-                        <?php endif; ?>
-                        <div class="bg-black/20 p-6 rounded-2xl border border-white/5 italic">
-                            Selamat datang di siaran langsung kami. Pastikan koneksi internet Anda stabil untuk pengalaman menonton terbaik. Jika video tidak muncul, silakan segarkan halaman ini.
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Interaction Column (Chat / Updates) -->
-            <div class="lg:col-span-4 flex flex-col gap-8">
-                <!-- Chat Container -->
-                <div class="bg-[#1a1a1a] border border-white/5 rounded-3xl overflow-hidden flex flex-col h-full min-h-[500px] shadow-xl">
-                    <div class="bg-[#222] px-6 py-4 border-b border-white/5 flex items-center justify-between">
-                        <h3 class="font-black text-sm uppercase tracking-tighter">Live Chat / Updates</h3>
-                        <span class="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded font-bold">ACTIVE</span>
-                    </div>
-                    
-                    <div class="chat-container flex-1">
-                        <?php if (!empty($live_chat_embed)) : ?>
-                            <?php echo $live_chat_embed; ?>
-                        <?php else : ?>
-                            <!-- Live Updates Fallback -->
-                            <div class="p-6 space-y-6">
-                                <?php
-                                $updates = new WP_Query(array(
-                                    'posts_per_page' => 5,
-                                    'no_found_rows' => true,
-                                    'ignore_sticky_posts' => true,
-                                ));
-                                if ($updates->have_posts()) :
-                                    while ($updates->have_posts()) : $updates->the_post(); ?>
-                                        <div class="flex gap-4 group">
-                                            <div class="w-1 h-auto bg-primary/20 group-hover:bg-primary transition-colors rounded-full"></div>
-                                            <div>
-                                                <time datetime="<?php echo esc_attr(get_the_date('c')); ?>" class="text-[10px] font-bold text-gray-500 uppercase mb-1 block"><?php echo esc_html(get_the_time('H:i')); ?> WIB</time>
-                                                <a href="<?php the_permalink(); ?>" class="text-sm font-bold text-gray-200 hover:text-primary transition-colors line-clamp-2"><?php the_title(); ?></a>
-                                            </div>
-                                        </div>
-                                    <?php endwhile;
-                                    wp_reset_postdata();
-                                endif;
-                                ?>
-                                <div class="mt-4 p-4 bg-primary/5 rounded-xl border border-primary/10 text-center">
-                                    <p class="text-xs text-primary font-bold italic">Belum ada tayangan chat aktif. Menampilkan berita terbaru...</p>
-                                </div>
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                    
-                    <div class="p-4 bg-[#151515] text-center">
-                        <p class="text-[10px] text-gray-600 font-medium">Automatic updates every 60 seconds</p>
-                    </div>
-                </div>
-
-                <?php if (function_exists('mobilenews_render_ad')) echo mobilenews_render_ad('sidebar'); ?>
-            </div>
-        </div>
-    </main>
-</div>
-
-<?php get_footer(); ?>
+// Delegate ke implementasi utama.
+include get_theme_file_path('page-live-streaming.php');

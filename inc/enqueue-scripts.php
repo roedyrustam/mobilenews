@@ -29,11 +29,6 @@ function mobilenews_get_local_fonts()
 /**
  * Convert a font family name into its file slug (e.g. "Noto Sans" -> "noto-sans").
  */
-function mobilenews_get_font_slug($font_name)
-{
-    return strtolower(preg_replace('/[^a-z0-9]+/i', '-', trim((string) $font_name)));
-}
-
 /**
  * Preload the latin subset of the configured heading font (LCP text).
  * Falls back gracefully when the local file is missing.
