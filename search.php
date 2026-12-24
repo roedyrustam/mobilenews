@@ -28,7 +28,7 @@ get_header();
                     printf(
                         /* translators: %s: search query. */
                         esc_html__('Hasil untuk: %s', 'mobilenews'),
-                        '<span class="text-primary italic">"' . get_search_query() . '"</span>'
+                        '<span class="text-primary italic">&ldquo;' . esc_html(get_search_query()) . '&rdquo;</span>'
                     );
                     ?>
                 </h1>

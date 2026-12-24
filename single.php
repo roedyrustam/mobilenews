@@ -229,78 +229,111 @@ get_header();
         </div>
 
         <!-- Related News Section -->
-        <?php if (mobilenews_get_option('single_show_related_posts', true)): 
-            $related_count = max(1, absint(mobilenews_get_option('single_related_posts_count', 3)));
-            ?>
-        <section class="mt-20 border-t border-gray-100 dark:border-gray-800 pt-16 pb-20">
-            <h3 class="text-2xl font-black mb-10 flex items-center gap-3">
-                <span class="w-8 h-1 bg-primary rounded-full"></span>
-                <?php echo esc_html(mobilenews_get_option('single_related_title', 'Berita Terkait')); ?>
-            </h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <?php
-                // Related posts: tag-first, category fallback, cached with transient.
-                $rel_cache_key = 'mobilenews_related_' . get_the_ID() . '_' . $related_count;
-                $cached_related = get_transient($rel_cache_key);
+        <?php if (mobilenews_get_option('single_show_related_posts', true)):
+            $related_count = max(1, absint(mobilenews_get_option('single_related_posts_count', 4)));
+            $post_id_rel   = get_the_ID();
 
+            // Cache key shared with inline block (busted on save_post).
+            $rel_cache_key = 'mobilenews_related_' . $post_id_rel . '_' . $related_count;
+            $cached_related = get_transient($rel_cache_key);
+            ?>
+        <section class="mt-16 border-t border-gray-100 dark:border-gray-800 pt-12 pb-16"
+                 aria-label="<?php esc_attr_e('Berita Terkait', 'mobilenews'); ?>">
+
+            <!-- Section header -->
+            <div class="flex items-center justify-between mb-8 gap-4">
+                <h3 class="text-xl font-black flex items-center gap-3">
+                    <span class="inline-block w-1 h-6 bg-primary rounded-full" aria-hidden="true"></span>
+                    <?php echo esc_html(mobilenews_get_option('single_related_title', 'Berita Terkait')); ?>
+                </h3>
+                <?php
+                $primary_cat = mobilenews_get_primary_category($post_id_rel);
+                if ($primary_cat) :
+                ?>
+                <a href="<?php echo esc_url(get_category_link($primary_cat->term_id)); ?>"
+                   class="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1 shrink-0">
+                    <?php esc_html_e('Lihat Semua', 'mobilenews'); ?>
+                    <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
+                </a>
+                <?php endif; ?>
+            </div>
+
+            <!-- Cards grid -->
+            <div class="mn-related-grid">
+                <?php
                 if (false !== $cached_related) {
                     echo $cached_related; // phpcs:ignore WordPress.Security.EscapeOutput
                 } else {
                     ob_start();
 
-                    // Logic: 1. Try Tags first (more relevant)
-                    $tags = get_the_tags();
-                    $tag_ids = array();
-                    $rel_query = false;
-
-                    if ($tags) {
-                        foreach ($tags as $tag) {
-                            $tag_ids[] = $tag->term_id;
-                        }
-                        $args = array(
-                            'tag__in' => $tag_ids,
-                            'post__not_in' => array(get_the_ID()),
-                            'posts_per_page' => $related_count,
+                    // Tag-first, category fallback.
+                    $rel_query = null;
+                    $tags_rel  = get_the_tags($post_id_rel);
+                    if ($tags_rel) {
+                        $rel_query = new WP_Query(array(
+                            'tag__in'             => wp_list_pluck($tags_rel, 'term_id'),
+                            'post__not_in'        => array($post_id_rel),
+                            'posts_per_page'      => $related_count,
                             'ignore_sticky_posts' => 1,
-                            'no_found_rows' => true,
-                        );
-                        $rel_query = new WP_Query($args);
+                            'no_found_rows'       => true,
+                        ));
                     }
-
-                    // Logic: 2. Fallback to Categories if no tag matches
                     if (!$rel_query || !$rel_query->have_posts()) {
-                        $cats = get_the_category();
-                        if ($cats) {
-                            $c_ids = array();
-                            foreach ($cats as $i) {
-                                $c_ids[] = $i->term_id;
-                            }
-                            $args = array(
-                                'category__in' => $c_ids,
-                                'post__not_in' => array(get_the_ID()),
-                                'posts_per_page' => $related_count,
+                        $cats_rel = get_the_category($post_id_rel);
+                        if ($cats_rel) {
+                            $rel_query = new WP_Query(array(
+                                'category__in'        => wp_list_pluck($cats_rel, 'term_id'),
+                                'post__not_in'        => array($post_id_rel),
+                                'posts_per_page'      => $related_count,
                                 'ignore_sticky_posts' => 1,
-                                'no_found_rows' => true,
-                            );
-                            $rel_query = new WP_Query($args);
+                                'no_found_rows'       => true,
+                            ));
                         }
                     }
 
-                    // Output Loop
-                    if ($rel_query && $rel_query->have_posts()) {
-                        while ($rel_query->have_posts()):
-                            $rel_query->the_post();
-                            get_template_part('template-parts/content', 'card', ['layout' => 'grid']);
+                    if ($rel_query && $rel_query->have_posts()) :
+                        while ($rel_query->have_posts()) : $rel_query->the_post();
+                            $r_cat = get_the_category();
+                            ?>
+                            <a href="<?php the_permalink(); ?>" class="mn-related-card">
+                                <div class="mn-related-card__thumb">
+                                    <?php if (has_post_thumbnail()) : ?>
+                                        <?php the_post_thumbnail('medium', array(
+                                            'class'   => 'mn-related-card__img',
+                                            'loading' => 'lazy',
+                                            'decoding'=> 'async',
+                                        )); ?>
+                                    <?php else : ?>
+                                        <div class="mn-related-card__img" style="background:linear-gradient(135deg,#e5e7eb,#f9fafb);display:flex;align-items:center;justify-content:center;">
+                                            <span class="material-symbols-outlined" style="color:#d1d5db;font-size:2rem;" aria-hidden="true">image</span>
+                                        </div>
+                                    <?php endif; ?>
+                                    <?php if (!empty($r_cat)) : ?>
+                                        <span class="mn-related-card__badge"><?php echo esc_html($r_cat[0]->name); ?></span>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="mn-related-card__body">
+                                    <h4 class="mn-related-card__title"><?php the_title(); ?></h4>
+                                    <div class="mn-related-card__meta">
+                                        <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                                        <?php mobilenews_the_time('human'); ?>
+                                        <span aria-hidden="true">·</span>
+                                        <?php echo esc_html(mobilenews_estimated_reading_time()); ?>
+                                    </div>
+                                </div>
+                            </a>
+                            <?php
                         endwhile;
                         wp_reset_postdata();
-                    } else {
-                        echo '<p class="col-span-full text-center text-gray-500 italic">Tidak ada berita terkait saat ini.</p>';
-                    }
+                    else :
+                        echo '<p class="text-sm text-gray-400 italic col-span-full">'
+                            . esc_html__('Tidak ada berita terkait saat ini.', 'mobilenews')
+                            . '</p>';
+                    endif;
 
-                    $html = ob_get_clean();
-                    // Cache for 1 hour; invalidated on post update via save_post hook.
-                    set_transient($rel_cache_key, $html, HOUR_IN_SECONDS);
-                    echo $html; // phpcs:ignore WordPress.Security.EscapeOutput
+                    $html_rel = ob_get_clean();
+                    set_transient($rel_cache_key, $html_rel, HOUR_IN_SECONDS);
+                    echo $html_rel; // phpcs:ignore WordPress.Security.EscapeOutput
                 }
                 ?>
             </div>

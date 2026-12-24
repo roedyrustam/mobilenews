@@ -161,9 +161,10 @@ if (!function_exists('mobilenews_bust_related_cache')) {
         if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
             return;
         }
-        // We don't know which count was used, so delete up to reasonable max.
+        // Bust both bottom-section and inline related caches.
         for ($i = 1; $i <= 12; $i++) {
             delete_transient('mobilenews_related_' . $post_id . '_' . $i);
+            delete_transient('mobilenews_inline_related_' . $post_id . '_' . $i);
         }
     }
     add_action('save_post', 'mobilenews_bust_related_cache');

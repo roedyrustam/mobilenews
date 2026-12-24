@@ -14,12 +14,12 @@
     } else {
         $hero_cat = mobilenews_get_option('homepage_hero_category');
         $hero_args = array(
-            'posts_per_page' => 5,
+            'posts_per_page'      => 5,
             'ignore_sticky_posts' => 1,
-            'no_found_rows' => true,
+            'no_found_rows'       => true,
         );
         if (!empty($hero_cat)) {
-            $hero_args['cat'] = $hero_cat;
+            $hero_args['cat'] = absint($hero_cat);
         }
         $hero_query = new WP_Query($hero_args);
     }
