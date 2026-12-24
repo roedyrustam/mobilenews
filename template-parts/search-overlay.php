@@ -57,7 +57,10 @@
                            autocomplete="off"
                            spellcheck="false"
                            placeholder="<?php esc_attr_e('Cari berita, topik, atau tren terbaru…', 'mobilenews'); ?>"
-                           class="search-overlay__input" />
+                           class="search-overlay__input"
+                           aria-autocomplete="list"
+                           aria-controls="mn-live-results"
+                           aria-expanded="false" />
                     <span class="search-overlay__input-hint" aria-hidden="true">
                         <kbd>Enter</kbd>
                     </span>
@@ -67,8 +70,16 @@
                 </div>
             </form>
 
-            <!-- Two-column layout (stack on mobile) -->
-            <div class="search-overlay__cols">
+            <!-- Live search results (populated by JS) -->
+            <div id="mn-live-results"
+                 class="hidden rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden bg-white dark:bg-gray-900 shadow-sm mb-2"
+                 role="region"
+                 aria-label="<?php esc_attr_e('Hasil pencarian', 'mobilenews'); ?>"
+                 aria-live="polite">
+            </div>
+
+            <!-- Two-column layout (stack on mobile) — shown when no live results -->
+            <div id="mn-search-recent" class="search-overlay__cols">
 
                 <!-- Left: Trending + Categories -->
                 <aside class="search-overlay__aside">
@@ -174,6 +185,7 @@
                 </section>
 
             </div><!-- /.search-overlay__cols -->
+            </div><!-- /#mn-search-recent -->
         </div><!-- /.search-overlay__content -->
     </div><!-- /.search-overlay__body -->
 </div>

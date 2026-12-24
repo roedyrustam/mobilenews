@@ -563,15 +563,101 @@
      * Search overlay
      * ------------------------------------------------------------- */
     function initSearchOverlay() {
-        var overlay = document.getElementById('mobilenews-search-overlay');
-        var input   = document.getElementById('mobilenews-search-input');
+        var overlay  = document.getElementById('mobilenews-search-overlay');
+        var input    = document.getElementById('mobilenews-search-input');
         var closeBtn = document.getElementById('mobilenews-search-close');
         var triggers = document.querySelectorAll('.mobilenews-search-trigger, .search-toggle-btn');
         if (!overlay) return;
 
         var lastFocused = null;
-        var isOpen = false;
+        var isOpen      = false;
 
+        // ── Live search ──────────────────────────────────────────
+        var liveResults = document.getElementById('mn-live-results');
+        var recentPanel = document.getElementById('mn-search-recent');
+        var liveTimer   = null;
+        var lastQuery   = '';
+
+        function escHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function renderLiveResults(data) {
+            if (!liveResults) return;
+            if (!data || !data.results || !data.results.length) {
+                liveResults.innerHTML = '<p class="text-sm text-gray-400 py-4 text-center">'
+                    + (data && data.query
+                        ? 'Tidak ada hasil untuk &ldquo;' + escHtml(data.query) + '&rdquo;.'
+                        : '')
+                    + '</p>';
+                liveResults.classList.remove('hidden');
+                if (recentPanel) recentPanel.classList.add('hidden');
+                return;
+            }
+            var html = '<ul class="divide-y divide-gray-100 dark:divide-gray-800" role="listbox">';
+            data.results.forEach(function (item) {
+                html += '<li role="option"><a href="' + escHtml(item.url) + '" class="mn-live-result">'
+                    + (item.thumb
+                        ? '<img src="' + escHtml(item.thumb) + '" alt="" class="mn-live-result__thumb" loading="lazy" decoding="async">'
+                        : '<div class="mn-live-result__thumb mn-live-result__thumb--empty" aria-hidden="true"></div>')
+                    + '<div class="mn-live-result__body">'
+                    + '<span class="mn-live-result__cat">' + escHtml(item.cat || (item.type === 'mn_video' ? 'Video' : 'Berita')) + '</span>'
+                    + '<span class="mn-live-result__title">' + escHtml(item.title) + '</span>'
+                    + '<span class="mn-live-result__date">' + escHtml(item.date) + '</span>'
+                    + '</div></a></li>';
+            });
+            if (data.total > data.results.length) {
+                var sUrl = (config.ajax_url || '').replace('wp-admin/admin-ajax.php', '').replace(/\/$/, '')
+                    + '/?s=' + encodeURIComponent(data.query);
+                html += '<li class="text-center py-3"><a href="' + escHtml(sUrl)
+                    + '" class="text-xs font-bold text-primary hover:underline">Lihat semua '
+                    + data.total + ' hasil &rarr;</a></li>';
+            }
+            html += '</ul>';
+            liveResults.innerHTML = html;
+            liveResults.classList.remove('hidden');
+            if (recentPanel) recentPanel.classList.add('hidden');
+        }
+
+        function fetchLiveSearch(q) {
+            if (q === lastQuery) return;
+            lastQuery = q;
+            if (q.length < 2) {
+                if (liveResults) liveResults.classList.add('hidden');
+                if (recentPanel) recentPanel.classList.remove('hidden');
+                return;
+            }
+            var body = new FormData();
+            body.append('action', 'mobilenews_live_search');
+            body.append('nonce', config.nonce || '');
+            body.append('q', q);
+            fetch(config.ajax_url, { method: 'POST', body: body, credentials: 'same-origin' })
+                .then(function (res) { return res.json(); })
+                .then(function (payload) {
+                    if (payload && payload.success) renderLiveResults(payload.data);
+                })
+                .catch(function (err) {
+                    if (liveResults) {
+                        liveResults.innerHTML = '<p class="text-sm text-gray-400 py-4 text-center">Gagal memuat hasil.</p>';
+                        liveResults.classList.remove('hidden');
+                    }
+                    if (typeof console !== 'undefined' && console.warn) {
+                        console.warn('[MN Search] Live search failed:', err && err.message);
+                    }
+                });
+        }
+
+        if (input) {
+            input.addEventListener('input', function () {
+                clearTimeout(liveTimer);
+                var q = input.value.trim();
+                liveTimer = setTimeout(function () { fetchLiveSearch(q); }, 350);
+            });
+        }
+
+        // ── Open / close ──────────────────────────────────────────
         function openSearch(e) {
             if (e) e.preventDefault();
             if (isOpen) return;
@@ -581,9 +667,7 @@
             overlay.setAttribute('aria-hidden', 'false');
             overlay.classList.add('search-overlay--open');
             document.body.classList.add('overflow-hidden');
-            if (input) {
-                setTimeout(function () { input.focus(); }, 60);
-            }
+            if (input) setTimeout(function () { input.focus(); }, 60);
         }
 
         function closeSearch() {
@@ -604,17 +688,10 @@
         triggers.forEach(function (trigger) {
             trigger.addEventListener('click', openSearch);
         });
-
-        if (closeBtn) {
-            closeBtn.addEventListener('click', closeSearch);
-        }
-
+        if (closeBtn) closeBtn.addEventListener('click', closeSearch);
         document.addEventListener('keydown', function (e) {
             if (!isOpen) return;
-            if (e.key === 'Escape') {
-                closeSearch();
-                return;
-            }
+            if (e.key === 'Escape') { closeSearch(); return; }
             trapFocus(overlay, e);
         });
     }

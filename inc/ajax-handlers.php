@@ -237,6 +237,89 @@ add_action('wp_ajax_get_local_news', 'mobilenews_get_local_news');
 add_action('wp_ajax_nopriv_get_local_news', 'mobilenews_get_local_news');
 
 /**
+ * Live search AJAX endpoint — returns JSON array of matching posts.
+ * Called from the search overlay as user types (debounced 350ms).
+ *
+ * Returns: { results: [ { id, title, url, thumb, cat, date, type } ], total }
+ */
+function mobilenews_ajax_live_search()
+{
+    check_ajax_referer('mobilenews_nonce', 'nonce');
+
+    $query_str = isset($_POST['q']) ? sanitize_text_field(wp_unslash($_POST['q'])) : '';
+    $query_str = trim($query_str);
+
+    if (mb_strlen($query_str) < 2) {
+        wp_send_json_success(array('results' => array(), 'total' => 0));
+    }
+
+    $post_types = array('post');
+    if (post_type_exists('mn_video')) {
+        $post_types[] = 'mn_video';
+    }
+
+    $search_query = new WP_Query(array(
+        's'                   => $query_str,
+        'post_type'           => $post_types,
+        'post_status'         => 'publish',
+        'posts_per_page'      => 6,
+        'no_found_rows'       => false,
+        'ignore_sticky_posts' => 1,
+    ));
+
+    $results = array();
+
+    if ($search_query->have_posts()) {
+        while ($search_query->have_posts()) {
+            $search_query->the_post();
+            $post_id  = get_the_ID();
+            $post_type = get_post_type($post_id);
+
+            // Thumbnail
+            $thumb = get_the_post_thumbnail_url($post_id, 'thumbnail');
+            if (!$thumb && 'mn_video' === $post_type) {
+                $embed_url = (string) get_post_meta($post_id, '_mn_video_embed_url', true);
+                if (function_exists('mobilenews_get_youtube_id')) {
+                    $yt_id = mobilenews_get_youtube_id($embed_url);
+                    if ($yt_id) {
+                        $thumb = 'https://img.youtube.com/vi/' . rawurlencode($yt_id) . '/mqdefault.jpg';
+                    }
+                }
+            }
+
+            // Category
+            $cat = '';
+            if ('mn_video' === $post_type) {
+                $terms = get_the_terms($post_id, 'mn_video_cat');
+                $cat   = (!empty($terms) && !is_wp_error($terms)) ? $terms[0]->name : __('Video', 'mobilenews');
+            } else {
+                $cats = get_the_category($post_id);
+                $cat  = !empty($cats) ? $cats[0]->name : '';
+            }
+
+            $results[] = array(
+                'id'    => $post_id,
+                'title' => wp_strip_all_tags(get_the_title($post_id)),
+                'url'   => get_permalink($post_id),
+                'thumb' => $thumb ?: '',
+                'cat'   => $cat,
+                'date'  => get_the_date('', $post_id),
+                'type'  => $post_type,
+            );
+        }
+        wp_reset_postdata();
+    }
+
+    wp_send_json_success(array(
+        'results' => $results,
+        'total'   => (int) $search_query->found_posts,
+        'query'   => $query_str,
+    ));
+}
+add_action('wp_ajax_mobilenews_live_search', 'mobilenews_ajax_live_search');
+add_action('wp_ajax_nopriv_mobilenews_live_search', 'mobilenews_ajax_live_search');
+
+/**
  * Verify a reCaptcha token when keys are configured.
  * Returns true when verification passes or when reCaptcha is disabled.
  */

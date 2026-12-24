@@ -21,14 +21,15 @@ $user_avatar_url = get_avatar_url($user_id, array('size' => 96));
 // Real statistics (no placeholder/random data).
 $published_count = count_user_posts($user_id, 'post', true);
 $draft_query = new WP_Query(array(
-    'author' => $user_id,
-    'post_type' => 'post',
-    'post_status' => array('draft', 'pending'),
+    'author'         => $user_id,
+    'post_type'      => 'post',
+    'post_status'    => array('draft', 'pending'),
     'posts_per_page' => 1,
-    'fields' => 'ids',
-    'no_found_rows' => false,
+    'fields'         => 'ids',
+    'no_found_rows'  => false,  // need found_posts for count
 ));
 $draft_count = (int) $draft_query->found_posts;
+wp_reset_postdata();
 
 $role_label = 'Member';
 if (!empty($current_user->roles)) {
