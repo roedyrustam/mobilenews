@@ -159,6 +159,27 @@ $mn_drop_cap   = (bool) mobilenews_get_option( 'show_drop_cap', true );
 				<?php endif; ?>
 
 				<?php
+				$mn_prev = get_previous_post();
+				$mn_next = get_next_post();
+				if ( $mn_prev || $mn_next ) :
+					?>
+					<nav class="mn-focus-hide max-w-prose mx-auto mt-10 pt-6 border-t border-stone-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm" aria-label="<?php esc_attr_e( 'Navigasi artikel', 'mobilenews' ); ?>">
+						<div>
+							<?php if ( $mn_prev ) : ?>
+								<span class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">&larr; <?php esc_html_e( 'Sebelumnya', 'mobilenews' ); ?></span>
+								<a href="<?php echo esc_url( get_permalink( $mn_prev->ID ) ); ?>" class="font-heading font-bold text-stone-900 dark:text-zinc-100 hover:text-primary transition-colors line-clamp-2"><?php echo esc_html( get_the_title( $mn_prev->ID ) ); ?></a>
+							<?php endif; ?>
+						</div>
+						<div class="sm:text-right">
+							<?php if ( $mn_next ) : ?>
+								<span class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1"><?php esc_html_e( 'Selanjutnya', 'mobilenews' ); ?> &rarr;</span>
+								<a href="<?php echo esc_url( get_permalink( $mn_next->ID ) ); ?>" class="font-heading font-bold text-stone-900 dark:text-zinc-100 hover:text-primary transition-colors line-clamp-2"><?php echo esc_html( get_the_title( $mn_next->ID ) ); ?></a>
+							<?php endif; ?>
+						</div>
+					</nav>
+				<?php endif; ?>
+
+				<?php
 				if ( comments_open() || get_comments_number() ) {
 					comments_template();
 				}

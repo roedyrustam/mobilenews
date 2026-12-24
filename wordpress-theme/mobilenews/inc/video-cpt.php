@@ -97,3 +97,12 @@ function mobilenews_save_video_meta( $post_id ) {
 	}
 }
 add_action( 'save_post_mn_video', 'mobilenews_save_video_meta' );
+
+/**
+ * Flush rewrite rules on theme activation so /video/ works immediately.
+ */
+function mobilenews_flush_rewrites_on_activate() {
+	mobilenews_register_video_cpt();
+	flush_rewrite_rules();
+}
+add_action( 'after_switch_theme', 'mobilenews_flush_rewrites_on_activate' );

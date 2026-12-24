@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MOBILENEWS_VERSION', '2.16.0' );
+define( 'MOBILENEWS_VERSION', '2.17.0' );
 define( 'MOBILENEWS_DIR', get_template_directory() );
 define( 'MOBILENEWS_URI', get_template_directory_uri() );
 
@@ -25,6 +25,10 @@ require_once MOBILENEWS_DIR . '/inc/ads.php';
  * Configure theme defaults and register support for WordPress features.
  */
 function mobilenews_setup() {
+	global $content_width;
+	if ( ! isset( $content_width ) ) {
+		$content_width = 740;
+	}
 	load_theme_textdomain( 'mobilenews', MOBILENEWS_DIR . '/languages' );
 
 	add_theme_support( 'automatic-feed-links' );

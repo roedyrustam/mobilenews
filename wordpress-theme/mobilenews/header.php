@@ -14,6 +14,12 @@ $mn_sticky       = (bool) mobilenews_get_option( 'sticky_header', true );
 $mn_show_ticker  = (bool) mobilenews_get_option( 'show_ticker', true );
 $mn_ticker_title = (string) mobilenews_get_option( 'ticker_title', 'Terkini' );
 $mn_show_prog    = (bool) mobilenews_get_option( 'show_progress_bar', true );
+$mn_live_active  = (bool) mobilenews_get_option( 'live_active', false );
+$mn_live_url     = mobilenews_get_page_url_by_template( 'template-livestream.php' );
+$mn_submit_url   = mobilenews_get_page_url_by_template( 'template-submit-news.php' );
+if ( $mn_live_active && ! $mn_live_url && post_type_exists( 'mn_video' ) ) {
+	$mn_live_url = (string) get_post_type_archive_link( 'mn_video' );
+}
 ?><!DOCTYPE html>
 <html class="light" <?php language_attributes(); ?>>
 <head>
@@ -64,6 +70,10 @@ $mn_show_prog    = (bool) mobilenews_get_option( 'show_progress_bar', true );
 				<span class="text-stone-300 dark:text-zinc-700" aria-hidden="true">|</span>
 				<a href="<?php echo esc_url( get_post_type_archive_link( 'mn_video' ) ); ?>" class="hover:text-primary transition-colors whitespace-nowrap"><?php esc_html_e( 'Video', 'mobilenews' ); ?></a>
 			<?php endif; ?>
+			<?php if ( $mn_submit_url ) : ?>
+				<span class="text-stone-300 dark:text-zinc-700" aria-hidden="true">|</span>
+				<a href="<?php echo esc_url( $mn_submit_url ); ?>" class="hover:text-primary transition-colors whitespace-nowrap"><?php esc_html_e( 'Kirim Berita', 'mobilenews' ); ?></a>
+			<?php endif; ?>
 		</div>
 
 		<div class="site-branding flex items-center justify-center shrink-0">
@@ -85,6 +95,12 @@ $mn_show_prog    = (bool) mobilenews_get_option( 'show_progress_bar', true );
 		</div>
 
 		<div class="flex items-center justify-end gap-2.5 shrink-0">
+			<?php if ( $mn_live_active && $mn_live_url ) : ?>
+				<a href="<?php echo esc_url( $mn_live_url ); ?>" class="inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider transition-colors whitespace-nowrap">
+					<span class="size-2 rounded-full bg-white animate-ping" aria-hidden="true"></span>
+					<?php esc_html_e( 'LIVE', 'mobilenews' ); ?>
+				</a>
+			<?php endif; ?>
 			<button type="button" aria-label="<?php esc_attr_e( 'Buka pencarian', 'mobilenews' ); ?>" class="mobilenews-search-trigger inline-flex items-center gap-2 text-stone-600 dark:text-zinc-300 hover:text-primary px-3 py-2 rounded-lg text-xs font-medium transition-colors">
 				<span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
 				<span><?php esc_html_e( 'Cari', 'mobilenews' ); ?></span>
@@ -129,6 +145,11 @@ $mn_show_prog    = (bool) mobilenews_get_option( 'show_progress_bar', true );
 			</a>
 		</div>
 		<div class="flex items-center gap-1">
+			<?php if ( $mn_live_active && $mn_live_url ) : ?>
+				<a href="<?php echo esc_url( $mn_live_url ); ?>" aria-label="<?php esc_attr_e( 'Siaran langsung', 'mobilenews' ); ?>" class="p-2 text-red-600 hover:text-red-700 transition-colors">
+					<span class="material-symbols-outlined text-xl" aria-hidden="true">live_tv</span>
+				</a>
+			<?php endif; ?>
 			<button type="button" aria-label="<?php esc_attr_e( 'Buka pencarian', 'mobilenews' ); ?>" class="mobilenews-search-trigger p-2 text-stone-600 dark:text-zinc-300 hover:text-primary transition-colors">
 				<span class="material-symbols-outlined text-xl" aria-hidden="true">search</span>
 			</button>

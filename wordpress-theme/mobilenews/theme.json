@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 2,
+  "settings": {
+    "color": {
+      "palette": [
+        { "slug": "primary", "color": "#168098", "name": "Primary Teal" },
+        { "slug": "secondary", "color": "#0f172a", "name": "Editorial Slate" },
+        { "slug": "surface", "color": "#ffffff", "name": "White Surface" },
+        { "slug": "canvas", "color": "#f6f6f4", "name": "Warm Paper" },
+        { "slug": "ink", "color": "#1c1917", "name": "Editorial Ink" }
+      ]
+    },
+    "layout": {
+      "contentSize": "740px",
+      "wideSize": "1440px"
+    },
+    "typography": {
+      "fontFamilies": [
+        { "fontFamily": "'Lora', Georgia, serif", "slug": "heading", "name": "Lora (Serif Editorial)" },
+        { "fontFamily": "'Plus Jakarta Sans', system-ui, sans-serif", "slug": "body", "name": "Plus Jakarta Sans" }
+      ]
+    }
+  }
+}

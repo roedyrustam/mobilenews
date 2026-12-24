@@ -124,30 +124,117 @@ function mobilenews_primary_category( $post_id = null ) {
 }
 
 /**
+ * Locate published page URL assigned to a specific theme page template.
+ *
+ * @param string $template Template filename (e.g. template-livestream.php).
+ * @return string URL or empty string if not created yet.
+ */
+function mobilenews_get_page_url_by_template( $template ) {
+	$cache_key = 'mn_tpl_url_' . sanitize_key( $template );
+	$cached    = wp_cache_get( $cache_key, 'mobilenews' );
+	if ( false !== $cached ) {
+		return (string) $cached;
+	}
+	$pages = get_pages(
+		array(
+			'meta_key'   => '_wp_page_template',
+			'meta_value' => $template,
+			'number'     => 1,
+		)
+	);
+	$url = ( ! empty( $pages ) && isset( $pages[0]->ID ) ) ? (string) get_permalink( $pages[0]->ID ) : '';
+	wp_cache_set( $cache_key, $url, 'mobilenews', 300 );
+	return $url;
+}
+
+/**
  * Render breadcrumb trail safely.
  */
 function mobilenews_breadcrumbs() {
 	echo '<nav aria-label="Breadcrumb" class="mn-focus-hide flex items-center gap-2 mb-6 text-xs text-stone-500 dark:text-zinc-400 overflow-hidden whitespace-nowrap">';
 	echo '<a class="hover:text-primary transition-colors shrink-0" href="' . esc_url( home_url( '/' ) ) . '">' . esc_html__( 'Beranda', 'mobilenews' ) . '</a>';
-	if ( is_singular( 'post' ) ) {
+	if ( is_singular( 'mn_video' ) ) {
+		$archive = get_post_type_archive_link( 'mn_video' );
+		if ( $archive ) {
+			echo '<span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>';
+			echo '<a class="hover:text-primary transition-colors shrink-0" href="' . esc_url( $archive ) . '">' . esc_html__( 'Video Berita', 'mobilenews' ) . '</a>';
+		}
+		echo '<span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>';
+		echo '<span class="truncate" aria-current="page">' . esc_html( get_the_title() ) . '</span>';
+	} elseif ( is_singular( 'post' ) ) {
 		$cat = mobilenews_primary_category();
 		if ( $cat ) {
 			echo '<span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>';
 			echo '<a class="hover:text-primary transition-colors shrink-0" href="' . esc_url( get_category_link( $cat->term_id ) ) . '">' . esc_html( $cat->name ) . '</a>';
 		}
 		echo '<span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>';
-		echo '<span class="truncate">' . esc_html( get_the_title() ) . '</span>';
+		echo '<span class="truncate" aria-current="page">' . esc_html( get_the_title() ) . '</span>';
+	} elseif ( is_post_type_archive( 'mn_video' ) ) {
+		echo '<span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>';
+		echo '<span class="truncate" aria-current="page">' . esc_html__( 'Video Berita', 'mobilenews' ) . '</span>';
+	} elseif ( is_author() ) {
+		echo '<span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>';
+		echo '<span class="truncate" aria-current="page">' . esc_html( get_the_author() ) . '</span>';
 	} elseif ( is_category() || is_tag() || is_archive() ) {
 		echo '<span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>';
-		echo '<span class="truncate">' . esc_html( wp_strip_all_tags( get_the_archive_title() ) ) . '</span>';
+		echo '<span class="truncate" aria-current="page">' . esc_html( wp_strip_all_tags( get_the_archive_title() ) ) . '</span>';
 	} elseif ( is_search() ) {
 		echo '<span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>';
-		echo '<span class="truncate">' . esc_html__( 'Pencarian', 'mobilenews' ) . '</span>';
+		echo '<span class="truncate" aria-current="page">' . esc_html__( 'Pencarian', 'mobilenews' ) . '</span>';
 	} elseif ( is_page() ) {
 		echo '<span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>';
-		echo '<span class="truncate">' . esc_html( get_the_title() ) . '</span>';
+		echo '<span class="truncate" aria-current="page">' . esc_html( get_the_title() ) . '</span>';
+	} elseif ( is_404() ) {
+		echo '<span class="text-stone-300 dark:text-zinc-700 shrink-0" aria-hidden="true">/</span>';
+		echo '<span class="truncate" aria-current="page">404</span>';
 	}
 	echo '</nav>';
+}
+
+/**
+ * Custom editorial comment item renderer for wp_list_comments().
+ *
+ * @param WP_Comment $comment Comment object.
+ * @param array      $args    Display args.
+ * @param int        $depth   Nesting depth.
+ */
+function mobilenews_comment_item( $comment, $args, $depth ) {
+	$tag = ( 'div' === $args['style'] ) ? 'div' : 'li';
+	?>
+	<<?php echo esc_attr( $tag ); ?> id="comment-<?php comment_ID(); ?>" <?php comment_class( 'py-5 first:pt-0' ); ?>>
+		<article class="flex gap-3.5">
+			<div class="shrink-0">
+				<?php echo get_avatar( $comment, 40, '', '', array( 'class' => 'size-10 rounded-full object-cover' ) ); ?>
+			</div>
+			<div class="flex-1 min-w-0">
+				<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+					<span class="font-semibold text-sm text-stone-950 dark:text-white"><?php echo esc_html( get_comment_author( $comment ) ); ?></span>
+					<time datetime="<?php echo esc_attr( get_comment_date( 'c', $comment ) ); ?>" class="text-xs text-stone-400 tabular-nums">
+						<?php echo esc_html( get_comment_date( '', $comment ) ); ?>
+					</time>
+				</div>
+				<?php if ( '0' === $comment->comment_approved ) : ?>
+					<p class="text-xs text-amber-700 dark:text-amber-400 mb-2"><?php esc_html_e( 'Komentar Anda sedang menunggu moderasi redaksi.', 'mobilenews' ); ?></p>
+				<?php endif; ?>
+				<div class="text-sm text-stone-700 dark:text-zinc-300 leading-relaxed">
+					<?php comment_text(); ?>
+				</div>
+				<div class="mt-2 text-xs font-semibold text-primary">
+					<?php
+					comment_reply_link(
+						array_merge(
+							$args,
+							array(
+								'depth'     => $depth,
+								'max_depth' => $args['max_depth'],
+							)
+						)
+					);
+					?>
+				</div>
+			</div>
+		</article>
+	<?php
 }
 
 /**

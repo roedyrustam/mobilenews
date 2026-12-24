@@ -464,7 +464,7 @@ function mobilenews_customize_register( $wp_customize ) {
 			'mobilenews_ad_' . $slot_key . '_code',
 			array(
 				'default'           => '',
-				'sanitize_callback' => 'wp_kses_post',
+				'sanitize_callback' => 'mobilenews_sanitize_ad_html',
 			)
 		);
 		$wp_customize->add_control(

@@ -180,7 +180,7 @@ $mn_exclude    = array();
 				</div>
 
 				<?php
-				$mn_paged  = max( 1, (int) get_query_var( 'paged' ) );
+				$mn_paged  = max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
 				$mn_stream = new WP_Query(
 					array(
 						'post_type'      => 'post',
@@ -196,16 +196,17 @@ $mn_exclude    = array();
 						get_template_part( 'template-parts/content', 'stream' );
 					endwhile;
 					echo '</div>';
-					echo '<div class="mt-10">';
-					echo wp_kses_post(
-						paginate_links(
-							array(
-								'total'   => $mn_stream->max_num_pages,
-								'current' => $mn_paged,
-							)
+					$mn_links = paginate_links(
+						array(
+							'total'   => $mn_stream->max_num_pages,
+							'current' => $mn_paged,
 						)
 					);
-					echo '</div>';
+					if ( is_string( $mn_links ) && '' !== $mn_links ) {
+						echo '<nav class="navigation pagination mt-10" aria-label="' . esc_attr__( 'Halaman berita', 'mobilenews' ) . '"><div class="nav-links">';
+						echo wp_kses_post( $mn_links );
+						echo '</div></nav>';
+					}
 				elseif ( empty( $mn_exclude ) ) :
 					get_template_part( 'template-parts/content', 'none' );
 				else :

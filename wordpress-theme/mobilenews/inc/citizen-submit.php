@@ -89,3 +89,38 @@ function mobilenews_handle_citizen_submit() {
 }
 add_action( 'admin_post_mobilenews_citizen_submit', 'mobilenews_handle_citizen_submit' );
 add_action( 'admin_post_nopriv_mobilenews_citizen_submit', 'mobilenews_handle_citizen_submit' );
+
+/**
+ * Show reporter metadata in WP Admin editor for citizen news submissions.
+ */
+function mobilenews_citizen_meta_box() {
+	global $post;
+	if ( ! $post || '' === (string) get_post_meta( $post->ID, '_mn_citizen_reporter', true ) ) {
+		return;
+	}
+	add_meta_box(
+		'mobilenews_citizen_info',
+		esc_html__( 'Info Pengirim Berita Warga', 'mobilenews' ),
+		'mobilenews_citizen_meta_box_cb',
+		'post',
+		'side',
+		'high'
+	);
+}
+add_action( 'add_meta_boxes', 'mobilenews_citizen_meta_box' );
+
+/**
+ * Render read-only citizen reporter details.
+ *
+ * @param WP_Post $post Post object.
+ */
+function mobilenews_citizen_meta_box_cb( $post ) {
+	$reporter = (string) get_post_meta( $post->ID, '_mn_citizen_reporter', true );
+	$email    = (string) get_post_meta( $post->ID, '_mn_citizen_email', true );
+	$location = (string) get_post_meta( $post->ID, '_mn_citizen_location', true );
+	echo '<p><strong>' . esc_html__( 'Nama:', 'mobilenews' ) . '</strong><br>' . esc_html( $reporter ) . '</p>';
+	echo '<p><strong>' . esc_html__( 'Email:', 'mobilenews' ) . '</strong><br>' . esc_html( $email ) . '</p>';
+	if ( $location ) {
+		echo '<p><strong>' . esc_html__( 'Lokasi:', 'mobilenews' ) . '</strong><br>' . esc_html( $location ) . '</p>';
+	}
+}

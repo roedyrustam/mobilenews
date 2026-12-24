@@ -93,6 +93,16 @@ if ( function_exists( 'mobilenews_render_ad_slot' ) ) {
 						<?php if ( post_type_exists( 'mn_video' ) ) : ?>
 							<li><a href="<?php echo esc_url( get_post_type_archive_link( 'mn_video' ) ); ?>" class="hover:text-primary transition-colors"><?php esc_html_e( 'Video Berita', 'mobilenews' ); ?></a></li>
 						<?php endif; ?>
+						<?php
+						$mn_f_live   = mobilenews_get_page_url_by_template( 'template-livestream.php' );
+						$mn_f_submit = mobilenews_get_page_url_by_template( 'template-submit-news.php' );
+						if ( $mn_f_live ) :
+							?>
+							<li><a href="<?php echo esc_url( $mn_f_live ); ?>" class="hover:text-primary transition-colors"><?php esc_html_e( 'Siaran Langsung', 'mobilenews' ); ?></a></li>
+						<?php endif; ?>
+						<?php if ( $mn_f_submit ) : ?>
+							<li><a href="<?php echo esc_url( $mn_f_submit ); ?>" class="hover:text-primary transition-colors"><?php esc_html_e( 'Kirim Berita Warga', 'mobilenews' ); ?></a></li>
+						<?php endif; ?>
 						<li><a href="<?php echo esc_url( get_feed_link() ); ?>" class="hover:text-primary transition-colors"><?php esc_html_e( 'RSS Feed', 'mobilenews' ); ?></a></li>
 					</ul>
 					<?php
