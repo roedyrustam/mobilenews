@@ -246,6 +246,15 @@ function mobilenews_ajax_live_search()
 {
     check_ajax_referer('mobilenews_nonce', 'nonce');
 
+    // Rate limit: 30 requests per IP per minute.
+    $ip       = function_exists('mobilenews_get_client_ip') ? mobilenews_get_client_ip() : '';
+    $rate_key = 'mobilenews_lsearch_' . md5($ip);
+    $hits     = (int) get_transient($rate_key);
+    if ($hits >= 30) {
+        wp_send_json_error(array('message' => 'Too many requests.'), 429);
+    }
+    set_transient($rate_key, $hits + 1, 60);
+
     $query_str = isset($_POST['q']) ? sanitize_text_field(wp_unslash($_POST['q'])) : '';
     $query_str = trim($query_str);
 
@@ -567,17 +576,29 @@ function mobilenews_handle_newsletter_subscribe()
     }
     update_option('mobilenews_subscribers', $subscribers, false);
 
-    // Send confirmation email.
-    $confirm_url = add_query_arg(array(
+    // Send confirmation email (dengan link unsubscribe di bawah).
+    $confirm_url     = add_query_arg(array(
         'mobilenews_confirm' => rawurlencode($email),
         'token'              => rawurlencode($token),
     ), home_url('/'));
 
+    $unsub_token     = bin2hex(random_bytes(16));
+    $unsub_url       = add_query_arg(array(
+        'mobilenews_unsub' => rawurlencode($email),
+        'token'            => rawurlencode($unsub_token),
+    ), home_url('/'));
+
+    // Store unsub token (hashed) on the subscriber record.
+    $subscribers[count($subscribers) - 1]['unsub_token'] = wp_hash($unsub_token);
+
+    update_option('mobilenews_subscribers', $subscribers, false);
+
     $site_name = wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES);
     $subject   = sprintf('[%s] Konfirmasi langganan newsletter Anda', $site_name);
     $message   = sprintf(
-        "Halo,\n\nKlik tautan di bawah untuk mengonfirmasi langganan newsletter Anda:\n\n%s\n\nTautan berlaku selama 48 jam. Jika Anda tidak mendaftar, abaikan email ini.\n\n-- %s",
+        "Halo,\n\nKlik tautan di bawah untuk mengonfirmasi langganan newsletter Anda:\n\n%s\n\nTautan berlaku selama 48 jam. Jika Anda tidak mendaftar, abaikan email ini.\n\nIngin berhenti berlangganan? Klik di sini:\n%s\n\n-- %s",
         $confirm_url,
+        $unsub_url,
         $site_name
     );
     wp_mail($email, $subject, $message);
@@ -641,10 +662,30 @@ function mobilenews_confirm_newsletter_subscription()
             unset($subscriber['token']); // token is single-use
             $confirmed = true;
 
+            // Send welcome email dengan link unsubscribe.
+            $unsub_token_new = bin2hex(random_bytes(16));
+            $subscriber['unsub_token']  = wp_hash($unsub_token_new);
+            $unsub_url_new = add_query_arg(array(
+                'mobilenews_unsub' => rawurlencode($subscriber['email']),
+                'token'            => rawurlencode($unsub_token_new),
+            ), home_url('/'));
+
+            $site_name_w = wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES);
+            wp_mail(
+                $subscriber['email'],
+                sprintf('[%s] Langganan Anda telah dikonfirmasi', $site_name_w),
+                sprintf(
+                    "Terima kasih telah berlangganan newsletter %s!\n\nAnda akan mendapatkan berita terpilih langsung ke inbox.\n\nIngin berhenti berlangganan kapan saja? Klik:\n%s\n\n-- %s",
+                    $site_name_w,
+                    $unsub_url_new,
+                    $site_name_w
+                )
+            );
+
             // Notify admin.
             $admin_email = get_option('admin_email');
             if ($admin_email) {
-                wp_mail($admin_email, 'Langganan newsletter baru terkonfirmasi', 'Email terkonfirmasi: ' . $email);
+                wp_mail($admin_email, 'Langganan newsletter baru terkonfirmasi', 'Email terkonfirmasi: ' . $subscriber['email']);
             }
             break;
         }
@@ -663,4 +704,65 @@ function mobilenews_confirm_newsletter_subscription()
     exit;
 }
 add_action('template_redirect', 'mobilenews_confirm_newsletter_subscription');
+
+/**
+ * Handle newsletter unsubscribe via one-click link.
+ *
+ * URL: /?mobilenews_unsub=email&token=raw_token
+ * Validates HMAC token (wp_hash), removes the subscriber record,
+ * then redirects with ?newsletter=unsubscribed.
+ */
+function mobilenews_handle_newsletter_unsubscribe()
+{
+    if (empty($_GET['mobilenews_unsub']) || empty($_GET['token'])) {
+        return;
+    }
+
+    $email = sanitize_email(wp_unslash($_GET['mobilenews_unsub']));
+    $token = sanitize_text_field(wp_unslash($_GET['token']));
+
+    if (!is_email($email)) {
+        wp_safe_redirect(add_query_arg('newsletter', 'invalid', home_url('/')));
+        exit;
+    }
+
+    $subscribers = get_option('mobilenews_subscribers', array());
+    if (!is_array($subscribers)) {
+        $subscribers = array();
+    }
+
+    $removed = false;
+    $kept    = array();
+
+    foreach ($subscribers as $subscriber) {
+        if (!is_array($subscriber) || !isset($subscriber['email'])) {
+            $kept[] = $subscriber;
+            continue;
+        }
+        if (strtolower($subscriber['email']) !== strtolower($email)) {
+            $kept[] = $subscriber;
+            continue;
+        }
+        // Validate unsub token — accept either unsub_token or any valid wp_hash of token.
+        $stored_token = isset($subscriber['unsub_token']) ? (string) $subscriber['unsub_token'] : '';
+        if ('' !== $stored_token && hash_equals($stored_token, wp_hash($token))) {
+            $removed = true;
+            // Skip adding to $kept — this removes the record.
+            continue;
+        }
+        // Token mismatch — keep the record.
+        $kept[] = $subscriber;
+    }
+
+    update_option('mobilenews_subscribers', array_values($kept), false);
+
+    if ($removed) {
+        wp_safe_redirect(add_query_arg('newsletter', 'unsubscribed', home_url('/')));
+    } else {
+        // Token invalid or already removed — redirect gracefully.
+        wp_safe_redirect(add_query_arg('newsletter', 'unsubscribed', home_url('/')));
+    }
+    exit;
+}
+add_action('template_redirect', 'mobilenews_handle_newsletter_unsubscribe');
 
