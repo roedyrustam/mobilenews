@@ -1,9 +1,17 @@
 <?php
 /**
- * Newsletter subscribers admin screen.
+ * Newsletter subscribers — custom DB table + admin screen.
  *
- * Subscribers are stored as an array of objects by mobilenews_handle_newsletter_subscribe():
- *   [ 'email' => '...', 'status' => 'pending|confirmed', 'consent_at' => ts, 'confirmed_at' => ts ]
+ * Table: {prefix}mobilenews_subscribers
+ *   id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY
+ *   email        VARCHAR(200) NOT NULL
+ *   status       VARCHAR(20)  NOT NULL DEFAULT 'pending'
+ *   token        VARCHAR(128) NOT NULL DEFAULT ''   (hashed confirm token)
+ *   unsub_token  VARCHAR(128) NOT NULL DEFAULT ''   (hashed unsubscribe token)
+ *   consent_at   INT UNSIGNED NOT NULL DEFAULT 0
+ *   confirmed_at INT UNSIGNED NOT NULL DEFAULT 0
+ *
+ * On first run, migrates legacy wp_options data then deletes the option.
  *
  * @package MobileNews
  */
@@ -12,17 +20,194 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-/**
- * Return all subscriber records (raw array of objects/strings, normalised).
- * Handles both the legacy flat-string format and the new double opt-in format.
- *
- * @return array<int, array{email:string, status:string, consent_at:int, confirmed_at:int}>
- */
-function mobilenews_get_subscribers()
+/* =====================================================================
+ * 1. Table name helper
+ * =================================================================== */
+function mobilenews_subscribers_table()
 {
-    $raw = get_option('mobilenews_subscribers', array());
-    if (!is_array($raw)) {
+    global $wpdb;
+    return $wpdb->prefix . 'mobilenews_subscribers';
+}
+
+/* =====================================================================
+ * 2. Create table + migrate legacy wp_options data
+ * =================================================================== */
+function mobilenews_subscribers_create_table()
+{
+    global $wpdb;
+    $table   = mobilenews_subscribers_table();
+    $charset = $wpdb->get_charset_collate();
+
+    // Skip if table already exists.
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) === $table) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        return;
+    }
+
+    $sql = "CREATE TABLE {$table} (
+        id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        email        VARCHAR(200)    NOT NULL,
+        status       VARCHAR(20)     NOT NULL DEFAULT 'pending',
+        token        VARCHAR(128)    NOT NULL DEFAULT '',
+        unsub_token  VARCHAR(128)    NOT NULL DEFAULT '',
+        consent_at   INT UNSIGNED    NOT NULL DEFAULT 0,
+        confirmed_at INT UNSIGNED    NOT NULL DEFAULT 0,
+        PRIMARY KEY (id),
+        UNIQUE KEY email (email),
+        KEY status (status)
+    ) {$charset};";
+
+    require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    dbDelta($sql);
+
+    // Migrate from legacy wp_options.
+    $legacy = get_option('mobilenews_subscribers', array());
+    if (is_array($legacy) && !empty($legacy)) {
+        foreach ($legacy as $item) {
+            if (is_string($item) && is_email($item)) {
+                $wpdb->insert($table, array( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+                    'email'        => sanitize_email($item),
+                    'status'       => 'confirmed',
+                    'consent_at'   => 0,
+                    'confirmed_at' => 0,
+                ), array('%s', '%s', '%d', '%d'));
+            } elseif (is_array($item) && !empty($item['email']) && is_email($item['email'])) {
+                $wpdb->insert($table, array( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+                    'email'        => sanitize_email($item['email']),
+                    'status'       => in_array($item['status'] ?? '', array('pending','confirmed'), true) ? $item['status'] : 'confirmed',
+                    'token'        => substr((string) ($item['token'] ?? ''), 0, 128),
+                    'unsub_token'  => substr((string) ($item['unsub_token'] ?? ''), 0, 128),
+                    'consent_at'   => (int) ($item['consent_at'] ?? 0),
+                    'confirmed_at' => (int) ($item['confirmed_at'] ?? 0),
+                ), array('%s', '%s', '%s', '%s', '%d', '%d'));
+            }
+        }
+        delete_option('mobilenews_subscribers');
+    }
+}
+add_action('after_switch_theme', 'mobilenews_subscribers_create_table');
+add_action('admin_init',         'mobilenews_subscribers_create_table');
+
+/* =====================================================================
+ * 3. CRUD helpers (replace old get_option / update_option calls)
+ * =================================================================== */
+
+/**
+ * Return all subscriber records as array of arrays.
+ *
+ * @param string $status 'all' | 'confirmed' | 'pending'
+ * @return array
+ */
+function mobilenews_get_subscribers($status = 'all')
+{
+    global $wpdb;
+    $table = mobilenews_subscribers_table();
+
+    if ('all' === $status) {
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL
+        $rows = $wpdb->get_results("SELECT * FROM `{$table}` ORDER BY id DESC", ARRAY_A);
+    } else {
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL
+        $rows = $wpdb->get_results(
+            $wpdb->prepare("SELECT * FROM `{$table}` WHERE status = %s ORDER BY id DESC", $status), // phpcs:ignore WordPress.DB.PreparedSQL
+            ARRAY_A
+        );
+    }
+
+    if (!is_array($rows)) {
         return array();
+    }
+
+    return array_map(function ($r) {
+        return array(
+            'id'           => (int) $r['id'],
+            'email'        => (string) $r['email'],
+            'status'       => (string) $r['status'],
+            'token'        => (string) $r['token'],
+            'unsub_token'  => (string) $r['unsub_token'],
+            'consent_at'   => (int) $r['consent_at'],
+            'confirmed_at' => (int) $r['confirmed_at'],
+        );
+    }, $rows);
+}
+
+/**
+ * Find a subscriber by email. Returns array or null.
+ */
+function mobilenews_find_subscriber($email)
+{
+    global $wpdb;
+    $table = mobilenews_subscribers_table();
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL
+    $row = $wpdb->get_row(
+        $wpdb->prepare("SELECT * FROM `{$table}` WHERE email = %s LIMIT 1", strtolower(sanitize_email($email))), // phpcs:ignore WordPress.DB.PreparedSQL
+        ARRAY_A
+    );
+    return $row ? array(
+        'id'           => (int) $row['id'],
+        'email'        => (string) $row['email'],
+        'status'       => (string) $row['status'],
+        'token'        => (string) $row['token'],
+        'unsub_token'  => (string) $row['unsub_token'],
+        'consent_at'   => (int) $row['consent_at'],
+        'confirmed_at' => (int) $row['confirmed_at'],
+    ) : null;
+}
+
+/**
+ * Upsert a subscriber record.
+ */
+function mobilenews_upsert_subscriber($data)
+{
+    global $wpdb;
+    $table = mobilenews_subscribers_table();
+    $email = strtolower(sanitize_email($data['email'] ?? ''));
+    if (!is_email($email)) {
+        return false;
+    }
+
+    $existing = mobilenews_find_subscriber($email);
+
+    $fields = array(
+        'email'        => $email,
+        'status'       => $data['status']       ?? 'pending',
+        'token'        => substr((string) ($data['token'] ?? ''), 0, 128),
+        'unsub_token'  => substr((string) ($data['unsub_token'] ?? ''), 0, 128),
+        'consent_at'   => (int) ($data['consent_at']   ?? 0),
+        'confirmed_at' => (int) ($data['confirmed_at'] ?? 0),
+    );
+    $formats = array('%s', '%s', '%s', '%s', '%d', '%d');
+
+    if ($existing) {
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        $wpdb->update($table, $fields, array('id' => $existing['id']), $formats, array('%d'));
+        return $existing['id'];
+    }
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+    $wpdb->insert($table, $fields, $formats);
+    return $wpdb->insert_id;
+}
+
+/**
+ * Delete a subscriber by email.
+ */
+function mobilenews_delete_subscriber($email)
+{
+    global $wpdb;
+    $table = mobilenews_subscribers_table();
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL
+    return (bool) $wpdb->delete($table, array('email' => strtolower(sanitize_email($email))), array('%s'));
+}
+
+/**
+ * Delete all subscribers.
+ */
+function mobilenews_delete_all_subscribers()
+{
+    global $wpdb;
+    $table = mobilenews_subscribers_table();
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL
+    $wpdb->query("TRUNCATE TABLE `{$table}`");
+}
     }
 
     $out = array();

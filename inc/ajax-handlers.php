@@ -536,62 +536,46 @@ function mobilenews_handle_newsletter_subscribe()
         exit;
     }
 
-    $subscribers = get_option('mobilenews_subscribers', array());
-    if (!is_array($subscribers)) {
-        $subscribers = array();
+    // Check for existing entry via DB.
+    $existing = function_exists('mobilenews_find_subscriber') ? mobilenews_find_subscriber($email) : null;
+
+    if ($existing && 'confirmed' === $existing['status']) {
+        // Already confirmed — silent success to avoid enumeration.
+        wp_safe_redirect(add_query_arg('newsletter', 'success', $redirect_url));
+        exit;
     }
 
-    // Check for existing entry.
-    foreach ($subscribers as $subscriber) {
-        if (is_array($subscriber) && isset($subscriber['email']) && strtolower($subscriber['email']) === strtolower($email)) {
-            if ('confirmed' === ($subscriber['status'] ?? '')) {
-                // Already confirmed — silent success to avoid enumeration.
-                wp_safe_redirect(add_query_arg('newsletter', 'success', $redirect_url));
-                exit;
-            }
-            // Re-send confirmation below (token already exists in record).
-            break;
-        }
+    // Build tokens.
+    $token       = bin2hex(random_bytes(24));
+    $unsub_token = bin2hex(random_bytes(16));
+    $now         = time();
+
+    // Upsert to DB (or fallback to wp_options if table not ready yet).
+    if (function_exists('mobilenews_upsert_subscriber')) {
+        mobilenews_upsert_subscriber(array(
+            'email'       => $email,
+            'status'      => 'pending',
+            'token'       => wp_hash($token),
+            'unsub_token' => wp_hash($unsub_token),
+            'consent_at'  => $now,
+        ));
+    } else {
+        // Fallback: wp_options (old path, kept for safety during migration).
+        $subscribers = get_option('mobilenews_subscribers', array());
+        if (!is_array($subscribers)) { $subscribers = array(); }
+        $subscribers = array_values(array_filter($subscribers, function ($s) use ($email) {
+            return !(is_array($s) && isset($s['email']) && strtolower($s['email']) === strtolower($email));
+        }));
+        $subscribers[] = array(
+            'email'       => $email,
+            'status'      => 'pending',
+            'token'       => wp_hash($token),
+            'unsub_token' => wp_hash($unsub_token),
+            'consent_at'  => $now,
+        );
+        if (count($subscribers) > 5000) { $subscribers = array_slice($subscribers, -5000); }
+        update_option('mobilenews_subscribers', $subscribers, false);
     }
-
-    // Build or reuse a token.
-    $token = bin2hex(random_bytes(24));
-    $now   = time();
-
-    // Remove any stale record for this email, then append fresh pending entry.
-    $subscribers = array_values(array_filter($subscribers, function ($s) use ($email) {
-        return !(is_array($s) && isset($s['email']) && strtolower($s['email']) === strtolower($email));
-    }));
-
-    $subscribers[] = array(
-        'email'      => $email,
-        'status'     => 'pending',
-        'token'      => wp_hash($token), // store hash, send plain token
-        'consent_at' => $now,
-    );
-
-    // Cap the list to avoid unbounded option growth.
-    if (count($subscribers) > 5000) {
-        $subscribers = array_slice($subscribers, -5000);
-    }
-    update_option('mobilenews_subscribers', $subscribers, false);
-
-    // Send confirmation email (dengan link unsubscribe di bawah).
-    $confirm_url     = add_query_arg(array(
-        'mobilenews_confirm' => rawurlencode($email),
-        'token'              => rawurlencode($token),
-    ), home_url('/'));
-
-    $unsub_token     = bin2hex(random_bytes(16));
-    $unsub_url       = add_query_arg(array(
-        'mobilenews_unsub' => rawurlencode($email),
-        'token'            => rawurlencode($unsub_token),
-    ), home_url('/'));
-
-    // Store unsub token (hashed) on the subscriber record.
-    $subscribers[count($subscribers) - 1]['unsub_token'] = wp_hash($unsub_token);
-
-    update_option('mobilenews_subscribers', $subscribers, false);
 
     $site_name = wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES);
     $subject   = sprintf('[%s] Konfirmasi langganan newsletter Anda', $site_name);
