@@ -9,42 +9,29 @@
 
 get_header();
 
-$geo_context = function_exists('mobilenews_get_regional_page_context')
-    ? mobilenews_get_regional_page_context()
-    : array('region' => '', 'auto_detected' => false, 'paged' => 1);
+$regional_data = function_exists('mobilenews_get_regional_page_data')
+    ? mobilenews_get_regional_page_data()
+    : array(
+        'context' => array('region' => '', 'auto_detected' => false, 'paged' => 1),
+        'region' => '',
+        'auto_detected' => false,
+        'paged' => 1,
+        'query' => new WP_Query(array('post_type' => 'post', 'post_status' => 'publish')),
+        'is_fallback' => false,
+        'max_pages' => 1,
+    );
 
-$selected_region = isset($geo_context['region']) ? (string) $geo_context['region'] : '';
-$auto_detected = !empty($geo_context['auto_detected']);
-$paged = max(1, isset($geo_context['paged']) ? (int) $geo_context['paged'] : 1);
+$geo_context = isset($regional_data['context']) ? $regional_data['context'] : array();
+$selected_region = isset($regional_data['region']) ? (string) $regional_data['region'] : '';
+$auto_detected = !empty($regional_data['auto_detected']);
+$paged = max(1, isset($regional_data['paged']) ? (int) $regional_data['paged'] : 1);
 $region_choices = function_exists('mobilenews_get_geo_region_choices') ? mobilenews_get_geo_region_choices() : array();
 $per_page = function_exists('mobilenews_get_option')
     ? max(1, min(30, absint(mobilenews_get_option('geo_regional_posts_per_page', 10))))
     : 10;
 
-$is_fallback = false;
-if ('' !== $selected_region && function_exists('mobilenews_query_regional_posts')) {
-    $regional_result = mobilenews_query_regional_posts($selected_region, $paged);
-    $regional_query = $regional_result['query'];
-    $is_fallback = !empty($regional_result['is_fallback']);
-} else {
-    $regional_query = new WP_Query(array(
-        'post_type' => 'post',
-        'post_status' => 'publish',
-        'posts_per_page' => $per_page,
-        'paged' => $paged,
-        'ignore_sticky_posts' => true,
-        'category_name' => 'regional',
-    ));
-    if (!$regional_query->have_posts() && $paged <= 1) {
-        $regional_query = new WP_Query(array(
-            'post_type' => 'post',
-            'post_status' => 'publish',
-            'posts_per_page' => $per_page,
-            'paged' => 1,
-            'ignore_sticky_posts' => true,
-        ));
-    }
-}
+$regional_query = $regional_data['query'];
+$is_fallback = !empty($regional_data['is_fallback']);
 
 $regional_cat = get_category_by_slug('regional');
 $regional_link = $regional_cat ? get_category_link($regional_cat->term_id) : home_url('/');
@@ -230,11 +217,16 @@ $regional_link = $regional_cat ? get_category_link($regional_cat->term_id) : hom
 
                 <?php
                 wp_reset_postdata();
-                $total_pages = (int) $regional_query->max_num_pages;
+                $total_pages = isset($regional_data['max_pages']) ? (int) $regional_data['max_pages'] : (int) $regional_query->max_num_pages;
                 if ($total_pages > 1):
-                    $base_query_args = '' !== $selected_region ? array('region' => $selected_region) : array();
-                    $page_link = static function ($page_number) use ($base_query_args) {
-                        $query_args = $base_query_args;
+                    $page_link = static function ($page_number) use ($selected_region) {
+                        if (function_exists('mobilenews_get_regional_page_url')) {
+                            return mobilenews_get_regional_page_url($selected_region, $page_number);
+                        }
+                        $query_args = array();
+                        if ('' !== $selected_region) {
+                            $query_args['region'] = $selected_region;
+                        }
                         if ($page_number > 1) {
                             $query_args['rpage'] = $page_number;
                         }

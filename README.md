@@ -2,9 +2,9 @@
 
 A dynamic, modern, and SEO-optimized WordPress news theme with Geo-targeting capabilities.
 
-**Version:** 2.12.1  
+**Version:** 2.13.0  
 **Requires:** WordPress 6.0+  
-**Tested up to:** WordPress 6.8.1  
+**Tested up to:** WordPress 7.2  
 **Requires PHP:** 7.4+
 
 ---
@@ -15,11 +15,12 @@ A dynamic, modern, and SEO-optimized WordPress news theme with Geo-targeting cap
 - **Tailwind CSS v4** - Compiled utility-first CSS (`npm run build` → `assets/css/tailwind.css`), no runtime CDN
 - **Dark Mode** - Automatic and manual dark/light theme switching
 - **Responsive Design** - Mobile-first, fully responsive layout
-- **SEO Optimized** - Rich JSON-LD automation (NewsArticle, Organization, WebSite, CollectionPage/ItemList, Breadcrumbs), automatic featured-image OpenGraph/Twitter cards, article meta, and refined robots directives
+- **SEO Optimized** - Rich JSON-LD automation (NewsArticle, Organization, WebSite, CollectionPage/ItemList, Breadcrumbs), automatic featured-image OpenGraph/Twitter cards, article meta, regional canonical/title/pagination handling, and refined robots directives
 - **Geo-Targeting** - Automatic province detection across 38 Indonesian provinces, geo meta tags, region-aware schema, automatic post geo-classification, and AJAX-powered local news based on user location
-- **Speed Sovereignty** - Aggressive bloat removal, script deferral, and LCP optimizations
+- **Privacy & Consent** - Cookie consent banner with granular categories (Functional, Analytics, Marketing), Google Consent Mode v2 defaults, script gating until consent (header/footer tracking codes and AdSense loader), server-side consent log with salted IP hashes, and WordPress Privacy Tools exporter/eraser plus suggested policy content
+- **Speed Sovereignty** - Aggressive bloat removal, script deferral, minified `main.min.js` with deferred loading, LCP preload sharing one hero query, trimmed unused icon selectors / latin-ext font subsets, ad-slot CLS reservations, and self-hosted assets
 - **E-E-A-T Ready** - Transparent author bios, "Last Updated" timestamps, and reading time estimates
-- **Premium Iconography** - Full transition to Remix Icon system for a modern aesthetic
+- **Premium Iconography** - Remaining used Remix Icon glyphs self-hosted (purged unused selectors)
 
 ### Homepage
 - Hero grid section with featured posts (3 posts layout)
@@ -28,6 +29,7 @@ A dynamic, modern, and SEO-optimized WordPress news theme with Geo-targeting cap
 - Newsletter subscription component
 - Breaking News ticker with auto-scroll animation
 - **Ad Integrations:** Header Leaderboard (728x90) and Sidebar Rectangle (300x250)
+- **Consent-aware loading** - Header/footer scripts and AdSense loader wait for the appropriate consent category; ad slots reserve height to prevent layout shift
 - **Editor's Picks:** Curated selection of top stories
 
 ### Single Post
@@ -43,6 +45,9 @@ A dynamic, modern, and SEO-optimized WordPress news theme with Geo-targeting cap
 - Tag-based filter chips with AJAX filtering
 - Infinite scroll / Load More button
 - Author avatars and timestamps
+
+- **Theme Options Privacy tab** - Enable banner, Google Consent Mode v2, script gating, functional consent for location/weather, consent logging, banner title/text/disclosure, privacy URL and button labels
+- **Footer** - Privacy Policy, Terms of Service, Data Deletion links and "Cookie Settings" reopen control
 
 ### Special Pages
 - Regional news page (`page-regional.php`)
@@ -78,16 +83,17 @@ mobilenews/
 ├── assets/
 │   ├── css/
 │   │   ├── tailwind.css    # Compiled Tailwind output (npm run build)
-│   │   ├── fonts.css       # Self-hosted variable text fonts
-│   │   ├── icons.css       # Self-hosted Material Symbols + Remix Icon
+│   │   ├── fonts.css       # Self-hosted variable text fonts (latin subset)
+│   │   ├── icons.css       # Material Symbols + used Remix Icon glyphs
 │   │   ├── admin.css       # Admin panel styling
 │   │   ├── blocks.css      # Block styles
 │   │   └── main.css        # Main frontend styles
 │   ├── fonts/              # Local icon fonts (woff2/woff)
-│   │   └── google/         # Local text fonts (variable woff2, latin + latin-ext)
+│   │   └── google/         # Local text fonts (variable woff2, latin subset)
 │   └── js/
 │       ├── admin.js        # Admin panel scripts
-│       └── main.js         # Frontend JavaScript (vanilla, no jQuery)
+│       └── main.js         # Frontend JavaScript source (vanilla, no jQuery)
+│       └── main.min.js     # Minified production bundle (terser, enqueued deferred)
 ├── .github/workflows/ci.yml # PHP lint + Tailwind build + JS check
 ├── inc/
 │   ├── ads-helper.php      # Ad slot rendering helper
@@ -96,6 +102,7 @@ mobilenews/
 │   ├── ajax-handlers.php   # Local news AJAX, citizen submission, newsletter
 │   ├── block-patterns.php  # Gutenberg patterns + newsletter shortcode
 │   ├── block-styles.php    # Gutenberg block styles
+│   ├── consent.php         # Cookie consent banner, Consent Mode v2, gating, privacy tools
 │   ├── views.php           # View counter + trending helper
 │   ├── class-github-updater.php
 │   ├── class-mobilenews-mega-menu-walker.php
@@ -313,8 +320,8 @@ Key variables (in `assets/css/main.css` `@layer base`):
 | Resource | Purpose |
 |----------|---------|
 | Compiled Tailwind CSS (`assets/css/tailwind.css`) | Utility-first CSS framework |
-| Self-hosted text fonts (`assets/fonts/google/`, `assets/css/fonts.css`) | Typography — 7 variable families, latin + latin-ext (no Google Fonts requests) |
-| Self-hosted Material Symbols + Remix Icon (`assets/fonts/`, `assets/css/icons.css`) | Icon system (no icon CDN requests) |
+| Self-hosted text fonts (`assets/fonts/google/`, `assets/css/fonts.css`) | Typography — 7 variable families, latin subset (no Google Fonts requests) |
+| Self-hosted Material Symbols + Remix Icon (`assets/fonts/`, `assets/css/icons.css`) | Used icon glyphs self-hosted (no icon CDN requests) |
 | OpenWeatherMap API / Open-Meteo | Weather widget data (Open-Meteo fallback, no key needed) |
 | ipapi.co / ipwho.is | Optional client geolocation and cached server-side IP lookup (city, region/province, country, coordinates) |
 

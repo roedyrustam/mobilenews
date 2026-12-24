@@ -69,7 +69,38 @@ if (!function_exists('mobilenews_cleanup_head')) {
 // 3. Disable XML-RPC (Security & Performance)
 add_filter('xmlrpc_enabled', '__return_false');
 
-// 4. Preload the LCP image on single posts and the homepage hero.
+// 4. Shared homepage hero query (preload and hero-grid reuse one query).
+if (!function_exists('mobilenews_get_homepage_hero_query')) {
+    /**
+     * Fetch (once per request) the posts used by the homepage Hero Grid.
+     *
+     * @return WP_Query
+     */
+    function mobilenews_get_homepage_hero_query()
+    {
+        static $query = null;
+        if (null !== $query) {
+            return $query;
+        }
+
+        $args = array(
+            'posts_per_page' => 5,
+            'ignore_sticky_posts' => 1,
+            'no_found_rows' => true,
+        );
+        if (function_exists('mobilenews_get_option')) {
+            $hero_cat = mobilenews_get_option('homepage_hero_category');
+            if (!empty($hero_cat)) {
+                $args['cat'] = absint($hero_cat);
+            }
+        }
+
+        $query = new WP_Query($args);
+        return $query;
+    }
+}
+
+// 5. Preload the LCP image on single posts and the homepage hero.
 if (!function_exists('mobilenews_preload_lcp_image')) {
     function mobilenews_preload_lcp_image()
     {
@@ -81,19 +112,9 @@ if (!function_exists('mobilenews_preload_lcp_image')) {
             $post_id = get_queried_object_id();
             $sizes = '(max-width: 1024px) 100vw, 900px';
         } elseif (is_front_page() && function_exists('mobilenews_get_option') && mobilenews_get_option('homepage_hero_enable', true)) {
-            $hero_args = array(
-                'posts_per_page' => 1,
-                'ignore_sticky_posts' => 1,
-                'fields' => 'ids',
-                'no_found_rows' => true,
-            );
-            $hero_cat = mobilenews_get_option('homepage_hero_category');
-            if (!empty($hero_cat)) {
-                $hero_args['cat'] = absint($hero_cat);
-            }
-            $hero_ids = get_posts($hero_args);
-            if (!empty($hero_ids)) {
-                $post_id = (int) $hero_ids[0];
+            $hero_query = mobilenews_get_homepage_hero_query();
+            if (!empty($hero_query->posts)) {
+                $post_id = (int) $hero_query->posts[0]->ID;
                 $sizes = '(max-width: 1024px) 100vw, 760px';
             }
         }

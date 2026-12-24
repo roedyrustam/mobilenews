@@ -39,6 +39,10 @@ function mobilenews_get_client_ip()
  */
 function mobilenews_geolocate_city($ip)
 {
+    if (function_exists('mobilenews_visitor_has_consent_category') && !mobilenews_visitor_has_consent_category('functional')) {
+        return '';
+    }
+
     if (function_exists('mobilenews_geolocate_ip')) {
         $location = mobilenews_geolocate_ip($ip);
         return isset($location['city']) ? (string) $location['city'] : '';

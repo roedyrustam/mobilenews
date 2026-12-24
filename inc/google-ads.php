@@ -59,6 +59,19 @@ function mobilenews_adsense_enqueue_script()
         return;
     }
 
+    // Under consent gating, defer the AdSense loader until Marketing consent;
+    // Google Consent Mode v2 defaults remain denied until then.
+    if (function_exists('mobilenews_consent_enabled') && mobilenews_consent_enabled() && mobilenews_consent_gate_scripts() && !mobilenews_visitor_has_consent_category('marketing')) {
+        add_filter('mobilenews_consent_deferred_marketing_scripts', static function ($scripts) use ($client) {
+            $tag = '<script async crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . rawurlencode($client) . '"></script>';
+            if (function_exists('mobilenews_get_option') && mobilenews_get_option('google_ads_auto_ads', false)) {
+                $tag .= '<script>(adsbygoogle = window.adsbygoogle || []).push({google_ad_client: ' . wp_json_encode($client) . ', enable_page_level_ads: true});</script>';
+            }
+            return $scripts . "\n" . $tag;
+        });
+        return;
+    }
+
     wp_enqueue_script(
         'mobilenews-adsense',
         'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . rawurlencode($client),
@@ -114,7 +127,7 @@ function mobilenews_render_adsense_unit($slot)
         ? 'display:block;width:100%'
         : 'display:inline-block';
 
-    $html = '<div class="mn-slot-adsense flex justify-center w-full my-4 overflow-hidden">';
+    $html = '<div class="mn-slot-adsense mn-slot-' . esc_attr($slot) . ' flex justify-center w-full my-4 overflow-hidden">';
     $html .= '<ins class="adsbygoogle" style="' . esc_attr($style) . '"';
     $html .= ' data-ad-client="' . esc_attr($client) . '"';
     $html .= ' data-ad-slot="' . esc_attr($slot_id) . '"';

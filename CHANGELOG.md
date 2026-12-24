@@ -2,6 +2,41 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.13.0] - 2026-12-24
+### Added - Consent, Privacy Hooks & Privacy-Aware Geo
+- **New `inc/consent.php` module**:
+  - Cookie consent banner (`#mobilenews-consent-banner`) with Accept All, Reject Non-Essential, granular category checkboxes (Functional, Analytics, Marketing), expandable details, third-party sharing disclosure, and footer "Cookie Settings" reopen control.
+  - **Google Consent Mode v2** bootstrap emitted before analytics/ads: default-denied signals (`ad_storage`, `ad_user_data`, `ad_personalization`, `analytics_storage`, `functionality_storage` denied; `security_storage` granted), updated on consent changes via `gtag('consent', 'update', ...)`.
+  - Script gating: admin Header/Footer scripts and the AdSense loader wait for consent (held in a base64 JSON payload and injected as real `<script>` tags after Analytics/Marketing or Marketing consent, respectively).
+  - Consent persistence in `localStorage` + first-party cookie (`mobilenews_consent`, 180 days, `SameSite=Lax`), plus `window.mobilenewsConsent` JS API (`state()`, `save()`, `allow()`, `hasChoice()`, `activateScripts()`) and `mobilenews:consent` event.
+  - AJAX consent log (`wp_ajax_mobilenews_consent_record`, nonce-protected, 5s IP rate limit, salted SHA-256 IP hash, capped non-autoload `mobilenews_consent_log` option, policy version).
+  - **WordPress Privacy Tools** integration: exporter and eraser for newsletter subscribers and consent log entries (matched by email/salted IP hash), plus suggested Privacy Policy content via `wp_add_privacy_policy_content()`.
+  - Functional consent gating for geolocation/weather: server IP lookup (`mobilenews_get_visitor_location`, `mobilenews_geolocate_city`) and `mobilenews_detect_geo` AJAX return no location / `403 consent_required` until Functional consent; browser `fetchLocation()`, `initGeoFeatures()`, `detectVisitorRegion()` and location button are gated with a localized message and re-run after consent via `mobilenews:consent`.
+- **Theme Options → new Privacy tab**: banner toggle, Google Consent Mode v2 toggle, script gating toggle, functional-consent-for-geo toggle, consent logging toggle, banner title/text, third-party data-sharing disclosure textarea, consent privacy URL, and Accept/Reject/Save button labels. Sanitizer allowlists updated for the new checkbox/textarea fields; `delete_account_url` option registered in Footer.
+- **Footer legal links**: Privacy Policy, Terms of Service, Data Deletion (`delete_account_url`, default `/delete-account/`) and Cookie Settings button.
+
+### Fixed - Regional SEO & Canonical
+- **Regional page titles**: new `mobilenews_get_regional_seo_data()` shared by document `<title>` (`pre_get_document_title`) and meta tags, producing unique titles/descriptions per region and `rpage` (e.g. `Berita Regional Sulawesi Selatan | Site`, `... - Halaman 2 | Site`).
+- **Regional canonical & pagination**: regional canonical now preserves `?region=` (explicit valid region) and `?rpage=`, with `rel="prev"`/`rel="next"` following the same URL builder (`mobilenews_get_regional_page_url()`); removed duplicate WordPress core `rel_canonical` when no SEO plugin is active.
+- **Robots noindex**: Regional page requests with empty/invalid region, empty fallback results, generic fallback, or out-of-range/empty pagination (`?rpage=99`) now emit `noindex, follow` while valid region pages remain indexable.
+- Shared `mobilenews_get_regional_page_data()` avoids duplicate regional queries between template and SEO head.
+
+### Performance
+- **Icons CSS purged**: `assets/css/icons.css` reduced from ~139 KB / 2,850 selectors to ~2 KB containing only the 18 `.ri-*` glyphs actually used, plus `@font-face` and base rules.
+- **Fonts trimmed**: removed 7 unused `*-latin-ext.woff2` files and their `@font-face` blocks from `assets/css/fonts.css` (Latin subset only); font preloads adjusted.
+- **JS minification & deferral**: added `terser` build (`npm run build` produces `assets/js/main.min.js`, ~17 KB) and enqueue prefers the minified file with `in_footer` + `strategy => 'defer'`.
+- **LCP hero query dedupe**: `mobilenews_get_homepage_hero_query()` caches one `WP_Query` shared by the homepage LCP preload (`inc/performance.php`) and `template-parts/home/hero-grid.php`.
+- **CLS ad-slot reservations**: `min-height` added for header/leaderboard, in-article/sidebar, and sticky-footer ad slots in `assets/css/main.css`; ad image markup now includes `width`/`height` attributes.
+
+### Changed
+- Theme header bumped to Version `2.13.0`, `Tested up to: 7.2`; README and POT updated.
+- Removed raw header/footer script output from `header.php` / `footer.php`; scripts now emitted only through the consent-aware module.
+
+### Verified
+- PHP lint passes for all modified/new PHP files; `node --check` passes for `assets/js/main.js` and `assets/js/main.min.js`; `npm run build` succeeds.
+- HTTP smoke tests: consent banner visible without cookie; header/footer scripts hidden without consent and in a payload; printed inline with analytics consent; Consent Mode default denied present; consent AJAX logs entries; `mobilenews_detect_geo` returns `403 consent_required` without Functional consent and success with it.
+- Regional SEO checks: region/`rpage` titles, descriptions, canonical, `og:title` correct; single canonical tag; `noindex, follow` on invalid region, empty region, and out-of-range `rpage`.
+
 ## [2.12.1] - 2026-12-24
 ### Fixed
 - **Regional page CollectionPage schema**: `mobilenews_output_schema()` now runs `mobilenews_archive_collection_schema()` when the Regional News page template (`page-regional.php`) is active, even though it is a singular page. The Regional page now emits a valid `CollectionPage` JSON-LD node with `about` → `Place` (province name, ISO code and coordinates) alongside the Organization, WebSite and BreadcrumbList nodes.

@@ -159,13 +159,18 @@ $newsletter_status = isset($_GET['newsletter']) ? sanitize_key(wp_unslash($_GET[
                 echo $footer_copyright ? esc_html($footer_copyright) : esc_html__('All rights reserved.', 'mobilenews');
                 ?>
             </p>
-            <div class="flex items-center gap-6">
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
                 <?php
                 $privacy_url = mobilenews_get_option('privacy_policy_url', '');
                 $terms_url = mobilenews_get_option('terms_url', '');
+                $delete_url = mobilenews_get_option('delete_account_url', '');
                 ?>
                 <a href="<?php echo esc_url($privacy_url ? $privacy_url : home_url('/privacy-policy/')); ?>" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest hover:text-primary transition-colors"><?php esc_html_e('Privacy Policy', 'mobilenews'); ?></a>
                 <a href="<?php echo esc_url($terms_url ? $terms_url : home_url('/terms-of-service/')); ?>" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest hover:text-primary transition-colors"><?php esc_html_e('Terms of Service', 'mobilenews'); ?></a>
+                <a href="<?php echo esc_url($delete_url ? $delete_url : home_url('/delete-account/')); ?>" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest hover:text-primary transition-colors"><?php esc_html_e('Data Deletion', 'mobilenews'); ?></a>
+                <?php if (function_exists('mobilenews_consent_enabled') && mobilenews_consent_enabled()) : ?>
+                    <button type="button" data-mobilenews-consent-open class="text-[10px] font-bold text-gray-400 uppercase tracking-widest hover:text-primary transition-colors bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><?php esc_html_e('Cookie Settings', 'mobilenews'); ?></button>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -283,16 +288,6 @@ if (function_exists('mobilenews_render_ad')):
         <?php
     endif;
 endif;
-?>
-
-<?php
-if (function_exists('mobilenews_get_option')) {
-    $footer_scripts = mobilenews_get_option('footer_scripts');
-    if (!empty($footer_scripts)) {
-        echo "<!-- Footer Scripts -->\n";
-        echo $footer_scripts . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput -- admin-provided scripts
-    }
-}
 ?>
 
 <?php wp_footer(); ?>

@@ -10,6 +10,14 @@ if (!defined('ABSPATH')) {
 }
 
 /**
+ * Whether the current request is rendered by the Regional News page template.
+ */
+function mobilenews_is_regional_page()
+{
+    return is_page() && is_page_template('page-regional.php');
+}
+
+/**
  * Build the unpaged canonical base URL for the current request.
  */
 function mobilenews_get_canonical_base_url()
@@ -70,6 +78,12 @@ function mobilenews_get_paged_url($base, $paged)
  */
 function mobilenews_get_canonical_url()
 {
+    if (function_exists('mobilenews_is_regional_page') && mobilenews_is_regional_page() && function_exists('mobilenews_get_regional_page_data')) {
+        $regional = mobilenews_get_regional_page_data();
+        $region = (!empty($regional['explicit_param']) && '' !== $regional['region']) ? (string) $regional['region'] : '';
+        return mobilenews_get_regional_page_url($region, (int) $regional['paged']);
+    }
+
     $base = mobilenews_get_canonical_base_url();
     $paged = max(1, (int) get_query_var('paged'), (int) get_query_var('page'));
 
@@ -273,6 +287,14 @@ function mobilenews_seo_meta_tags()
         $description = $tagline;
     }
 
+    $is_regional = function_exists('mobilenews_is_regional_page') && mobilenews_is_regional_page() && function_exists('mobilenews_get_regional_page_data');
+    $regional_data = $is_regional ? mobilenews_get_regional_page_data() : array();
+    if ($is_regional) {
+        $regional_seo = mobilenews_get_regional_seo_data();
+        $title = $regional_seo['title'];
+        $description = $regional_seo['description'];
+    }
+
     $description = trim(wp_strip_all_tags((string) $description));
     if ('' === $description) {
         $description = $site_name;
@@ -297,8 +319,18 @@ function mobilenews_seo_meta_tags()
     <meta name="description" content="<?php echo esc_attr($description); ?>">
     <link rel="canonical" href="<?php echo esc_url($url); ?>">
     <?php
-    // Pagination rel links for paged archives/home.
-    if ($paged > 1 && (is_archive() || is_home())) {
+    // Pagination rel links: Regional News (region/rpage) and paged archives/home.
+    if ($is_regional && function_exists('mobilenews_get_regional_page_url')) {
+        $regional_region_url = (!empty($regional_data['explicit_param']) && '' !== (string) $regional_data['region']) ? (string) $regional_data['region'] : '';
+        $regional_current = max(1, isset($regional_data['paged']) ? (int) $regional_data['paged'] : 1);
+        $regional_max = max(1, isset($regional_data['max_pages']) ? (int) $regional_data['max_pages'] : 1);
+        if ($regional_current > 1 && $regional_current <= $regional_max) {
+            echo '<link rel="prev" href="' . esc_url(mobilenews_get_regional_page_url($regional_region_url, $regional_current - 1)) . '">' . "\n";
+        }
+        if ($regional_current < $regional_max) {
+            echo '<link rel="next" href="' . esc_url(mobilenews_get_regional_page_url($regional_region_url, $regional_current + 1)) . '">' . "\n";
+        }
+    } elseif ($paged > 1 && (is_archive() || is_home())) {
         $base_url = mobilenews_get_canonical_base_url();
         $prev_url = mobilenews_get_paged_url($base_url, $paged - 1);
         echo '<link rel="prev" href="' . esc_url($prev_url) . '">' . "\n";
@@ -306,6 +338,13 @@ function mobilenews_seo_meta_tags()
         $max_pages = isset($wp_query->max_num_pages) ? (int) $wp_query->max_num_pages : 0;
         if ($max_pages > $paged) {
             echo '<link rel="next" href="' . esc_url(mobilenews_get_paged_url($base_url, $paged + 1)) . '">' . "\n";
+        }
+    } elseif (is_archive() || is_home()) {
+        global $wp_query;
+        $max_pages = isset($wp_query->max_num_pages) ? (int) $wp_query->max_num_pages : 0;
+        if ($max_pages > 1) {
+            $base_url = mobilenews_get_canonical_base_url();
+            echo '<link rel="next" href="' . esc_url(mobilenews_get_paged_url($base_url, 2)) . '">' . "\n";
         }
     }
     ?>
@@ -380,6 +419,107 @@ function mobilenews_seo_meta_tags()
 add_action('wp_head', 'mobilenews_seo_meta_tags', 1);
 
 /**
+ * Title and description overrides for the Regional News template.
+ * Shared by meta tags and the document <title> filter.
+ *
+ * @return array{title:string,description:string}
+ */
+function mobilenews_get_regional_seo_data()
+{
+    $site_name = get_bloginfo('name');
+    $post_id = (int) get_queried_object_id();
+    $regional_data = function_exists('mobilenews_get_regional_page_data') ? mobilenews_get_regional_page_data() : array();
+
+    $posted_region = !empty($regional_data['explicit_param']) && '' !== (string) $regional_data['region'] ? (string) $regional_data['region'] : '';
+    $regional_paged = max(1, isset($regional_data['paged']) ? (int) $regional_data['paged'] : 1);
+    $base_page_title = $post_id ? wp_strip_all_tags(get_the_title($post_id)) : '';
+    if ('' === trim($base_page_title)) {
+        $base_page_title = __('Berita Regional', 'mobilenews');
+    }
+
+    if ('' !== $posted_region) {
+        if ($regional_paged > 1) {
+            $title = sprintf(
+                /* translators: 1: region name, 2: page number, 3: site name */
+                __('Berita Regional %1$s - Halaman %2$d | %3$s', 'mobilenews'),
+                $posted_region,
+                $regional_paged,
+                $site_name
+            );
+            $description = sprintf(
+                /* translators: 1: region name, 2: page number */
+                __('Kumpulan berita terbaru dan terkini dari wilayah %1$s, halaman %2$d.', 'mobilenews'),
+                $posted_region,
+                $regional_paged
+            );
+        } else {
+            $title = sprintf(
+                /* translators: 1: region name, 2: site name */
+                __('Berita Regional %1$s | %2$s', 'mobilenews'),
+                $posted_region,
+                $site_name
+            );
+            $description = sprintf(
+                /* translators: 1: region name */
+                __('Kumpulan berita terbaru dan terkini dari wilayah %1$s.', 'mobilenews'),
+                $posted_region
+            );
+        }
+    } else {
+        if ($regional_paged > 1) {
+            $title = sprintf(
+                /* translators: 1: page title, 2: page number, 3: site name */
+                __('%1$s - Halaman %2$d | %3$s', 'mobilenews'),
+                $base_page_title,
+                $regional_paged,
+                $site_name
+            );
+            $description = sprintf(
+                /* translators: 1: page number */
+                __('Berita regional terkini dari berbagai wilayah di Indonesia, halaman %d.', 'mobilenews'),
+                $regional_paged
+            );
+        } else {
+            $title = $base_page_title . ' | ' . $site_name;
+            $page_description = $post_id ? wp_strip_all_tags((string) get_post_field('post_excerpt', $post_id)) : '';
+            $description = '' !== trim($page_description)
+                ? wp_trim_words($page_description, 28, '...')
+                : __('Berita regional terkini dari berbagai wilayah di Indonesia.', 'mobilenews');
+        }
+    }
+
+    return array(
+        'title' => $title,
+        'description' => $description,
+    );
+}
+
+/**
+ * Override the document title on the Regional News template.
+ */
+function mobilenews_filter_regional_document_title($title)
+{
+    if (is_admin() || !mobilenews_is_regional_page() || mobilenews_seo_plugin_active()) {
+        return $title;
+    }
+
+    $data = mobilenews_get_regional_seo_data();
+    return '' !== $data['title'] ? $data['title'] : $title;
+}
+add_filter('pre_get_document_title', 'mobilenews_filter_regional_document_title', 20);
+
+/**
+ * Avoid duplicate canonical tags when a dedicated SEO plugin is not active.
+ */
+function mobilenews_remove_core_canonical()
+{
+    if (!mobilenews_seo_plugin_active()) {
+        remove_action('wp_head', 'rel_canonical');
+    }
+}
+add_action('wp', 'mobilenews_remove_core_canonical');
+
+/**
  * Refine WordPress core robots directives for richer snippets while keeping
  * search results and 404 pages out of the index.
  *
@@ -396,6 +536,15 @@ function mobilenews_filter_wp_robots($robots)
         $robots['noindex'] = true;
         $robots['follow'] = true;
         unset($robots['index']);
+    }
+
+    if (function_exists('mobilenews_is_regional_page') && mobilenews_is_regional_page() && function_exists('mobilenews_get_regional_page_data')) {
+        $regional = mobilenews_get_regional_page_data();
+        if (!empty($regional['noindex'])) {
+            $robots['noindex'] = true;
+            $robots['follow'] = true;
+            unset($robots['index']);
+        }
     }
 
     $robots['max-image-preview'] = 'large';

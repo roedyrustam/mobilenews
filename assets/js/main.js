@@ -12,6 +12,21 @@
         }
     }
 
+    /* Cookie consent categories (Functional, Analytics, Marketing). */
+    function consentGranted(category) {
+        if (!window.mobilenewsConsent || !window.mobilenewsConsent.enabled) {
+            return true;
+        }
+        if (category === 'functional' && window.mobilenewsConsent.requireGeo === false) {
+            return true;
+        }
+        if (typeof window.mobilenewsConsent.state !== 'function') {
+            return false;
+        }
+        var state = window.mobilenewsConsent.state();
+        return !!(state && state[category]);
+    }
+
     /* Keep keyboard focus inside an open dialog/drawer while Tab is pressed. */
     function trapFocus(container, e) {
         if (e.key !== 'Tab') return;
@@ -115,6 +130,10 @@
     var locationPromise = null;
 
     function fetchLocation() {
+        if (!consentGranted('functional')) {
+            locationPromise = null;
+            return Promise.reject(new Error('consent_required'));
+        }
         if (locationPromise) {
             return locationPromise;
         }
@@ -294,6 +313,9 @@
     }
 
     window.mobilenewsLocate = function () {
+        if (!consentGranted('functional')) {
+            return Promise.resolve('');
+        }
         return fetchLocation()
             .then(function (location) {
                 var city = location.city || '';
@@ -309,6 +331,16 @@
         var localNewsGrid = document.getElementById('local-news-grid');
 
         if (!weatherWidget && !localNewsGrid) {
+            return;
+        }
+
+        if (!consentGranted('functional')) {
+            if (weatherWidget) {
+                weatherWidget.textContent = config.consent_geo_blocked || 'Aktifkan cookie Fungsional untuk melihat cuaca.';
+            }
+            if (localNewsGrid) {
+                getLocalNews(config.geo_default_city || 'Jakarta');
+            }
             return;
         }
 
@@ -332,6 +364,10 @@
     }
 
     function detectVisitorRegion() {
+        if (!consentGranted('functional')) {
+            return Promise.reject(new Error('consent_required'));
+        }
+
         var body = new FormData();
         body.append('action', 'mobilenews_detect_geo');
         body.append('nonce', config.nonce || '');
@@ -352,6 +388,14 @@
 
         btn.addEventListener('click', function () {
             if (btn.disabled) return;
+            if (!consentGranted('functional')) {
+                btn.setAttribute('title', config.consent_geo_blocked || '');
+                var openConsent = document.querySelector('[data-mobilenews-consent-open]');
+                if (openConsent) {
+                    openConsent.click();
+                }
+                return;
+            }
             btn.disabled = true;
 
             var form = btn.closest('form');
@@ -749,6 +793,89 @@
     }
 
     /* ---------------------------------------------------------------
+     * Cookie consent banner, preferences and category gating
+     * ------------------------------------------------------------- */
+    function initConsentUi() {
+        var api = window.mobilenewsConsent;
+        var banner = document.querySelector('[data-mobilenews-consent-banner]');
+        if (!api || !banner) {
+            return;
+        }
+
+        var checks = {
+            functional: banner.querySelector('[data-mobilenews-consent-category="functional"]'),
+            analytics: banner.querySelector('[data-mobilenews-consent-category="analytics"]'),
+            marketing: banner.querySelector('[data-mobilenews-consent-category="marketing"]')
+        };
+
+        function syncFromState() {
+            var state = typeof api.state === 'function' ? api.state() : {};
+            Object.keys(checks).forEach(function (category) {
+                if (checks[category]) {
+                    checks[category].checked = !!(state && state[category]);
+                }
+            });
+        }
+
+        function close() {
+            banner.hidden = true;
+        }
+
+        function open() {
+            syncFromState();
+            banner.hidden = false;
+            var heading = banner.querySelector('#mobilenews-consent-title');
+            if (heading && typeof heading.focus === 'function') {
+                heading.focus();
+            }
+        }
+
+        var accept = banner.querySelector('[data-mobilenews-consent-accept]');
+        if (accept) {
+            accept.addEventListener('click', function () {
+                api.save({ functional: true, analytics: true, marketing: true });
+                close();
+            });
+        }
+
+        var reject = banner.querySelector('[data-mobilenews-consent-reject]');
+        if (reject) {
+            reject.addEventListener('click', function () {
+                api.save({ functional: false, analytics: false, marketing: false });
+                close();
+            });
+        }
+
+        var save = banner.querySelector('[data-mobilenews-consent-save]');
+        if (save) {
+            save.addEventListener('click', function () {
+                api.save({
+                    functional: !!(checks.functional && checks.functional.checked),
+                    analytics: !!(checks.analytics && checks.analytics.checked),
+                    marketing: !!(checks.marketing && checks.marketing.checked)
+                });
+                close();
+            });
+        }
+
+        document.querySelectorAll('[data-mobilenews-consent-open]').forEach(function (trigger) {
+            trigger.addEventListener('click', function (e) {
+                e.preventDefault();
+                open();
+            });
+        });
+
+        document.addEventListener('mobilenews:consent', function (event) {
+            syncFromState();
+            if (event.detail && event.detail.functional) {
+                initGeoFeatures();
+            }
+        });
+
+        syncFromState();
+    }
+
+    /* ---------------------------------------------------------------
      * PWA service worker (manifest link is printed by inc/pwa.php)
      * ------------------------------------------------------------- */
     function initPWA() {
@@ -790,6 +917,7 @@
         initSearchOverlay();
         initMobileMenu();
         initScrollUi();
+        initConsentUi();
         initPWA();
         initHistoryBack();
         initDecorativeIcons();

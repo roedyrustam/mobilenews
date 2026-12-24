@@ -35,7 +35,7 @@ function mobilenews_scripts()
     $heading_font = function_exists('mobilenews_get_option') ? mobilenews_get_option('heading_font', 'Epilogue') : get_theme_mod('mobilenews_heading_font', 'Epilogue');
     $body_font = function_exists('mobilenews_get_option') ? mobilenews_get_option('body_font', 'Noto Sans') : get_theme_mod('mobilenews_body_font', 'Noto Sans');
 
-    // Self-hosted text fonts (variable woff2, latin + latin-ext subsets)
+    // Self-hosted text fonts (variable woff2, latin subset)
     $fonts_css = get_theme_file_path('/assets/css/fonts.css');
     if (file_exists($fonts_css)) {
         wp_enqueue_style('mobilenews-fonts', get_theme_file_uri('/assets/css/fonts.css'), array(), filemtime($fonts_css));
@@ -61,8 +61,18 @@ function mobilenews_scripts()
     // Block Styles
     wp_enqueue_style('mobilenews-blocks', get_theme_file_uri('/assets/css/blocks.css'), array(), filemtime(get_theme_file_path('/assets/css/blocks.css')));
 
-    // Main JS (vanilla, no jQuery dependency)
-    wp_enqueue_script('mobilenews-main-js', get_theme_file_uri('/assets/js/main.js'), array(), filemtime(get_theme_file_path('/assets/js/main.js')), true);
+    // Main JS (vanilla, no jQuery dependency; prefer the minified build).
+    $main_js_path = get_theme_file_path('/assets/js/main.min.js');
+    if (!file_exists($main_js_path)) {
+        $main_js_path = get_theme_file_path('/assets/js/main.js');
+    }
+    wp_enqueue_script(
+        'mobilenews-main-js',
+        get_theme_file_uri('/assets/js/' . basename($main_js_path)),
+        array(),
+        filemtime($main_js_path),
+        array('in_footer' => true, 'strategy' => 'defer')
+    );
 
     // Comment Reply Script
     if (is_singular() && comments_open() && get_option('thread_comments')) {
@@ -81,6 +91,7 @@ function mobilenews_scripts()
         'geo_auto_detect' => (bool) mobilenews_get_option('geo_auto_detect', true),
         'geo_default_city' => sanitize_text_field((string) mobilenews_get_option('geo_default_city', 'Jakarta')),
         'geo_default_region' => sanitize_text_field((string) mobilenews_get_option('geo_default_region', '')),
+        'consent_geo_blocked' => __('Aktifkan cookie Fungsional untuk melihat cuaca dan lokasi.', 'mobilenews'),
     ));
 
     // Inline Custom Styles from Customizer or Theme Options

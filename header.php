@@ -36,16 +36,6 @@
         })();
     </script>
 
-    <?php
-    if (function_exists('mobilenews_get_option')) {
-        $header_scripts = mobilenews_get_option('header_scripts');
-        if (!empty($header_scripts)) {
-            echo "<!-- Header Scripts -->\n";
-            echo $header_scripts . "\n";
-        }
-    }
-    ?>
-
     <?php wp_head(); ?>
 </head>
 

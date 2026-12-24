@@ -438,4 +438,22 @@
         height: 100%;
         border: 0;
     }
+
+    /* Ad slots: minimum reserved height prevents layout shift while loading. */
+    .mn-slot-header,
+    .mn-slot-below_ticker,
+    .mn-slot-after_title,
+    .mn-slot-after_content,
+    .mn-slot-homepage_mid {
+        min-height: 90px;
+    }
+
+    .mn-slot-in_article,
+    .mn-slot-sidebar {
+        min-height: 250px;
+    }
+
+    .mn-slot-sticky_footer {
+        min-height: 60px;
+    }
 }

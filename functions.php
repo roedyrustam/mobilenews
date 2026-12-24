@@ -32,6 +32,7 @@ function mobilenews_load_modules()
     $modules = array(
         // 1. Core config & options (must load first for global helpers)
         'inc/theme-options.php',
+        'inc/consent.php',
         'inc/performance.php',
         'inc/schema.php',
 

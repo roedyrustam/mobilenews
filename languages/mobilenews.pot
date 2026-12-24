@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T10:16:58+00:00\n"
-"Project-Id-Version: Mobile News 2.12.1\n"
+"POT-Creation-Date: 2026-12-24T10:44:19+00:00\n"
+"Project-Id-Version: Mobile News 2.13.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/mobilenews-main\n"
 "X-Domain: mobilenews\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -76,27 +76,39 @@ msgstr ""
 msgid "All rights reserved."
 msgstr ""
 
-#: footer.php:167
+#: footer.php:168
 msgid "Privacy Policy"
 msgstr ""
 
-#: footer.php:168
+#: footer.php:169
 msgid "Terms of Service"
 msgstr ""
 
+#: footer.php:170
+msgid "Data Deletion"
+msgstr ""
+
+#: footer.php:172
+msgid "Cookie Settings"
+msgstr ""
+
 #. translators: %s: subscribe button label (e.g. Langganan).
-#: header.php:278
+#: header.php:268
 #, php-format
 msgid "%s Sekarang"
 msgstr ""
 
+#: inc/ads-helper.php:44
+msgid "Advertisement"
+msgstr ""
+
 #. translators: %s: visitor city name
-#: inc/ajax-handlers.php:90
+#: inc/ajax-handlers.php:94
 #, php-format
 msgid "No specific news yet for %s. Showing the latest national headlines."
 msgstr ""
 
-#: inc/ajax-handlers.php:101
+#: inc/ajax-handlers.php:105
 msgid "No local news available right now."
 msgstr ""
 
@@ -130,6 +142,142 @@ msgstr ""
 
 #: inc/block-styles.php:24
 msgid "News Quote"
+msgstr ""
+
+#: inc/consent.php:78
+msgid "Untuk menjalankan situs ini kami memproses data teknis seperti alamat IP dan preferensi Anda. Jika Anda mengizinkan, layanan pihak ketiga berikut dapat menerima data Anda: ipwho.is (deteksi wilayah di server), ipapi.co (deteksi lokasi di browser), api.open-meteo.com dan api.openweathermap.org (informasi cuaca), serta Google (Analytics/AdSense dengan Google Consent Mode v2). Anda dapat mengubah pilihan kapan saja melalui tautan Pengaturan Cookie di footer."
+msgstr ""
+
+#: inc/consent.php:497
+msgid "Kami menghormati privasi Anda"
+msgstr ""
+
+#: inc/consent.php:498
+msgid "Kami menggunakan cookie untuk menjalankan situs, memahami trafik, dan menampilkan konten yang relevan. Anda dapat memilih kategori yang diizinkan."
+msgstr ""
+
+#: inc/consent.php:500
+msgid "Terima Semua"
+msgstr ""
+
+#: inc/consent.php:501
+msgid "Tolak Non-Esensial"
+msgstr ""
+
+#: inc/consent.php:502
+msgid "Simpan Pilihan"
+msgstr ""
+
+#: inc/consent.php:511
+msgid "Pelajari Kebijakan Privasi"
+msgstr ""
+
+#: inc/consent.php:519
+msgid "Rincian & pengaturan cookie"
+msgstr ""
+
+#: inc/consent.php:522
+msgid "Pilih kategori yang Anda izinkan"
+msgstr ""
+
+#: inc/consent.php:525
+msgid "Wajib (selalu aktif)"
+msgstr ""
+
+#: inc/consent.php:525
+msgid "Diperlukan untuk login, keamanan, dan fungsi dasar situs."
+msgstr ""
+
+#: inc/consent.php:529
+#: inc/consent.php:684
+msgid "Fungsional"
+msgstr ""
+
+#: inc/consent.php:529
+msgid "Deteksi lokasi di browser dan widget cuaca (ipapi.co, Open-Meteo, OpenWeatherMap)."
+msgstr ""
+
+#: inc/consent.php:533
+#: inc/consent.php:687
+msgid "Analitik"
+msgstr ""
+
+#: inc/consent.php:533
+msgid "Mengukur trafik dan performa halaman (mis. Google Analytics, skrip header/footer)."
+msgstr ""
+
+#: inc/consent.php:537
+#: inc/consent.php:690
+msgid "Pemasaran"
+msgstr ""
+
+#: inc/consent.php:537
+msgid "Iklan dan konten yang dipersonalisasi (Google AdSense/Ads dengan Consent Mode v2)."
+msgstr ""
+
+#: inc/consent.php:604
+#: inc/consent.php:617
+msgid "Mobile News Newsletter & Consent Log"
+msgstr ""
+
+#: inc/consent.php:644
+msgid "Email"
+msgstr ""
+
+#: inc/consent.php:645
+msgid "Subscription status"
+msgstr ""
+
+#: inc/consent.php:649
+msgid "Confirmed at"
+msgstr ""
+
+#: inc/consent.php:652
+msgid "Consent recorded at"
+msgstr ""
+
+#: inc/consent.php:657
+msgid "Mobile News Newsletter"
+msgstr ""
+
+#: inc/consent.php:692
+msgid "Hanya yang wajib"
+msgstr ""
+
+#: inc/consent.php:693
+msgid "Consent decision"
+msgstr ""
+
+#: inc/consent.php:697
+msgid "Cookie Consent Log"
+msgstr ""
+
+#. translators: %d: number of removed records
+#: inc/consent.php:763
+#, php-format
+msgid "%d data pribadi telah dihapus."
+msgid_plural "%d data pribadi telah dihapus."
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/consent.php:785
+msgid "Mobile News Theme: Data & Pihak Ketiga"
+msgstr ""
+
+#: inc/consent.php:786
+msgid "Tema Mobile News menyimpan langganan newsletter (alamat email), catatan persetujuan cookie (hash alamat IP, waktu, dan kategori pilihan), serta jumlah pembaca artikel. Alamat IP pengunjung dapat dikirim ke ipwho.is dari server untuk mendeteksi provinsi guna menampilkan berita regional."
+msgstr ""
+
+#: inc/consent.php:787
+msgid "Dengan persetujuan Fungsional, browser Anda dapat menghubungi ipapi.co (deteksi lokasi), api.open-meteo.com dan api.openweathermap.org (informasi cuaca). Dengan persetujuan Analitik/Pemasaran, Google Analytics/AdSense dapat menerima data penggunaan dan perangkat melalui Google Consent Mode v2. Anda dapat menarik atau mengubah persetujuan kapan saja melalui tautan Pengaturan Cookie di footer."
+msgstr ""
+
+#: inc/enqueue-scripts.php:94
+msgid "Aktifkan cookie Fungsional untuk melihat cuaca dan lokasi."
+msgstr ""
+
+#: inc/geo.php:1143
+msgid "Location detection requires Functional cookie consent."
 msgstr ""
 
 #: inc/newsletter-admin.php:122
@@ -186,21 +334,65 @@ msgid "Articles by %s"
 msgstr ""
 
 #. translators: 1: author name, 2: site name
-#: inc/seo.php:246
+#: inc/seo.php:260
 #, php-format
 msgid "Articles by %1$s | %2$s"
 msgstr ""
 
 #. translators: 1: search query, 2: site name
-#: inc/seo.php:255
+#: inc/seo.php:269
 #, php-format
 msgid "Search results: %1$s | %2$s"
 msgstr ""
 
 #. translators: 1: site name
-#: inc/seo.php:263
+#: inc/seo.php:277
 #, php-format
 msgid "Page not found | %s"
+msgstr ""
+
+#: inc/seo.php:437
+msgid "Berita Regional"
+msgstr ""
+
+#. translators: 1: region name, 2: page number, 3: site name
+#: inc/seo.php:444
+#, php-format
+msgid "Berita Regional %1$s - Halaman %2$d | %3$s"
+msgstr ""
+
+#. translators: 1: region name, 2: page number
+#: inc/seo.php:451
+#, php-format
+msgid "Kumpulan berita terbaru dan terkini dari wilayah %1$s, halaman %2$d."
+msgstr ""
+
+#. translators: 1: region name, 2: site name
+#: inc/seo.php:458
+#, php-format
+msgid "Berita Regional %1$s | %2$s"
+msgstr ""
+
+#. translators: 1: region name
+#: inc/seo.php:464
+#, php-format
+msgid "Kumpulan berita terbaru dan terkini dari wilayah %1$s."
+msgstr ""
+
+#. translators: 1: page title, 2: page number, 3: site name
+#: inc/seo.php:472
+#, php-format
+msgid "%1$s - Halaman %2$d | %3$s"
+msgstr ""
+
+#. translators: 1: page number
+#: inc/seo.php:479
+#, php-format
+msgid "Berita regional terkini dari berbagai wilayah di Indonesia, halaman %d."
+msgstr ""
+
+#: inc/seo.php:487
+msgid "Berita regional terkini dari berbagai wilayah di Indonesia."
 msgstr ""
 
 #. translators: %s: human-readable time difference.
@@ -209,35 +401,35 @@ msgstr ""
 msgid "%s lalu"
 msgstr ""
 
-#: inc/theme-options.php:630
+#: inc/theme-options.php:650
 msgid "Mobile News Settings"
 msgstr ""
 
-#: inc/theme-options.php:766
+#: inc/theme-options.php:792
 msgid "Theme Updates"
 msgstr ""
 
-#: inc/theme-options.php:769
+#: inc/theme-options.php:795
 msgid "Check for new versions of the Mobile News theme directly from the GitHub repository."
 msgstr ""
 
-#: inc/theme-options.php:772
+#: inc/theme-options.php:798
 msgid "Current Repository:"
 msgstr ""
 
-#: inc/theme-options.php:781
+#: inc/theme-options.php:807
 msgid "Check for Updates Now"
 msgstr ""
 
-#: inc/theme-options.php:787
+#: inc/theme-options.php:813
 msgid "Update check completed. If a new version is available, you will see a notice in the standard WordPress updates area (Dashboard > Updates)."
 msgstr ""
 
-#: inc/theme-options.php:800
+#: inc/theme-options.php:826
 msgid "Remember to save your changes after modifying settings."
 msgstr ""
 
-#: inc/theme-options.php:804
+#: inc/theme-options.php:830
 msgid "Save Theme Settings"
 msgstr ""
 
@@ -408,120 +600,120 @@ msgstr ""
 msgid "Regional News"
 msgstr ""
 
-#: page-regional.php:62
+#: page-regional.php:49
 msgid "GEO-TARGETING"
 msgstr ""
 
-#: page-regional.php:63
+#: page-regional.php:50
 msgid "Eksplorasi Berita"
 msgstr ""
 
-#: page-regional.php:63
+#: page-regional.php:50
 msgid "Berdasarkan Wilayah"
 msgstr ""
 
-#: page-regional.php:64
+#: page-regional.php:51
 msgid "Dapatkan informasi terkini yang relevan dengan lokasi Anda. Pilih provinsi melalui peta atau daftar drop-down."
 msgstr ""
 
-#: page-regional.php:70
+#: page-regional.php:57
 msgid "Pilih Provinsi"
 msgstr ""
 
-#: page-regional.php:74
+#: page-regional.php:61
 msgid "Semua Wilayah"
 msgstr ""
 
-#: page-regional.php:86
+#: page-regional.php:73
 msgid "Filter Wilayah"
 msgstr ""
 
-#: page-regional.php:88
+#: page-regional.php:75
 msgid "Deteksi lokasi saya"
 msgstr ""
 
-#: page-regional.php:101
+#: page-regional.php:88
 msgid "Wilayah Terpilih"
 msgstr ""
 
-#: page-regional.php:102
+#: page-regional.php:89
 msgid "Semua Indonesia"
 msgstr ""
 
-#: page-regional.php:107
+#: page-regional.php:94
 msgid "Terdeteksi otomatis dari lokasi Anda"
 msgstr ""
 
-#: page-regional.php:110
+#: page-regional.php:97
 msgid "Gunakan pemilih provinsi atau tombol deteksi lokasi untuk melihat berita dari wilayah Anda."
 msgstr ""
 
 #. translators: %s: selected region name
-#: page-regional.php:131
+#: page-regional.php:118
 #, php-format
 msgid "Berita: %s"
 msgstr ""
 
-#: page-regional.php:135
+#: page-regional.php:122
 msgid "Berita Regional Terkini"
 msgstr ""
 
-#: page-regional.php:142
+#: page-regional.php:129
 msgid "Lihat Semua"
 msgstr ""
 
-#: page-regional.php:148
+#: page-regional.php:135
 msgid "Belum ada berita spesifik untuk wilayah ini. Berikut adalah berita terkini lainnya."
 msgstr ""
 
-#: page-regional.php:172
+#: page-regional.php:159
 msgid "TERKINI"
 msgstr ""
 
-#: page-regional.php:187
+#: page-regional.php:174
 msgid "Oleh"
 msgstr ""
 
-#: page-regional.php:213
+#: page-regional.php:200
 msgid "News"
 msgstr ""
 
-#: page-regional.php:246
+#: page-regional.php:238
 msgid "Navigasi halaman berita regional"
 msgstr ""
 
-#: page-regional.php:252
+#: page-regional.php:244
 msgid "Sebelumnya"
 msgstr ""
 
 #. translators: %s: page number
-#: page-regional.php:267
+#: page-regional.php:259
 #, php-format
 msgid "Halaman %s"
 msgstr ""
 
-#: page-regional.php:278
+#: page-regional.php:270
 msgid "Berikutnya"
 msgstr ""
 
-#: page-regional.php:286
+#: page-regional.php:278
 msgid "Belum ada berita regional saat ini."
 msgstr ""
 
-#: page-regional.php:294
+#: page-regional.php:286
 msgid "Ikuti Berita Regional"
 msgstr ""
 
-#: page-regional.php:295
+#: page-regional.php:287
 msgid "Dapatkan update mingguan langsung ke email Anda."
 msgstr ""
 
-#: page-regional.php:301
-#: page-regional.php:304
+#: page-regional.php:293
+#: page-regional.php:296
 msgid "Email Anda"
 msgstr ""
 
-#: page-regional.php:306
+#: page-regional.php:298
 msgid "Langganan"
 msgstr ""
 

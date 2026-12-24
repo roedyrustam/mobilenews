@@ -29,6 +29,21 @@ function mobilenews_theme_settings_init()
     add_settings_field('header_scripts', 'Header Scripts', 'mobilenews_theme_field_textarea_code_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_analytics', ['label_for' => 'header_scripts']);
     add_settings_field('footer_scripts', 'Footer Scripts', 'mobilenews_theme_field_textarea_code_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_analytics', ['label_for' => 'footer_scripts']);
 
+    // --- Section: Privacy & Cookie Consent ---
+    add_settings_section('mobilenews_theme_section_privacy', 'Privacy & Cookie Consent', 'mobilenews_theme_section_privacy_cb', 'mobilenews_theme_options');
+    add_settings_field('consent_enable', 'Enable Cookie Consent Banner', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_privacy', ['label_for' => 'consent_enable', 'default' => true]);
+    add_settings_field('consent_google_mode', 'Google Consent Mode v2 (default denied)', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_privacy', ['label_for' => 'consent_google_mode', 'default' => true]);
+    add_settings_field('consent_gate_scripts', 'Gate Header/Footer Scripts Until Consent', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_privacy', ['label_for' => 'consent_gate_scripts', 'default' => true]);
+    add_settings_field('consent_require_geo', 'Require Functional Consent for Location/Weather', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_privacy', ['label_for' => 'consent_require_geo', 'default' => true]);
+    add_settings_field('consent_log_enable', 'Log Consent Decisions (privacy-safe, capped)', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_privacy', ['label_for' => 'consent_log_enable', 'default' => true]);
+    add_settings_field('consent_title', 'Banner Title', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_privacy', ['label_for' => 'consent_title']);
+    add_settings_field('consent_text', 'Banner Text', 'mobilenews_theme_field_textarea_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_privacy', ['label_for' => 'consent_text']);
+    add_settings_field('consent_disclosure', 'Third-Party Data Sharing Disclosure (leave blank for default)', 'mobilenews_theme_field_textarea_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_privacy', ['label_for' => 'consent_disclosure']);
+    add_settings_field('consent_privacy_url', 'Consent Privacy Policy URL (falls back to Footer Privacy Policy URL)', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_privacy', ['label_for' => 'consent_privacy_url']);
+    add_settings_field('consent_accept_label', 'Accept All Button Label', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_privacy', ['label_for' => 'consent_accept_label']);
+    add_settings_field('consent_reject_label', 'Reject Non-Essential Button Label', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_privacy', ['label_for' => 'consent_reject_label']);
+    add_settings_field('consent_save_label', 'Save Choices Button Label', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_privacy', ['label_for' => 'consent_save_label']);
+
     // --- Section: Feature Management ---
     add_settings_section('mobilenews_theme_section_features', 'Feature Management', 'mobilenews_theme_section_features_cb', 'mobilenews_theme_options');
     add_settings_field('enable_live_streaming', 'Enable Live Streaming Button', 'mobilenews_theme_field_checkbox_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_features', ['label_for' => 'enable_live_streaming', 'default' => true]);
@@ -60,6 +75,7 @@ function mobilenews_theme_settings_init()
     add_settings_field('footer_copyright', 'Copyright Text', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_footer', ['label_for' => 'footer_copyright']);
     add_settings_field('privacy_policy_url', 'Privacy Policy URL', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_footer', ['label_for' => 'privacy_policy_url']);
     add_settings_field('terms_url', 'Terms of Service URL', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_footer', ['label_for' => 'terms_url']);
+    add_settings_field('delete_account_url', 'Data Deletion Page URL', 'mobilenews_theme_field_text_cb', 'mobilenews_theme_options', 'mobilenews_theme_section_footer', ['label_for' => 'delete_account_url']);
 
     // --- Section: General ---
     add_settings_section('mobilenews_theme_section_general', 'General Settings', 'mobilenews_theme_section_general_cb', 'mobilenews_theme_options');
@@ -356,6 +372,10 @@ function mobilenews_theme_section_analytics_cb()
 {
     echo '<p class="description">Insert tracking codes (Google Analytics, GTM) or custom JavaScript here.</p>';
 }
+function mobilenews_theme_section_privacy_cb()
+{
+    echo '<p class="description">Cookie consent banner, Google Consent Mode v2 signals, script gating and privacy tools. Third parties that may receive visitor data: ipwho.is (server-side region lookup), ipapi.co (browser location fallback), api.open-meteo.com and api.openweathermap.org (weather), Google (Analytics/AdSense). WordPress Tools &gt; Export/Erase Personal Data and the suggested Privacy Policy content are registered automatically.</p>';
+}
 function mobilenews_theme_section_features_cb()
 {
     echo '<p class="description">Toggle special theme features and manage their links.</p>';
@@ -628,7 +648,7 @@ function mobilenews_theme_options_page_html()
         <?php settings_errors(); ?>
         <div class="mobilenews-admin-header">
             <h1><?php echo esc_html__('Mobile News Settings', 'mobilenews'); ?></h1>
-            <span class="version">v2.12.1</span>
+            <span class="version">v2.13.0</span>
         </div>
 
 
@@ -654,6 +674,7 @@ function mobilenews_theme_options_page_html()
                     <button type="button" class="mobilenews-tab-link" data-tab="livestream"><span class="dashicons dashicons-video-alt3"></span> Livestream</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="api"><span class="dashicons dashicons-admin-network"></span> API</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="analytics"><span class="dashicons dashicons-chart-bar"></span> Analytics</button>
+                    <button type="button" class="mobilenews-tab-link" data-tab="privacy"><span class="dashicons dashicons-privacy"></span> Privacy</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="updates"><span class="dashicons dashicons-update"></span> Updates</button>
                     <button type="button" class="mobilenews-tab-link" data-tab="bottomnav"><span class="dashicons dashicons-menu-alt"></span> Bottom Nav</button>
                 </div>
@@ -743,6 +764,11 @@ function mobilenews_theme_options_page_html()
                     <!-- Analytics Tab -->
                     <div id="analytics" class="mobilenews-tab-content">
                         <?php mobilenews_do_settings_section('mobilenews_theme_options', 'mobilenews_theme_section_analytics'); ?>
+                    </div>
+
+                    <!-- Privacy & Consent Tab -->
+                    <div id="privacy" class="mobilenews-tab-content">
+                        <?php mobilenews_do_settings_section('mobilenews_theme_options', 'mobilenews_theme_section_privacy'); ?>
                     </div>
 
                     <!-- Ads Tab (Moved inside form) -->
@@ -874,7 +900,7 @@ function mobilenews_theme_options_sanitize($input)
         } elseif (in_array($key, $code_keys, true) || $is_ad_code) {
             // Only users allowed to post unfiltered HTML may store raw scripts.
             $output[$key] = current_user_can('unfiltered_html') ? $value : wp_kses_post($value);
-        } elseif (in_array($key, array('ads_enable_mock', 'google_ads_auto_ads', 'google_ads_ads_txt', 'sticky_header', 'enable_pwa', 'header_show_date', 'header_show_subscribe', 'enable_live_streaming', 'enable_citizen_news', 'livestream_is_active', 'ticker_enable', 'enable_views', 'single_show_progress_bar', 'single_show_author_meta', 'single_show_reading_time', 'single_show_related_posts', 'single_show_share', 'single_show_tags', 'single_show_author_bio', 'single_show_views', 'single_show_newsletter', 'archive_show_excerpt', 'homepage_hero_enable', 'homepage_spotlight_enable', 'homepage_local_news_enable', 'homepage_editors_pick_enable', 'homepage_quick_read_enable', 'homepage_latest_enable', 'homepage_newsletter_enable', 'footer_show_newsletter', 'bottomnav_enable', 'bottom_nav_autohide', 'geo_enable', 'geo_auto_detect', 'geo_auto_tag'), true)) {
+        } elseif (in_array($key, array('ads_enable_mock', 'google_ads_auto_ads', 'google_ads_ads_txt', 'sticky_header', 'enable_pwa', 'header_show_date', 'header_show_subscribe', 'enable_live_streaming', 'enable_citizen_news', 'livestream_is_active', 'ticker_enable', 'enable_views', 'single_show_progress_bar', 'single_show_author_meta', 'single_show_reading_time', 'single_show_related_posts', 'single_show_share', 'single_show_tags', 'single_show_author_bio', 'single_show_views', 'single_show_newsletter', 'archive_show_excerpt', 'homepage_hero_enable', 'homepage_spotlight_enable', 'homepage_local_news_enable', 'homepage_editors_pick_enable', 'homepage_quick_read_enable', 'homepage_latest_enable', 'homepage_newsletter_enable', 'footer_show_newsletter', 'bottomnav_enable', 'bottom_nav_autohide', 'geo_enable', 'geo_auto_detect', 'geo_auto_tag', 'consent_enable', 'consent_google_mode', 'consent_gate_scripts', 'consent_require_geo', 'consent_log_enable'), true)) {
             $output[$key] = empty($value) ? 0 : 1;
         } elseif ('geo_local_news_count' === $key) {
             $output[$key] = max(1, min(12, absint($value)));
@@ -912,7 +938,7 @@ function mobilenews_theme_options_sanitize($input)
         } elseif (strpos($key, 'color') !== false || in_array($key, array('header_bg', 'body_bg'), true)) {
             $color = sanitize_hex_color($value);
             $output[$key] = $color ? $color : '';
-        } elseif (in_array($key, array('single_newsletter_text', 'homepage_newsletter_text', 'footer_about', 'contact_address'), true)) {
+        } elseif (in_array($key, array('single_newsletter_text', 'homepage_newsletter_text', 'footer_about', 'contact_address', 'consent_text', 'consent_disclosure'), true)) {
             $output[$key] = sanitize_textarea_field($value);
         } elseif (strpos($key, 'url') !== false) {
             $output[$key] = esc_url_raw($value);
